@@ -3,22 +3,10 @@ import { gsap } from 'gsap'
 import type { Session } from '@supabase/supabase-js'
 import AuthScreen from './AuthScreen'
 import { supabase } from './lib/supabase'
-import { Activity, ArrowUpRight, Bell, CalendarDays, Check, ClipboardList, Compass, ChevronDown, FilePlus2, LayoutDashboard, MessageSquare, Plus, Settings, Users, Wallet, X, Pencil, LogOut } from 'lucide-react'
+import { ArrowUpRight, Bell, CalendarDays, Check, ClipboardList, Compass, ChevronDown, FilePlus2, LayoutDashboard, MessageSquare, Plus, Settings, Users, X, Pencil, LogOut } from 'lucide-react'
 
-type Commission = { id: number; title: string; client: string; initials: string; status: string; due: string; amount: number }
-type ActivityItem = { id: number; text: string; detail: string; time: string; kind: 'payment' | 'message' | 'status' }
+type Commission = { id: string; title: string; client_name: string; client_imvu_username: string | null; status: string; due_date: string | null; amount: number | null; currency: string; description: string | null; created_at: string }
 type Profile = { display_name: string | null; imvu_username: string | null; bio: string | null; is_creator: boolean; availability: 'available' | 'limited' | 'unavailable'; avatar_url: string | null; banner_url: string | null }
-const seed: Commission[] = [
-  { id: 1, title: 'Midnight leather set', client: 'Arielle', initials: 'AR', status: 'In progress', due: 'Today', amount: 12000 },
-  { id: 2, title: 'Cyberpunk room textures', client: 'Kairo', initials: 'KA', status: 'Revision', due: 'Tomorrow', amount: 8500 },
-  { id: 3, title: 'Custom avatar head', client: 'Mika', initials: 'MI', status: 'Awaiting payment', due: 'Dec 10', amount: 15000 },
-  { id: 4, title: 'Chrome accessory pack', client: 'Noah', initials: 'NO', status: 'In progress', due: 'Dec 12', amount: 6000 },
-]
-const seedActivity: ActivityItem[] = [
-  { id: 1, text: 'Payment recorded', detail: 'Arielle · Midnight leather set', time: '18 min ago', kind: 'payment' },
-  { id: 2, text: 'New message', detail: 'Kairo · Cyberpunk room textures', time: '1 hour ago', kind: 'message' },
-  { id: 3, text: 'Status updated', detail: 'Chrome accessory pack moved to In progress', time: 'Yesterday', kind: 'status' },
-]
 const nav = [
   { label: 'Overview', icon: LayoutDashboard },
   { label: 'Commissions', icon: ClipboardList },
@@ -26,12 +14,20 @@ const nav = [
   { label: 'Discover', icon: Compass },
   { label: 'Messages', icon: MessageSquare },
 ]
-const attentionSamples = [
-  { id: 1, status: 'Payment Overdue', tone: 'danger', title: 'Gothic Bedroom', client: 'Ellie101', action: 'Open' },
-  { id: 2, status: 'Revision Requested', tone: 'warning', title: 'Custom Chain', client: 'Keemozin', action: 'Review' },
-  { id: 3, status: 'Deadline Approaching', tone: 'warning', title: 'Midnight leather set', client: 'Arielle', action: 'Open' },
-  { id: 4, status: 'Awaiting Review', tone: 'review', title: 'Cyberpunk room textures', client: 'Kairo', action: 'Review' },
-]
+function formatCommissionStatus(status: string) {
+  return status.split('_').map(part => part.charAt(0).toUpperCase() + part.slice(1)).join(' ')
+}
+function formatDueDate(value: string | null) {
+  if (!value) return 'No deadline'
+  const date = new Date(value + 'T00:00:00')
+  return date.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: date.getFullYear() === new Date().getFullYear() ? undefined : 'numeric' })
+}
+function formatMoney(value: number | null, currency: string) {
+  if (value === null || Number.isNaN(Number(value))) return 'Amount not set'
+  if (currency === 'IMVU_CREDITS') return `${new Intl.NumberFormat().format(value)} IMVU Credits`
+  return `${new Intl.NumberFormat(undefined, { maximumFractionDigits: 2 }).format(value)} ${currency}`
+}
+const activeStatuses = ['creator_selected', 'discussion', 'awaiting_payment', 'in_progress', 'revision_requested', 'paused', 'ready_for_delivery']
 
 export default function App() {
   const [session, setSession] = useState<Session | null>(null)
@@ -66,8 +62,10 @@ export default function App() {
 
 function Dashboard({ userId, onSignOut }: { userId: string; onSignOut: () => void | Promise<void> }) {
   const [active, setActive] = useState('Overview')
-  const [commissions, setCommissions] = useState<Commission[]>(seed)
-  const [activity, setActivity] = useState(seedActivity)
+  const [commissions, setCommissions] = useState<Commission[]>([])
+  const [commissionLoading, setCommissionLoading] = useState(true)
+  const [commissionSaving, setCommissionSaving] = useState(false)
+  const [commissionError, setCommissionError] = useState('')
   const [showCreate, setShowCreate] = useState(false)
   const [showNotifications, setShowNotifications] = useState(false)
   const [showSettings, setShowSettings] = useState(false)
@@ -81,7 +79,7 @@ function Dashboard({ userId, onSignOut }: { userId: string; onSignOut: () => voi
   const [profileError, setProfileError] = useState('')
   const [profileForm, setProfileForm] = useState({ display_name: '', imvu_username: '', bio: '', is_creator: false, availability: 'available' as Profile['availability'], avatar_url: '', banner_url: '' })
   const [toast, setToast] = useState('')
-  const [form, setForm] = useState({ title: '', client: '', amount: '', due: '' })
+  const [form, setForm] = useState({ title: '', client: '', description: '', amount: '', currency: 'USD', due: '' })
   const mainRef = useRef<HTMLElement>(null)
 
   useEffect(() => {
@@ -100,14 +98,33 @@ function Dashboard({ userId, onSignOut }: { userId: string; onSignOut: () => voi
   }, [userId])
 
   useEffect(() => {
+    let alive = true
+    async function loadCommissions() {
+      if (!supabase) { setCommissionError('Database connection is not configured.'); setCommissionLoading(false); return }
+      setCommissionLoading(true)
+      const { data, error } = await supabase.from('commissions')
+        .select('id, title, description, client_name, client_imvu_username, status, amount, currency, due_date, created_at')
+        .eq('creator_id', userId)
+        .order('created_at', { ascending: false })
+      if (!alive) return
+      if (error) setCommissionError(error.message)
+      else { setCommissions((data ?? []) as Commission[]); setCommissionError('') }
+      setCommissionLoading(false)
+    }
+    void loadCommissions()
+    return () => { alive = false }
+  }, [userId])
+
+  useEffect(() => {
     const ctx = gsap.context(() => gsap.from('.animate-in', { y: 12, opacity: 0, duration: .45, stagger: .05, ease: 'power2.out', clearProps: 'all' }), mainRef)
     return () => ctx.revert()
   }, [active])
   useEffect(() => { if (!toast) return; const id = window.setTimeout(() => setToast(''), 2600); return () => window.clearTimeout(id) }, [toast])
 
-  const activeCount = commissions.filter(c => ['In progress', 'Revision'].includes(c.status)).length
-  const pendingCount = commissions.filter(c => c.status === 'Awaiting payment').length
-  const filteredActivity = useMemo(() => activity.slice(0, 4), [activity])
+  const activeCount = commissions.filter(c => activeStatuses.includes(c.status)).length
+  const pendingCount = commissions.filter(c => c.status === 'awaiting_payment').length
+  const attentionCommissions = commissions.filter(c => ['awaiting_payment', 'revision_requested', 'ready_for_delivery', 'under_review'].includes(c.status)).slice(0, 4)
+  const upcomingCommissions = useMemo(() => commissions.filter(c => c.due_date && c.status !== 'completed' && c.status !== 'cancelled' && c.status !== 'declined').sort((a, b) => (a.due_date ?? '').localeCompare(b.due_date ?? '')).slice(0, 3), [commissions])
 
   function action(label: string) { setToast(label + ' is not part of this first build yet.') }
   async function saveProfile(e: React.FormEvent) {
@@ -143,16 +160,39 @@ function Dashboard({ userId, onSignOut }: { userId: string; onSignOut: () => voi
     setProfileForm(current => ({ ...current, [column]: data.publicUrl }))
     setMediaSaving(''); setToast(kind === 'avatar' ? 'Profile picture updated' : 'Profile banner updated')
   }
-  function createCommission(e: React.FormEvent) {
+  async function createCommission(e: React.FormEvent) {
     e.preventDefault()
-    if (!form.title.trim() || !form.client.trim()) return
-    const client = form.client.trim()
-    const item: Commission = { id: Date.now(), title: form.title.trim(), client, initials: client.split(/\s+/).map(p => p[0]).join('').slice(0, 2).toUpperCase(), status: 'Awaiting payment', due: form.due ? new Date(form.due + 'T00:00:00').toLocaleDateString('en', { month: 'short', day: 'numeric' }) : 'Not set', amount: Number(form.amount) || 0 }
-    setCommissions(current => [item, ...current])
-    setActivity(current => [{ id: Date.now(), text: 'New Request Received', detail: client + ' · ' + item.title, time: 'Just now', kind: 'status' }, ...current])
-    setForm({ title: '', client: '', amount: '', due: '' })
+    if (!supabase || !form.title.trim() || !form.client.trim()) return
+    setCommissionSaving(true)
+    setCommissionError('')
+    const amount = form.amount.trim() === '' ? null : Number(form.amount)
+    if (amount !== null && (!Number.isFinite(amount) || amount < 0)) {
+      setCommissionError('Enter a valid amount of zero or more.')
+      setCommissionSaving(false)
+      return
+    }
+    const payload = {
+      creator_id: userId,
+      title: form.title.trim(),
+      description: form.description.trim() || null,
+      client_name: form.client.trim(),
+      status: amount !== null && amount > 0 ? 'awaiting_payment' : 'discussion',
+      source: 'manual',
+      amount,
+      currency: form.currency,
+      due_date: form.due || null,
+    }
+    const { data, error } = await supabase.from('commissions')
+      .insert(payload)
+      .select('id, title, description, client_name, client_imvu_username, status, amount, currency, due_date, created_at')
+      .single()
+    setCommissionSaving(false)
+    if (error) { setCommissionError(error.message); return }
+    setCommissions(current => [data as Commission, ...current])
+    setForm({ title: '', client: '', description: '', amount: '', currency: 'USD', due: '' })
     setShowCreate(false)
-    setToast('Commission added to your workspace')
+    setActive('Commissions')
+    setToast('Commission saved')
   }
 
   return <div className="app-shell">
@@ -161,7 +201,7 @@ function Dashboard({ userId, onSignOut }: { userId: string; onSignOut: () => voi
         <header className="topbar">
           <a className="brand" href="#overview" aria-label="VUDesk overview"><img src="/assets/image%20logo.png" alt="VUDesk" /></a>
           <nav className="top-nav" aria-label="Main navigation">
-            <div className="nav-pill">{nav.map(item => { const Icon = item.icon; return <button key={item.label} type="button" aria-current={active === item.label ? 'page' : undefined} className={'nav-item ' + (active === item.label ? 'active' : '')} onClick={() => { setActive(item.label); if (item.label !== 'Overview') action(item.label) }}><Icon className="nav-icon" size={19} strokeWidth={1.8} aria-hidden="true"/><span>{item.label}</span></button> })}</div>
+            <div className="nav-pill">{nav.map(item => { const Icon = item.icon; return <button key={item.label} type="button" aria-current={active === item.label ? 'page' : undefined} className={'nav-item ' + (active === item.label ? 'active' : '')} onClick={() => { setActive(item.label); if (!['Overview', 'Commissions'].includes(item.label)) action(item.label) }}><Icon className="nav-icon" size={19} strokeWidth={1.8} aria-hidden="true"/><span>{item.label}</span></button> })}</div>
           </nav>
           <div className="top-actions">
             <div className="utility-wrap"><button className={'utility-button ' + (showNotifications ? 'selected' : '')} aria-label="Notifications" onClick={() => { setShowNotifications(!showNotifications); setShowSettings(false) }}><Bell size={21}/></button>{showNotifications && <div className="utility-popover"><strong>Notifications</strong><p><b>Payment reminder</b><span>Mika's commission is awaiting payment.</span></p><p><b>New message</b><span>Kairo sent you a message.</span></p></div>}</div>
@@ -170,30 +210,35 @@ function Dashboard({ userId, onSignOut }: { userId: string; onSignOut: () => voi
           </div>
         </header>
 
-        <div className="prototype-notice">Workspace preview · Sample data only. Commission records are not connected yet.</div>
+        {active === 'Commissions' ? <section className="commission-page animate-in">
+          <div className="commission-page-heading"><div><span className="eyebrow">WORKSPACE</span><h1>Commissions</h1><p>Track the projects you're managing.</p></div><button className="primary-button" onClick={() => { setCommissionError(''); setShowCreate(true) }}><Plus size={16}/> New commission</button></div>
+          {commissionError && !showCreate && <p className="auth-alert error" role="alert">{commissionError}</p>}
+          {commissionLoading ? <p className="empty-state">Loading commissions…</p> : commissions.length === 0 ? <div className="commission-empty"><ClipboardList size={25}/><h3>No commissions yet</h3><p>Add a commission to start tracking its progress, client and deadline.</p><button className="primary-button" onClick={() => { setCommissionError(''); setShowCreate(true) }}><Plus size={16}/> Create your first commission</button></div> : <div className="commission-list">{commissions.map(c => <article className="commission-row" key={c.id}><div className="commission-main"><h3>{c.title}</h3><p>{c.client_name}{c.client_imvu_username ? ` · @${c.client_imvu_username}` : ''}</p>{c.description && <small>{c.description}</small>}</div><span className="commission-status">{formatCommissionStatus(c.status)}</span><div className="commission-meta"><strong>{formatMoney(c.amount, c.currency)}</strong><small>{formatDueDate(c.due_date)}</small></div></article>)}</div>}
+        </section> : <>
+        <div className="prototype-notice">Commission records are connected to your VUDesk account.</div>
         <section className="metrics-grid animate-in" aria-label="Workspace metrics">
           <Metric label="Active Commissions" value={String(activeCount)} suffix="of 5" />
           <Metric label="Awaiting Payment" value={String(pendingCount)} />
-          <Metric label="Needs Attention" value={String(attentionSamples.length)} />
-          <Metric label="Outstanding Balance" value="45.00" suffix="USD" />
+          <Metric label="Needs Attention" value={String(attentionCommissions.length)} />
+          <Metric label="Total Commissions" value={String(commissions.length)} />
         </section>
 
         <section className="bottom-grid">
           <div className="section-block animate-in">
             <div className="section-heading"><h2>UPCOMING DEADLINES</h2></div>
             <div className="deadline-list">
-              {commissions.filter(c => c.due !== 'Not set').slice(0, 3).map(c => <div className="deadline-row" key={c.id}>
+              {upcomingCommissions.map(c => <div className="deadline-row" key={c.id}>
                 <span className="deadline-date"><CalendarDays size={18}/></span>
-                <span className="deadline-copy"><b>{c.title}</b><small>{c.client}</small></span>
-                <span className="deadline-when">{c.due}<small>{c.due === 'Today' ? 'Due today' : c.due === 'Tomorrow' ? '1 day left' : 'Upcoming'}</small></span>
+                <span className="deadline-copy"><b>{c.title}</b><small>{c.client_name}</small></span>
+                <span className="deadline-when">{formatDueDate(c.due_date)}<small>{c.due_date === new Date().toISOString().slice(0, 10) ? 'Due today' : 'Upcoming'}</small></span>
               </div>)}
-              {commissions.filter(c => c.due !== 'Not set').length === 0 && <p className="empty-state">No upcoming deadlines.</p>}
+              {!commissionLoading && upcomingCommissions.length === 0 && <p className="empty-state">No upcoming deadlines.</p>}
             </div>
           </div>
           <div className="section-block animate-in">
             <div className="section-heading"><h2>QUICK ACTIONS</h2></div>
             <div className="quick-grid">
-              <QuickAction icon={<Plus size={21}/>} title="New Commission" onClick={() => setShowCreate(true)} />
+              <QuickAction icon={<Plus size={21}/>} title="New Commission" onClick={() => { setCommissionError(''); setShowCreate(true) }} />
               <QuickAction icon={<FilePlus2 size={21}/>} title="Create request form" onClick={() => action('Request form builder')} />
               <QuickAction icon={<Users size={21}/>} title="Add client" onClick={() => action('Add client')} />
               <QuickAction icon={<Compass size={21}/>} title="Browse requests" onClick={() => { setActive('Discover'); action('Browse requests') }} />
@@ -205,24 +250,20 @@ function Dashboard({ userId, onSignOut }: { userId: string; onSignOut: () => voi
           <div className="section-block animate-in">
             <div className="section-heading"><h2>NEEDS ATTENTION</h2></div>
             <div className="attention-list">
-              {attentionSamples.map(item => <div className="attention-row" key={item.id}>
-                <span className={'status-pill ' + item.tone}>{item.status}</span>
-                <span className="attention-project">{item.title}<span>{item.client}</span></span>
-                <button className="row-action" onClick={() => action(item.action === 'Review' ? 'Review request' : 'Commission details')}>{item.action}</button>
+              {attentionCommissions.map(c => <div className="attention-row" key={c.id}>
+                <span className={'status-pill ' + (c.status === 'awaiting_payment' ? 'danger' : 'warning')}>{formatCommissionStatus(c.status)}</span>
+                <span className="attention-project">{c.title}<span>{c.client_name}</span></span>
+                <button className="row-action" onClick={() => setActive('Commissions')}>View</button>
               </div>)}
+              {!commissionLoading && attentionCommissions.length === 0 && <p className="empty-state">Nothing needs your attention.</p>}
             </div>
           </div>
           <div className="section-block animate-in">
             <div className="section-heading"><h2>RECENT ACTIVITIES</h2></div>
-            <div className="activity-list">
-              {filteredActivity.map(item => <div className="activity-row" key={item.id}>
-                <span className={'activity-icon ' + item.kind}>{item.kind === 'payment' ? <Wallet size={18}/> : item.kind === 'message' ? <MessageSquare size={18}/> : <Activity size={18}/>}</span>
-                <span className="activity-copy"><b>{item.text}</b><small>{item.detail}</small></span>
-                <time>{item.time}</time>
-              </div>)}
-            </div>
+            <div className="activity-list"><p className="empty-state">Activity updates will appear here as you record payments and change commission statuses.</p></div>
           </div>
         </section>
+        </>}
 
         <footer className="footer-note"><span>VUDesk · Your commissions, organised.</span><span>Independent platform for the IMVU community.</span></footer>
       </div>
@@ -230,7 +271,7 @@ function Dashboard({ userId, onSignOut }: { userId: string; onSignOut: () => voi
 
     {showSignOutConfirm && <div className="modal-backdrop" role="presentation" onMouseDown={e => { if (e.target === e.currentTarget) setShowSignOutConfirm(false) }}><section className="modal confirm-modal" role="dialog" aria-modal="true" aria-labelledby="signout-title"><div className="modal-head"><div><div className="eyebrow">ACCOUNT</div><h2 id="signout-title">Sign out of VUDesk?</h2><p>You will need to sign in again to access your workspace.</p></div><button className="icon-button" aria-label="Close dialog" onClick={() => setShowSignOutConfirm(false)}><X size={19}/></button></div><div className="modal-foot"><button type="button" className="secondary-button" onClick={() => setShowSignOutConfirm(false)}>Cancel</button><button type="button" className="danger-button" onClick={() => { setShowSignOutConfirm(false); void onSignOut() }}><LogOut size={15}/> Sign out</button></div></section></div>}
     {showProfile && <div className="modal-backdrop" role="presentation" onMouseDown={e => { if (e.target === e.currentTarget) setShowProfile(false) }}><section className="modal profile-modal" role="dialog" aria-modal="true" aria-labelledby="profile-modal-title"><div className="modal-head"><div><div className="eyebrow">YOUR ACCOUNT</div><h2 id="profile-modal-title">Profile settings</h2><p>Manage the details shown on your VUDesk profile.</p></div><button className="icon-button" aria-label="Close dialog" onClick={() => setShowProfile(false)}><X size={19}/></button></div>{profileLoading ? <p className="profile-loading">Loading your profile…</p> : <form onSubmit={saveProfile}><div className="profile-cover-preview" style={profileForm.banner_url ? { backgroundImage: `url(${profileForm.banner_url})` } : undefined}><label className="media-upload-label">{mediaSaving === 'banner' ? 'Uploading…' : 'Change banner'}<input type="file" accept="image/png,image/jpeg,image/webp,image/gif" disabled={!!mediaSaving} onChange={e => void uploadProfileMedia('banner', e.target.files?.[0])}/></label></div><div className="profile-picture-upload"><span className="profile-picture-preview">{profileForm.avatar_url ? <img src={profileForm.avatar_url} alt="Profile picture preview"/> : (profileForm.display_name || 'U').charAt(0).toUpperCase()}</span><label className="media-upload-label">{mediaSaving === 'avatar' ? 'Uploading…' : 'Add profile picture'}<input type="file" accept="image/png,image/jpeg,image/webp,image/gif" disabled={!!mediaSaving} onChange={e => void uploadProfileMedia('avatar', e.target.files?.[0])}/></label><small>JPG, PNG, WEBP or GIF · max 5 MB</small></div><label>Display name<input value={profileForm.display_name} onChange={e => setProfileForm({...profileForm, display_name:e.target.value})} maxLength={60} required/></label><label>IMVU username<input value={profileForm.imvu_username} onChange={e => setProfileForm({...profileForm, imvu_username:e.target.value})} maxLength={30} required/></label><label>Bio<textarea value={profileForm.bio} onChange={e => setProfileForm({...profileForm, bio:e.target.value})} maxLength={300} rows={3} placeholder="A short introduction (optional)"/></label><div className="availability-field"><span className="availability-label">Availability</span><div className="availability-control"><button type="button" className="availability-trigger" aria-haspopup="menu" aria-expanded={availabilityOpen} onClick={() => setAvailabilityOpen(open => !open)}><span className="availability-current"><i className={`availability-dot ${profileForm.availability}`}/>{profileForm.availability === 'available' ? 'Available' : profileForm.availability === 'limited' ? 'Limited availability' : 'Unavailable'}</span><ChevronDown size={16}/></button>{availabilityOpen && <div className="availability-menu" role="menu">{([{value:'available',label:'Available',hint:'Accepting new commissions'},{value:'limited',label:'Limited availability',hint:'Taking a small number of commissions'},{value:'unavailable',label:'Unavailable',hint:'Not accepting new commissions'}] as const).map(option => <button type="button" role="menuitem" className={`availability-option ${profileForm.availability === option.value ? 'active' : ''}`} key={option.value} onClick={() => { setProfileForm(current => ({...current,availability:option.value})); setAvailabilityOpen(false) }}><i className={`availability-dot ${option.value}`}/><span><b>{option.label}</b><small>{option.hint}</small></span>{profileForm.availability === option.value && <Check size={15}/>}</button>)}</div>}</div></div><label className="profile-checkbox"><input type="checkbox" checked={profileForm.is_creator} onChange={e => setProfileForm({...profileForm, is_creator:e.target.checked})}/> I offer creative services on IMVU</label>{profileError && <p className="auth-alert error" role="alert">{profileError}</p>}<div className="modal-foot"><button type="button" className="secondary-button" onClick={() => setShowProfile(false)}>Cancel</button><button type="submit" className="primary-button" disabled={profileSaving}>{profileSaving ? 'Saving…' : 'Save profile'}</button></div></form>}</section></div>}
-    {showCreate && <div className="modal-backdrop" role="presentation" onMouseDown={e => { if (e.target === e.currentTarget) setShowCreate(false) }}><section className="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title"><div className="modal-head"><div><div className="eyebrow">WORKSPACE</div><h2 id="modal-title">New commission</h2><p>Add a project you're managing.</p></div><button className="icon-button" aria-label="Close dialog" onClick={() => setShowCreate(false)}><X size={19}/></button></div><form onSubmit={createCommission}><label>Commission title<input autoFocus value={form.title} onChange={e => setForm({...form, title:e.target.value})} placeholder="e.g. Custom outfit set" required/></label><label>Client name<input value={form.client} onChange={e => setForm({...form, client:e.target.value})} placeholder="IMVU username or name" required/></label><div className="form-row"><label>Agreed amount (NGN)<input type="number" min="0" value={form.amount} onChange={e => setForm({...form, amount:e.target.value})} placeholder="0"/></label><label>Due date<input type="date" value={form.due} onChange={e => setForm({...form, due:e.target.value})}/></label></div><div className="modal-foot"><button type="button" className="secondary-button" onClick={() => setShowCreate(false)}>Cancel</button><button type="submit" className="primary-button">Create commission <ArrowUpRight size={16}/></button></div></form><div className="demo-note">Demo workspace · Changes are saved in this browser only.</div></section></div>}
+    {showCreate && <div className="modal-backdrop" role="presentation" onMouseDown={e => { if (e.target === e.currentTarget && !commissionSaving) setShowCreate(false) }}><section className="modal commission-modal" role="dialog" aria-modal="true" aria-labelledby="modal-title"><div className="modal-head"><div><div className="eyebrow">WORKSPACE</div><h2 id="modal-title">New commission</h2><p>Add a project you're managing.</p></div><button className="icon-button" aria-label="Close dialog" onClick={() => !commissionSaving && setShowCreate(false)}><X size={19}/></button></div><form onSubmit={createCommission}><label>Commission title<input autoFocus value={form.title} onChange={e => setForm({...form, title:e.target.value})} maxLength={120} placeholder="e.g. Custom outfit set" required/></label><label>Client name or IMVU username<input value={form.client} onChange={e => setForm({...form, client:e.target.value})} maxLength={120} placeholder="Who is this commission for?" required/></label><label>Project details <span className="optional-label">Optional</span><textarea value={form.description} onChange={e => setForm({...form, description:e.target.value})} maxLength={2000} rows={3} placeholder="What did you agree to create?"/></label><div className="form-row"><label>Agreed amount<input type="number" min="0" step="0.01" value={form.amount} onChange={e => setForm({...form, amount:e.target.value})} placeholder="Leave blank if not agreed"/></label><label>Currency<select value={form.currency} onChange={e => setForm({...form, currency:e.target.value})}><option value="USD">USD</option><option value="NGN">NGN</option><option value="EUR">EUR</option><option value="GBP">GBP</option><option value="CAD">CAD</option><option value="AUD">AUD</option><option value="IMVU_CREDITS">IMVU Credits</option></select></label></div><label>Due date <span className="optional-label">Optional</span><input type="date" value={form.due} onChange={e => setForm({...form, due:e.target.value})}/></label>{commissionError && <p className="auth-alert error" role="alert">{commissionError}</p>}<div className="modal-foot"><button type="button" className="secondary-button" disabled={commissionSaving} onClick={() => setShowCreate(false)}>Cancel</button><button type="submit" className="primary-button" disabled={commissionSaving}>{commissionSaving ? 'Saving…' : 'Create commission'} <ArrowUpRight size={16}/></button></div></form><div className="demo-note">Your commission is saved privately to your VUDesk account.</div></section></div>}
     {toast && <div className="toast"><Check size={16}/>{toast}</div>}
   </div>
 }
