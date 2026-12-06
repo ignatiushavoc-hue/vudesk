@@ -540,3 +540,21 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-vis
 .currency-option{min-height:34px;padding:7px 9px}
 
 .commission-modal-backdrop{overflow:hidden;overscroll-behavior:none}
+
+
+/* Commission deletion action */
+.commission-row{grid-template-columns:minmax(0,1fr) auto auto 34px}
+.commission-delete-button{
+  width:34px;height:34px;display:inline-flex;align-items:center;justify-content:center;
+  border:1px solid transparent;border-radius:8px;background:transparent;
+  color:var(--vd-muted);cursor:pointer;transition:background .16s,border-color .16s,color .16s;
+}
+.commission-delete-button:hover{color:#f0a0a0;background:rgba(190,65,65,.12);border-color:rgba(210,95,95,.25)}
+.commission-delete-button:focus-visible{outline:2px solid rgba(210,220,238,.85);outline-offset:2px}
+.danger-button:disabled,.commission-delete-button:disabled{opacity:.55;cursor:not-allowed}
+@media(max-width:760px){
+  .commission-row{grid-template-columns:minmax(0,1fr) auto 34px}
+  .commission-status{grid-column:2;grid-row:1}
+  .commission-meta{grid-column:1 / -1}
+  .commission-delete-button{grid-column:3;grid-row:1}
+}
