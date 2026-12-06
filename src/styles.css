@@ -408,7 +408,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-vis
   z-index:1;
   background:transparent!important;
   border-color:transparent!important;
-  transition:color .32s ease;
+  transition:none!important;
 }
 /* Active label colour is animated in sync with the sliding pill. */
 .nav-item:hover{background:rgba(245,247,250,.07)!important}
