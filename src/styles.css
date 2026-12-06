@@ -69,3 +69,22 @@ body { overflow-y: auto; }
   .auth-header-tagline { padding-left:8px; font-size:8px; white-space:normal; }
   .auth-back { font-size:9px; }
 }
+
+
+/* Use the separate icon asset with a live text wordmark. */
+.wordmark { display:flex; align-items:center; gap:9px; }
+.wordmark img { display:block; width:34px; height:34px; max-height:none; object-fit:contain; }
+.wordmark-text { color:#f2f2f2; font:800 22px Manrope,sans-serif; letter-spacing:-1.2px; white-space:nowrap; }
+.wordmark-accent { color:#b34b56; }
+.auth-header { justify-content:space-between; gap:24px; }
+.auth-brand { display:flex; align-items:center; gap:9px; flex:none; }
+.auth-logo { display:block; width:34px; height:34px; max-height:none; object-fit:contain; }
+@media(max-width:760px) {
+  .wordmark img,.auth-logo { width:30px; height:30px; }
+  .wordmark-text { font-size:20px; }
+}
+@media(max-width:520px) {
+  .auth-brand { gap:6px; }
+  .auth-logo { width:27px; height:27px; }
+  .auth-brand .wordmark-text { font-size:18px; }
+}
