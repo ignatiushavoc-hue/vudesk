@@ -56,10 +56,16 @@ body { overflow-y: auto; }
   .auth-header-tagline { padding-left:11px; font-size:9px; }
 }
 
-/* The two sign-in header phrases are intentionally joined with no separator. */
-.auth-header-group { gap:0; }
-.auth-header-tagline { padding-left:0; border-left:0; }
+
+.auth-header { justify-content:space-between; gap:24px; }
+.auth-logo { display:block; width:154px; max-height:42px; object-fit:contain; object-position:left center; }
+.auth-header-group { display:flex; align-items:center; gap:14px; min-width:0; }
+.auth-header-tagline { padding-left:14px; border-left:1px solid #45464b; color:#85858a; font-size:10px; letter-spacing:.15px; white-space:nowrap; }
+.auth-back { white-space:nowrap; }
 @media(max-width:520px) {
-  .auth-header-group { gap:0; }
-  .auth-header-tagline { padding-left:0; }
+  .auth-header { gap:12px; }
+  .auth-logo { width:112px; }
+  .auth-header-group { gap:8px; }
+  .auth-header-tagline { padding-left:8px; font-size:8px; white-space:normal; }
+  .auth-back { font-size:9px; }
 }
