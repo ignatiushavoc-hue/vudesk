@@ -3,7 +3,7 @@ import { gsap } from 'gsap'
 import type { Session } from '@supabase/supabase-js'
 import AuthScreen from './AuthScreen'
 import { supabase } from './lib/supabase'
-import { Activity, ArrowUpRight, Bell, CalendarDays, Check, ClipboardList, Compass, ChevronDown, FilePlus2, LayoutDashboard, MessageSquare, Plus, Settings, Users, Wallet, X, Pencil, LogOut } from 'lucide-react'
+import { ArrowUpRight, Bell, CalendarDays, Check, ClipboardList, Compass, ChevronDown, FilePlus2, LayoutDashboard, MessageSquare, Plus, Settings, Users, X, Pencil, LogOut } from 'lucide-react'
 
 type Commission = { id: string; title: string; client_name: string; client_imvu_username: string | null; status: string; due_date: string | null; amount: number | null; currency: string; description: string | null; created_at: string }
 type Profile = { display_name: string | null; imvu_username: string | null; bio: string | null; is_creator: boolean; availability: 'available' | 'limited' | 'unavailable'; avatar_url: string | null; banner_url: string | null }
