@@ -104,3 +104,83 @@
   .profile-modal form{gap:10px}
   .profile-cover-preview{height:82px}
 }
+
+
+/* Global VUDesk theme: native controls, menus and scroll surfaces */
+:root{
+  color-scheme:dark;
+  --surface:#1b1b1b;
+  --surface-raised:#242424;
+  --surface-input:#151515;
+  --border:#414141;
+  --border-soft:rgba(255,255,255,.14);
+  --text-primary:#f5f5f5;
+  --text-secondary:#a3a3a3;
+  --text-muted:#777;
+  --focus-ring:rgba(245,245,245,.78);
+}
+html{scrollbar-color:#555 #171717;scrollbar-width:thin}
+*{scrollbar-color:#555 #171717;scrollbar-width:thin}
+*::-webkit-scrollbar{width:9px;height:9px}
+*::-webkit-scrollbar-track{background:#171717}
+*::-webkit-scrollbar-thumb{background:#4a4a4a;border:2px solid #171717;border-radius:8px}
+*::-webkit-scrollbar-thumb:hover{background:#686868}
+*::-webkit-scrollbar-corner{background:#171717}
+::selection{background:rgba(255,255,255,.22);color:#fff}
+:focus-visible{outline:2px solid var(--focus-ring);outline-offset:3px}
+button, input, textarea, select{font-family:'Manrope',sans-serif}
+input,textarea,select{
+  color:var(--text-primary);
+  background-color:var(--surface-input);
+  border:1px solid var(--border);
+  accent-color:#e8e8e8;
+  color-scheme:dark;
+}
+input::placeholder,textarea::placeholder{color:#707070}
+input:hover,textarea:hover,select:hover{border-color:#666}
+input:focus,textarea:focus,select:focus{border-color:#aaa;outline:none;box-shadow:0 0 0 2px rgba(255,255,255,.07)}
+input:disabled,textarea:disabled,select:disabled{opacity:.55;cursor:not-allowed}
+select{
+  appearance:none;
+  -webkit-appearance:none;
+  padding-right:38px!important;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23b8b8b8' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat:no-repeat;
+  background-position:right 12px center;
+  background-size:15px;
+  cursor:pointer;
+}
+select option,optgroup{background:#202020;color:#eee}
+select option:checked{background:#383838;color:#fff}
+input[type="date"],input[type="time"],input[type="datetime-local"]{color-scheme:dark}
+input[type="date"]::-webkit-calendar-picker-indicator,
+input[type="time"]::-webkit-calendar-picker-indicator,
+input[type="datetime-local"]::-webkit-calendar-picker-indicator{filter:invert(.78);cursor:pointer}
+input[type="file"]{color:#aaa}
+input[type="file"]::file-selector-button{
+  margin-right:10px;padding:7px 11px;border:1px solid #555;border-radius:5px;
+  background:#252525;color:#eee;font:500 11px 'Manrope',sans-serif;cursor:pointer
+}
+input[type="file"]::file-selector-button:hover{background:#333;border-color:#777}
+input[type="checkbox"],input[type="radio"]{accent-color:#eee}
+.utility-popover{
+  background:#202020;border:1px solid #414141;border-radius:12px;
+  box-shadow:0 18px 48px rgba(0,0,0,.58);
+  color:#eee;
+}
+.utility-popover>button{transition:color .16s,background .16s}
+.utility-popover>button:hover{color:#fff;background:rgba(255,255,255,.055)}
+.nav-pill,.utility-button,.profile-avatar,.row-action,.quick-action,
+.secondary-button,.primary-button,.danger-button,.icon-button,
+.auth-tabs,.auth-tabs button,.auth-submit,.auth-password button,
+.auth-forgot,.auth-switch button,.media-upload-label{
+  transition:background-color .16s,border-color .16s,color .16s,box-shadow .16s;
+}
+.modal,.auth-panel{background:#1b1b1b;border-color:#3b3b3b}
+.modal-backdrop{background:rgba(0,0,0,.76);backdrop-filter:blur(3px)}
+.toast{background:#242424;border-color:#4a4a4a;color:#f1f1f1}
+@media(hover:hover){
+  .secondary-button:hover{background:#292929;border-color:#777}
+  .icon-button:hover{background:rgba(255,255,255,.08);color:#fff}
+  .media-upload-label:hover{background:#303030;border-color:#999}
+}
