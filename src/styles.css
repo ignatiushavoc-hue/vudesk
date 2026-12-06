@@ -522,3 +522,19 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-vis
 }
 .currency-option:hover,.currency-option.active{background:var(--vd-raised)}
 .currency-option svg{color:var(--vd-text);flex:none}
+
+
+/* Keep the New Commission dialog compact: no nested popup or menu scrolling. */
+.commission-modal{
+  max-height:none;
+  overflow:visible;
+}
+.commission-modal .modal-head{margin-bottom:14px}
+.commission-modal form{gap:10px}
+.commission-modal form>label,.commission-modal .form-row>label{gap:5px}
+.commission-modal textarea{min-height:58px;max-height:90px}
+.commission-modal .form-row{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+.commission-modal .modal-foot{margin-top:2px}
+.commission-modal .currency-menu{max-height:none;overflow:visible}
+.currency-menu{max-height:none;overflow:visible}
+.currency-option{min-height:34px;padding:7px 9px}
