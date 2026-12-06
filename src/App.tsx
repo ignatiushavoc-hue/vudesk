@@ -70,7 +70,7 @@ export default function App() {
     <main className="main-area" ref={mainRef}>
       <div className="page-content">
         <header className="topbar">
-          <a className="brand" href="#overview" aria-label="VUDesk overview"><img src="/assets/image%20and%20text%20logo.png" alt="VUDesk" /></a>
+          <a className="brand" href="#overview" aria-label="VUDesk overview"><img src="/assets/image%20logo.png" alt="VUDesk" /></a>
           <nav className="top-nav" aria-label="Main navigation">
             <div className="nav-pill">{nav.map(item => <button key={item.label} className={'nav-item ' + (active === item.label ? 'active' : '')} onClick={() => { setActive(item.label); if (item.label !== 'Overview') action(item.label) }}><item.icon size={19} strokeWidth={1.8}/><span>{item.label}</span></button>)}</div>
           </nav>
