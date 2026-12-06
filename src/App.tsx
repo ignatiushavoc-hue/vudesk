@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { gsap } from 'gsap'
 import type { Session } from '@supabase/supabase-js'
 import AuthScreen from './AuthScreen'
@@ -83,8 +83,6 @@ function Dashboard({ userId, onSignOut }: { userId: string; onSignOut: () => voi
   const [toast, setToast] = useState('')
   const [form, setForm] = useState({ title: '', client: '', amount: '', due: '' })
   const mainRef = useRef<HTMLElement>(null)
-  const navPillRef = useRef<HTMLDivElement>(null)
-  const navButtonRefs = useRef<(HTMLButtonElement | null)[]>([])
 
   useEffect(() => {
     let alive = true
@@ -105,52 +103,6 @@ function Dashboard({ userId, onSignOut }: { userId: string; onSignOut: () => voi
     const ctx = gsap.context(() => gsap.from('.animate-in', { y: 12, opacity: 0, duration: .45, stagger: .05, ease: 'power2.out', clearProps: 'all' }), mainRef)
     return () => ctx.revert()
   }, [active])
-  useLayoutEffect(() => {
-    const container = navPillRef.current
-    const selected = navButtonRefs.current[nav.findIndex(item => item.label === active)]
-    const indicator = container?.querySelector<HTMLElement>('.nav-active-indicator')
-    if (!container || !selected || !indicator) return
-
-    const measure = () => {
-      const containerRect = container.getBoundingClientRect()
-      const buttonRect = selected.getBoundingClientRect()
-      return {
-        x: buttonRect.left - containerRect.left - container.clientLeft,
-        y: buttonRect.top - containerRect.top - container.clientTop,
-        width: buttonRect.width,
-        height: buttonRect.height,
-      }
-    }
-
-    const target = measure()
-    const buttons = navButtonRefs.current.filter((button): button is HTMLButtonElement => button !== null)
-    if (indicator.dataset.ready !== 'true') {
-      gsap.set(indicator, target)
-      buttons.forEach((button, index) => {
-        gsap.set(button, { color: index === nav.findIndex(item => item.label === active) ? '#0b0c10' : '#e7e9ee' })
-      })
-      indicator.dataset.ready = 'true'
-    } else {
-      gsap.killTweensOf([indicator, ...buttons])
-      // Keep every label light while the pill travels. Only darken the
-      // destination label once the pill has fully arrived.
-      gsap.set(buttons, { color: '#e7e9ee' })
-      const timeline = gsap.timeline()
-      timeline.to(indicator, { ...target, duration: 0.38, ease: 'power3.inOut' }, 0)
-      timeline.set(selected, { color: '#0b0c10' })
-    }
-
-    const reposition = () => gsap.set(indicator, measure())
-    const observer = new ResizeObserver(reposition)
-    observer.observe(container)
-    observer.observe(selected)
-    window.addEventListener('resize', reposition)
-    return () => {
-      observer.disconnect()
-      window.removeEventListener('resize', reposition)
-    }
-  }, [active])
-
   useEffect(() => { if (!toast) return; const id = window.setTimeout(() => setToast(''), 2600); return () => window.clearTimeout(id) }, [toast])
 
   const activeCount = commissions.filter(c => ['In progress', 'Revision'].includes(c.status)).length
@@ -209,7 +161,7 @@ function Dashboard({ userId, onSignOut }: { userId: string; onSignOut: () => voi
         <header className="topbar">
           <a className="brand" href="#overview" aria-label="VUDesk overview"><img src="/assets/image%20logo.png" alt="VUDesk" /></a>
           <nav className="top-nav" aria-label="Main navigation">
-            <div className="nav-pill" ref={navPillRef}><span className="nav-active-indicator" aria-hidden="true" />{nav.map((item, index) => { const Icon = item.icon; return <button key={item.label} ref={element => { navButtonRefs.current[index] = element }} type="button" aria-current={active === item.label ? 'page' : undefined} className={'nav-item ' + (active === item.label ? 'active' : '')} onClick={() => { setActive(item.label); if (item.label !== 'Overview') action(item.label) }}><Icon className="nav-icon" size={19} strokeWidth={1.8} aria-hidden="true"/><span>{item.label}</span></button> })}</div>
+            <div className="nav-pill">{nav.map(item => { const Icon = item.icon; return <button key={item.label} type="button" aria-current={active === item.label ? 'page' : undefined} className={'nav-item ' + (active === item.label ? 'active' : '')} onClick={() => { setActive(item.label); if (item.label !== 'Overview') action(item.label) }}><Icon className="nav-icon" size={19} strokeWidth={1.8} aria-hidden="true"/><span>{item.label}</span></button> })}</div>
           </nav>
           <div className="top-actions">
             <div className="utility-wrap"><button className={'utility-button ' + (showNotifications ? 'selected' : '')} aria-label="Notifications" onClick={() => { setShowNotifications(!showNotifications); setShowSettings(false) }}><Bell size={21}/></button>{showNotifications && <div className="utility-popover"><strong>Notifications</strong><p><b>Payment reminder</b><span>Mika's commission is awaiting payment.</span></p><p><b>New message</b><span>Kairo sent you a message.</span></p></div>}</div>
