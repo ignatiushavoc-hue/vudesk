@@ -334,3 +334,90 @@ body{min-height:100%;background:#111}
 @media(hover:none) and (max-width:760px){
   .nav-item:focus,.nav-item:focus-visible{outline:none;box-shadow:none}
 }
+
+
+/* Unified VUDesk dark theme — the navigation palette is the site-wide source. */
+:root{
+  color-scheme:dark;
+  --vd-bg:#101218;
+  --vd-nav:#16181f;
+  --vd-surface:#1c2029;
+  --vd-raised:#242a35;
+  --vd-input:#141820;
+  --vd-border:rgba(231,236,245,.12);
+  --vd-border-strong:rgba(231,236,245,.2);
+  --vd-text:#f5f7fa;
+  --vd-muted:#a4aab6;
+  --vd-subtle:#777f8d;
+  --vd-active:#f5f7fa;
+  --vd-active-text:#0b0c10;
+}
+html,body,.app-shell,.main-area,.auth-screen,.auth-loading{background:var(--vd-bg);color:var(--vd-text)}
+.metric-card{background:var(--vd-surface);border:1px solid var(--vd-border);box-shadow:inset 0 1px 0 rgba(255,255,255,.025)}
+.section-block{background:transparent;border:1px solid var(--vd-border)}
+.utility-button,.profile-avatar{background:var(--vd-raised);border:1px solid var(--vd-border)}
+.utility-button:hover,.utility-button.selected{background:#303746;border-color:var(--vd-border-strong)}
+.utility-popover,.modal,.auth-panel,.availability-menu{background:var(--vd-surface);border-color:var(--vd-border-strong);color:var(--vd-text)}
+.modal-backdrop{background:rgba(4,6,10,.78)}
+.modal input,.modal textarea,.modal select,.profile-modal input:not([type="checkbox"]),.profile-modal textarea,.profile-modal select,.auth-form input,.availability-trigger{background:var(--vd-input);border-color:var(--vd-border-strong);color:var(--vd-text)}
+.modal label,.profile-modal label,.availability-label{color:#c5cad3}
+.modal input::placeholder,.modal textarea::placeholder,.auth-form input::placeholder{color:var(--vd-subtle)}
+.auth-screen{color:var(--vd-text)}
+.auth-header{border-color:var(--vd-border)}
+.auth-header>span,.auth-intro>p,.auth-heading p,.auth-switch,.auth-tabs button{color:var(--vd-muted)}
+.auth-panel{background:var(--vd-surface);border-color:var(--vd-border)}
+.auth-tabs{background:var(--vd-bg)}
+.auth-tabs button.active,.auth-submit,.primary-button{background:var(--vd-active);color:var(--vd-active-text)}
+.auth-form input{background:var(--vd-input);border-color:var(--vd-border-strong)}
+.auth-password button{color:var(--vd-muted)}
+.prototype-notice,.quick-action,.secondary-button{border-color:var(--vd-border-strong);color:var(--vd-text)}
+.quick-action{background:var(--vd-surface)}
+.quick-action:hover{background:var(--vd-raised);border-color:rgba(245,247,250,.32)}
+.metric-arrow,.deadline-date,.quick-icon{background:var(--vd-raised);border:1px solid var(--vd-border)}
+.attention-row,.activity-row,.deadline-row{border-color:var(--vd-border)}
+.status-pill.review{background:rgba(130,145,175,.14);border-color:rgba(160,175,205,.25);color:#c2ccdf}
+.footer-note,.empty-state,.profile-loading{color:var(--vd-muted)}
+.toast{background:var(--vd-raised);border-color:var(--vd-border-strong);color:var(--vd-text)}
+.row-action{background:var(--vd-raised);border:1px solid var(--vd-border);color:var(--vd-text)}
+.row-action:hover{background:#303746}
+.account-avatar,.profile-picture-preview{background:#dfe4ed;color:#101218}
+.profile-cover-preview{background-color:var(--vd-raised);border-color:var(--vd-border-strong)}
+.media-upload-label{background:var(--vd-raised);border-color:var(--vd-border-strong);color:var(--vd-text)!important}
+.availability-trigger:hover,.availability-trigger[aria-expanded="true"]{background:var(--vd-raised);border-color:var(--vd-border-strong)}
+.availability-option{color:var(--vd-text)}
+.availability-option:hover,.availability-option.active{background:var(--vd-raised)}
+::selection{background:rgba(180,195,220,.28);color:var(--vd-text)}
+button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline-color:rgba(210,220,238,.85)}
+
+/* Sliding active state is measured from the actual button, not guessed widths. */
+.nav-pill{position:relative;isolation:isolate}
+.nav-active-indicator{
+  position:absolute;
+  z-index:0;
+  top:0;
+  left:0;
+  display:block;
+  width:0;
+  height:0;
+  border-radius:9999px;
+  background:var(--vd-active);
+  opacity:0;
+  pointer-events:none;
+  will-change:transform,width,height;
+}
+.nav-item,.nav-item.active{
+  position:relative;
+  z-index:1;
+  background:transparent!important;
+  transition:color .16s ease;
+}
+.nav-item.active{color:var(--vd-active-text)}
+.nav-item:hover{background:rgba(245,247,250,.07)!important}
+.nav-item.active:hover{background:transparent!important}
+@media(max-width:760px){
+  .nav-active-indicator{border-radius:8px}
+  .nav-item,.nav-item.active{background:transparent!important}
+  .nav-item.active{color:var(--vd-active-text)}
+  .nav-item:hover{background:rgba(245,247,250,.07)!important}
+  .nav-item.active:hover{background:transparent!important}
+}

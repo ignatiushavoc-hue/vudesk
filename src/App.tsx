@@ -83,6 +83,8 @@ function Dashboard({ userId, onSignOut }: { userId: string; onSignOut: () => voi
   const [toast, setToast] = useState('')
   const [form, setForm] = useState({ title: '', client: '', amount: '', due: '' })
   const mainRef = useRef<HTMLElement>(null)
+  const navPillRef = useRef<HTMLDivElement>(null)
+  const navButtonRefs = useRef<(HTMLButtonElement | null)[]>([])
 
   useEffect(() => {
     let alive = true
@@ -102,6 +104,38 @@ function Dashboard({ userId, onSignOut }: { userId: string; onSignOut: () => voi
   useEffect(() => {
     const ctx = gsap.context(() => gsap.from('.animate-in', { y: 12, opacity: 0, duration: .45, stagger: .05, ease: 'power2.out', clearProps: 'all' }), mainRef)
     return () => ctx.revert()
+  }, [active])
+  useEffect(() => {
+    const container = navPillRef.current
+    const selected = navButtonRefs.current[nav.findIndex(item => item.label === active)]
+    if (!container || !selected) return
+    const indicator = container.querySelector<HTMLElement>('.nav-active-indicator')
+    if (!indicator) return
+
+    const moveIndicator = (animate: boolean) => {
+      const containerRect = container.getBoundingClientRect()
+      const buttonRect = selected.getBoundingClientRect()
+      const x = buttonRect.left - containerRect.left
+      const y = buttonRect.top - containerRect.top
+      if (animate) {
+        gsap.to(indicator, { x, y, width: buttonRect.width, height: buttonRect.height, opacity: 1, duration: .34, ease: 'power3.out', overwrite: true })
+      } else {
+        gsap.set(indicator, { x, y, width: buttonRect.width, height: buttonRect.height, opacity: 1 })
+      }
+    }
+    const handleResize = () => moveIndicator(false)
+
+    moveIndicator(!indicator.dataset.positioned)
+    indicator.dataset.positioned = 'true'
+    const observer = new ResizeObserver(handleResize)
+    observer.observe(container)
+    window.addEventListener('resize', handleResize)
+    document.fonts?.ready.then(handleResize)
+    return () => {
+      observer.disconnect()
+      window.removeEventListener('resize', handleResize)
+      gsap.killTweensOf(indicator)
+    }
   }, [active])
   useEffect(() => { if (!toast) return; const id = window.setTimeout(() => setToast(''), 2600); return () => window.clearTimeout(id) }, [toast])
 
@@ -161,7 +195,7 @@ function Dashboard({ userId, onSignOut }: { userId: string; onSignOut: () => voi
         <header className="topbar">
           <a className="brand" href="#overview" aria-label="VUDesk overview"><img src="/assets/image%20logo.png" alt="VUDesk" /></a>
           <nav className="top-nav" aria-label="Main navigation">
-            <div className="nav-pill">{nav.map(item => { const Icon = item.icon; return <button key={item.label} type="button" aria-current={active === item.label ? 'page' : undefined} className={'nav-item ' + (active === item.label ? 'active' : '')} onClick={() => { setActive(item.label); if (item.label !== 'Overview') action(item.label) }}><Icon className="nav-icon" size={19} strokeWidth={1.8} aria-hidden="true"/><span>{item.label}</span></button> })}</div>
+            <div className="nav-pill" ref={navPillRef}><span className="nav-active-indicator" aria-hidden="true" />{nav.map((item, index) => { const Icon = item.icon; return <button key={item.label} ref={element => { navButtonRefs.current[index] = element }} type="button" aria-current={active === item.label ? 'page' : undefined} className={'nav-item ' + (active === item.label ? 'active' : '')} onClick={() => { setActive(item.label); if (item.label !== 'Overview') action(item.label) }}><Icon className="nav-icon" size={19} strokeWidth={1.8} aria-hidden="true"/><span>{item.label}</span></button> })}</div>
           </nav>
           <div className="top-actions">
             <div className="utility-wrap"><button className={'utility-button ' + (showNotifications ? 'selected' : '')} aria-label="Notifications" onClick={() => { setShowNotifications(!showNotifications); setShowSettings(false) }}><Bell size={21}/></button>{showNotifications && <div className="utility-popover"><strong>Notifications</strong><p><b>Payment reminder</b><span>Mika's commission is awaiting payment.</span></p><p><b>New message</b><span>Kairo sent you a message.</span></p></div>}</div>
