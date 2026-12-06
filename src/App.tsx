@@ -7,7 +7,7 @@ import { Activity, ArrowUpRight, Bell, CalendarDays, Check, ClipboardList, Compa
 
 type Commission = { id: number; title: string; client: string; initials: string; status: string; due: string; amount: number }
 type ActivityItem = { id: number; text: string; detail: string; time: string; kind: 'payment' | 'message' | 'status' }
-type Profile = { display_name: string | null; imvu_username: string | null; bio: string | null; is_creator: boolean; availability: 'available' | 'limited' | 'unavailable' }
+type Profile = { display_name: string | null; imvu_username: string | null; bio: string | null; is_creator: boolean; availability: 'available' | 'limited' | 'unavailable'; avatar_url: string | null; banner_url: string | null }
 const seed: Commission[] = [
   { id: 1, title: 'Midnight leather set', client: 'Arielle', initials: 'AR', status: 'In progress', due: 'Today', amount: 12000 },
   { id: 2, title: 'Cyberpunk room textures', client: 'Kairo', initials: 'KA', status: 'Revision', due: 'Tomorrow', amount: 8500 },
@@ -61,10 +61,10 @@ export default function App() {
 
   if (checkingSession) return <div className="auth-loading">Loading VUDesk…</div>
   if (!session) return <AuthScreen onAuthenticated={() => {}} />
-  return <Dashboard userId={session.user.id} email={session.user.email ?? ''} onSignOut={async () => { await supabase?.auth.signOut() }} />
+  return <Dashboard userId={session.user.id} onSignOut={async () => { await supabase?.auth.signOut() }} />
 }
 
-function Dashboard({ userId, email, onSignOut }: { userId: string; email: string; onSignOut: () => void | Promise<void> }) {
+function Dashboard({ userId, onSignOut }: { userId: string; onSignOut: () => void | Promise<void> }) {
   const [active, setActive] = useState('Overview')
   const [commissions, setCommissions] = useState<Commission[]>(seed)
   const [activity, setActivity] = useState(seedActivity)
@@ -73,10 +73,12 @@ function Dashboard({ userId, email, onSignOut }: { userId: string; email: string
   const [showSettings, setShowSettings] = useState(false)
   const [showAccount, setShowAccount] = useState(false)
   const [showProfile, setShowProfile] = useState(false)
+  const [showSignOutConfirm, setShowSignOutConfirm] = useState(false)
+  const [mediaSaving, setMediaSaving] = useState<'avatar' | 'banner' | ''>('')
   const [profileLoading, setProfileLoading] = useState(true)
   const [profileSaving, setProfileSaving] = useState(false)
   const [profileError, setProfileError] = useState('')
-  const [profileForm, setProfileForm] = useState({ display_name: '', imvu_username: '', bio: '', is_creator: false, availability: 'available' as Profile['availability'] })
+  const [profileForm, setProfileForm] = useState({ display_name: '', imvu_username: '', bio: '', is_creator: false, availability: 'available' as Profile['availability'], avatar_url: '', banner_url: '' })
   const [toast, setToast] = useState('')
   const [form, setForm] = useState({ title: '', client: '', amount: '', due: '' })
   const mainRef = useRef<HTMLElement>(null)
@@ -85,11 +87,11 @@ function Dashboard({ userId, email, onSignOut }: { userId: string; email: string
     let alive = true
     async function loadProfile() {
       if (!supabase) { setProfileLoading(false); return }
-      const { data, error } = await supabase.from('profiles').select('display_name, imvu_username, bio, is_creator, availability').eq('id', userId).maybeSingle()
+      const { data, error } = await supabase.from('profiles').select('display_name, imvu_username, bio, is_creator, availability, avatar_url, banner_url').eq('id', userId).maybeSingle()
       if (!alive) return
       if (error) { setProfileError(error.message); setProfileLoading(false); return }
-      const loaded = (data ?? { display_name: '', imvu_username: '', bio: '', is_creator: false, availability: 'available' }) as Profile
-      setProfileForm({ display_name: loaded.display_name ?? '', imvu_username: loaded.imvu_username ?? '', bio: loaded.bio ?? '', is_creator: loaded.is_creator, availability: loaded.availability })
+      const loaded = (data ?? { display_name: '', imvu_username: '', bio: '', is_creator: false, availability: 'available', avatar_url: null, banner_url: null }) as Profile
+      setProfileForm({ display_name: loaded.display_name ?? '', imvu_username: loaded.imvu_username ?? '', bio: loaded.bio ?? '', is_creator: loaded.is_creator, availability: loaded.availability, avatar_url: loaded.avatar_url ?? '', banner_url: loaded.banner_url ?? '' })
       setProfileLoading(false)
     }
     void loadProfile()
@@ -124,6 +126,22 @@ function Dashboard({ userId, email, onSignOut }: { userId: string; email: string
     setShowProfile(false)
     setToast('Profile saved')
   }
+  async function uploadProfileMedia(kind: 'avatar' | 'banner', file?: File) {
+    if (!file || !supabase) return
+    if (!['image/jpeg', 'image/png', 'image/webp', 'image/gif'].includes(file.type)) { setProfileError('Choose a JPG, PNG, WEBP or GIF image.'); return }
+    const maxBytes = kind === 'avatar' ? 5 * 1024 * 1024 : 8 * 1024 * 1024
+    if (file.size > maxBytes) { setProfileError(`Image must be under ${kind === 'avatar' ? '5' : '8'} MB.`); return }
+    setMediaSaving(kind); setProfileError('')
+    const path = `${userId}/${kind}`
+    const { error: uploadError } = await supabase.storage.from('profile-media').upload(path, file, { upsert: true, contentType: file.type, cacheControl: '3600' })
+    if (uploadError) { setProfileError(uploadError.message); setMediaSaving(''); return }
+    const { data } = supabase.storage.from('profile-media').getPublicUrl(path)
+    const column = kind === 'avatar' ? 'avatar_url' : 'banner_url'
+    const { error: saveError } = await supabase.from('profiles').update({ [column]: data.publicUrl }).eq('id', userId)
+    if (saveError) { setProfileError(saveError.message); setMediaSaving(''); return }
+    setProfileForm(current => ({ ...current, [column]: data.publicUrl }))
+    setMediaSaving(''); setToast(kind === 'avatar' ? 'Profile picture updated' : 'Profile banner updated')
+  }
   function createCommission(e: React.FormEvent) {
     e.preventDefault()
     if (!form.title.trim() || !form.client.trim()) return
@@ -147,7 +165,7 @@ function Dashboard({ userId, email, onSignOut }: { userId: string; email: string
           <div className="top-actions">
             <div className="utility-wrap"><button className={'utility-button ' + (showNotifications ? 'selected' : '')} aria-label="Notifications" onClick={() => { setShowNotifications(!showNotifications); setShowSettings(false) }}><Bell size={21}/></button>{showNotifications && <div className="utility-popover"><strong>Notifications</strong><p><b>Payment reminder</b><span>Mika's commission is awaiting payment.</span></p><p><b>New message</b><span>Kairo sent you a message.</span></p></div>}</div>
             <div className="utility-wrap"><button className={'utility-button ' + (showSettings ? 'selected' : '')} aria-label="Settings" onClick={() => { setShowSettings(!showSettings); setShowNotifications(false); setShowAccount(false) }}><Settings size={21}/></button>{showSettings && <div className="utility-popover"><strong>Settings</strong><button onClick={() => action('Workspace settings')}>Workspace preferences</button><button onClick={() => action('Notification settings')}>Notifications</button><button onClick={() => action('Privacy settings')}>Privacy & security</button></div>}</div>
-            <div className="utility-wrap"><button className={'profile-avatar ' + (showAccount ? 'selected' : '')} aria-label="Account and profile" title="Account and profile" onClick={() => { setShowAccount(!showAccount); setShowSettings(false); setShowNotifications(false) }}>{(profileForm.display_name.trim() || profileForm.imvu_username.trim() || email).charAt(0).toUpperCase() || 'U'}</button>{showAccount && <div className="utility-popover account-popover"><div className="account-summary"><span className="account-avatar">{(profileForm.display_name.trim() || profileForm.imvu_username.trim() || email).charAt(0).toUpperCase() || 'U'}</span><div><strong>{profileForm.display_name || 'Your account'}</strong><small>@{profileForm.imvu_username || 'IMVU username not set'}</small><small>{email}</small></div></div><div className="account-bio">{profileForm.bio || 'Add a short bio to introduce yourself.'}</div><div className="account-meta">{profileForm.is_creator ? 'Creator' : 'Member'} · {profileForm.availability === 'available' ? 'Available' : profileForm.availability === 'limited' ? 'Limited availability' : 'Unavailable'}</div><button className="account-edit" onClick={() => { setShowProfile(true); setShowAccount(false); setProfileError('') }}><Pencil size={15}/> Edit profile</button><button className="account-signout" onClick={() => { void onSignOut() }}><LogOut size={15}/> Sign out</button></div>}</div>
+            <div className="utility-wrap"><button className={'profile-avatar ' + (showAccount ? 'selected' : '')} aria-label="Account and profile" title="Account and profile" onClick={() => { setShowAccount(!showAccount); setShowSettings(false); setShowNotifications(false) }}>{profileForm.avatar_url ? <img src={profileForm.avatar_url} alt=""/> : (profileForm.display_name.trim() || profileForm.imvu_username.trim() || 'U').charAt(0).toUpperCase()}</button>{showAccount && <div className="utility-popover account-popover">{profileForm.banner_url && <div className="account-banner" style={{ backgroundImage: `url(${profileForm.banner_url})` }} />}<div className="account-summary"><span className="account-avatar">{profileForm.avatar_url ? <img src={profileForm.avatar_url} alt=""/> : (profileForm.display_name.trim() || profileForm.imvu_username.trim() || 'U').charAt(0).toUpperCase()}</span><div><strong>{profileForm.display_name || 'Your account'}</strong><small>@{profileForm.imvu_username || 'IMVU username not set'}</small></div></div><div className="account-bio">{profileForm.bio || 'Add a short bio to introduce yourself.'}</div><div className="account-meta">{profileForm.is_creator ? 'Creator' : 'Member'} · {profileForm.availability === 'available' ? 'Available' : profileForm.availability === 'limited' ? 'Limited availability' : 'Unavailable'}</div><button className="account-edit" onClick={() => { setShowProfile(true); setShowAccount(false); setProfileError('') }}><Pencil size={15}/> Edit profile</button><button className="account-signout" onClick={() => { setShowAccount(false); setShowSignOutConfirm(true) }}><LogOut size={15}/> Sign out</button></div>}</div>
           </div>
         </header>
 
@@ -209,7 +227,8 @@ function Dashboard({ userId, email, onSignOut }: { userId: string; email: string
       </div>
     </main>
 
-    {showProfile && <div className="modal-backdrop" role="presentation" onMouseDown={e => { if (e.target === e.currentTarget) setShowProfile(false) }}><section className="modal profile-modal" role="dialog" aria-modal="true" aria-labelledby="profile-modal-title"><div className="modal-head"><div><div className="eyebrow">YOUR ACCOUNT</div><h2 id="profile-modal-title">Profile settings</h2><p>Manage the details shown on your VUDesk profile.</p></div><button className="icon-button" aria-label="Close dialog" onClick={() => setShowProfile(false)}><X size={19}/></button></div>{profileLoading ? <p className="profile-loading">Loading your profile…</p> : <form onSubmit={saveProfile}><label>Display name<input value={profileForm.display_name} onChange={e => setProfileForm({...profileForm, display_name:e.target.value})} maxLength={60} required/></label><label>IMVU username<input value={profileForm.imvu_username} onChange={e => setProfileForm({...profileForm, imvu_username:e.target.value})} maxLength={30} required/></label><label>Bio<textarea value={profileForm.bio} onChange={e => setProfileForm({...profileForm, bio:e.target.value})} maxLength={300} rows={3} placeholder="A short introduction (optional)"/></label><label>Availability<select value={profileForm.availability} onChange={e => setProfileForm({...profileForm, availability:e.target.value as Profile['availability']})}><option value="available">Available</option><option value="limited">Limited availability</option><option value="unavailable">Unavailable</option></select></label><label className="profile-checkbox"><input type="checkbox" checked={profileForm.is_creator} onChange={e => setProfileForm({...profileForm, is_creator:e.target.checked})}/> I offer creative services on IMVU</label>{profileError && <p className="auth-alert error" role="alert">{profileError}</p>}<div className="modal-foot"><button type="button" className="secondary-button" onClick={() => setShowProfile(false)}>Cancel</button><button type="submit" className="primary-button" disabled={profileSaving}>{profileSaving ? 'Saving…' : 'Save profile'}</button></div></form>}</section></div>}
+    {showSignOutConfirm && <div className="modal-backdrop" role="presentation" onMouseDown={e => { if (e.target === e.currentTarget) setShowSignOutConfirm(false) }}><section className="modal confirm-modal" role="dialog" aria-modal="true" aria-labelledby="signout-title"><div className="modal-head"><div><div className="eyebrow">ACCOUNT</div><h2 id="signout-title">Sign out of VUDesk?</h2><p>You will need to sign in again to access your workspace.</p></div><button className="icon-button" aria-label="Close dialog" onClick={() => setShowSignOutConfirm(false)}><X size={19}/></button></div><div className="modal-foot"><button type="button" className="secondary-button" onClick={() => setShowSignOutConfirm(false)}>Cancel</button><button type="button" className="danger-button" onClick={() => { setShowSignOutConfirm(false); void onSignOut() }}><LogOut size={15}/> Sign out</button></div></section></div>}
+    {showProfile && <div className="modal-backdrop" role="presentation" onMouseDown={e => { if (e.target === e.currentTarget) setShowProfile(false) }}><section className="modal profile-modal" role="dialog" aria-modal="true" aria-labelledby="profile-modal-title"><div className="modal-head"><div><div className="eyebrow">YOUR ACCOUNT</div><h2 id="profile-modal-title">Profile settings</h2><p>Manage the details shown on your VUDesk profile.</p></div><button className="icon-button" aria-label="Close dialog" onClick={() => setShowProfile(false)}><X size={19}/></button></div>{profileLoading ? <p className="profile-loading">Loading your profile…</p> : <form onSubmit={saveProfile}><div className="profile-cover-preview" style={profileForm.banner_url ? { backgroundImage: `url(${profileForm.banner_url})` } : undefined}><label className="media-upload-label">{mediaSaving === 'banner' ? 'Uploading…' : 'Change banner'}<input type="file" accept="image/png,image/jpeg,image/webp,image/gif" disabled={!!mediaSaving} onChange={e => void uploadProfileMedia('banner', e.target.files?.[0])}/></label></div><div className="profile-picture-upload"><span className="profile-picture-preview">{profileForm.avatar_url ? <img src={profileForm.avatar_url} alt="Profile picture preview"/> : (profileForm.display_name || 'U').charAt(0).toUpperCase()}</span><label className="media-upload-label">{mediaSaving === 'avatar' ? 'Uploading…' : 'Add profile picture'}<input type="file" accept="image/png,image/jpeg,image/webp,image/gif" disabled={!!mediaSaving} onChange={e => void uploadProfileMedia('avatar', e.target.files?.[0])}/></label><small>JPG, PNG, WEBP or GIF · max 5 MB</small></div><label>Display name<input value={profileForm.display_name} onChange={e => setProfileForm({...profileForm, display_name:e.target.value})} maxLength={60} required/></label><label>IMVU username<input value={profileForm.imvu_username} onChange={e => setProfileForm({...profileForm, imvu_username:e.target.value})} maxLength={30} required/></label><label>Bio<textarea value={profileForm.bio} onChange={e => setProfileForm({...profileForm, bio:e.target.value})} maxLength={300} rows={3} placeholder="A short introduction (optional)"/></label><label>Availability<select value={profileForm.availability} onChange={e => setProfileForm({...profileForm, availability:e.target.value as Profile['availability']})}><option value="available">Available</option><option value="limited">Limited availability</option><option value="unavailable">Unavailable</option></select></label><label className="profile-checkbox"><input type="checkbox" checked={profileForm.is_creator} onChange={e => setProfileForm({...profileForm, is_creator:e.target.checked})}/> I offer creative services on IMVU</label>{profileError && <p className="auth-alert error" role="alert">{profileError}</p>}<div className="modal-foot"><button type="button" className="secondary-button" onClick={() => setShowProfile(false)}>Cancel</button><button type="submit" className="primary-button" disabled={profileSaving}>{profileSaving ? 'Saving…' : 'Save profile'}</button></div></form>}</section></div>}
     {showCreate && <div className="modal-backdrop" role="presentation" onMouseDown={e => { if (e.target === e.currentTarget) setShowCreate(false) }}><section className="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title"><div className="modal-head"><div><div className="eyebrow">WORKSPACE</div><h2 id="modal-title">New commission</h2><p>Add a project you're managing.</p></div><button className="icon-button" aria-label="Close dialog" onClick={() => setShowCreate(false)}><X size={19}/></button></div><form onSubmit={createCommission}><label>Commission title<input autoFocus value={form.title} onChange={e => setForm({...form, title:e.target.value})} placeholder="e.g. Custom outfit set" required/></label><label>Client name<input value={form.client} onChange={e => setForm({...form, client:e.target.value})} placeholder="IMVU username or name" required/></label><div className="form-row"><label>Agreed amount (NGN)<input type="number" min="0" value={form.amount} onChange={e => setForm({...form, amount:e.target.value})} placeholder="0"/></label><label>Due date<input type="date" value={form.due} onChange={e => setForm({...form, due:e.target.value})}/></label></div><div className="modal-foot"><button type="button" className="secondary-button" onClick={() => setShowCreate(false)}>Cancel</button><button type="submit" className="primary-button">Create commission <ArrowUpRight size={16}/></button></div></form><div className="demo-note">Demo workspace · Changes are saved in this browser only.</div></section></div>}
     {toast && <div className="toast"><Check size={16}/>{toast}</div>}
   </div>

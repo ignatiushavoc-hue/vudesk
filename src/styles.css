@@ -70,3 +70,24 @@
 .utility-popover .account-edit{color:#fff}
 .utility-popover .account-signout{color:#d58a8a}
 .profile-avatar.selected{outline:2px solid rgba(255,255,255,.7);outline-offset:2px}
+
+
+/* Account profile media and sign-out confirmation */
+.profile-avatar{overflow:hidden;display:grid;place-items:center}
+.profile-avatar img{width:100%;height:100%;object-fit:cover}
+.account-avatar{overflow:hidden}
+.account-avatar img,.profile-picture-preview img{width:100%;height:100%;object-fit:cover;border-radius:inherit}
+.profile-cover-preview{height:112px;margin:-2px 0 0;border:1px solid #454545;border-radius:10px;background:#303030 center/cover no-repeat;position:relative;overflow:hidden}
+.profile-cover-preview:after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(0,0,0,.5),transparent);pointer-events:none}
+.media-upload-label{position:relative;z-index:1;display:inline-flex!important;align-items:center;justify-content:center;width:max-content!important;max-width:100%;padding:9px 12px;border:1px solid #777;border-radius:6px;background:#171717d9;color:#fff!important;font-size:10px!important;cursor:pointer}
+.profile-cover-preview .media-upload-label{position:absolute;left:12px;bottom:12px}
+.media-upload-label input{position:absolute!important;width:1px!important;height:1px!important;opacity:0;overflow:hidden;clip:rect(0,0,0,0);padding:0!important}
+.profile-picture-upload{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:0 0 5px}
+.profile-picture-preview{width:58px;height:58px;border-radius:50%;background:#dedede;color:#151515;display:grid;place-items:center;font-size:21px;font-weight:700;overflow:hidden;flex:none}
+.profile-picture-upload .media-upload-label{margin-right:auto}
+.profile-picture-upload>small{width:100%;margin-left:70px;margin-top:-9px;color:#888;font-size:9px}
+.danger-button{height:39px;padding:0 14px;border-radius:7px;font-size:11px;border:1px solid #9b4b4b;background:#7d2929;color:#fff;display:inline-flex;align-items:center;gap:8px;font-weight:600}
+.danger-button:hover{background:#963535}
+@media(max-width:760px){.profile-cover-preview{height:96px}.profile-picture-upload{gap:9px}.profile-picture-upload>small{margin-left:67px}}
+
+.account-banner{height:66px;margin:-5px -5px 12px;border-radius:8px;background:#333 center/cover no-repeat;border:1px solid rgba(255,255,255,.12)}
