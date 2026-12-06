@@ -161,3 +161,13 @@ html::-webkit-scrollbar, body::-webkit-scrollbar, #root::-webkit-scrollbar,
   .profile-editor { padding:21px 17px; }
   .profile-editor .form-two { grid-template-columns:1fr; }
 }
+
+/* Modal scroll is contained inside the dialog; the document behind it stays locked. */
+.detail-backdrop {
+  overscroll-behavior: contain;
+  touch-action: auto;
+}
+.job-detail, .post-modal {
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+}
