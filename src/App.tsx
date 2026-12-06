@@ -111,23 +111,33 @@ function Dashboard({ userId, onSignOut }: { userId: string; onSignOut: () => voi
     const indicator = container?.querySelector<HTMLElement>('.nav-active-indicator')
     if (!container || !selected || !indicator) return
 
-    const position = (animate: boolean) => {
-      indicator.style.transition = animate ? '' : 'none'
-      indicator.style.width = `${selected.offsetWidth}px`
-      indicator.style.height = `${selected.offsetHeight}px`
-      indicator.style.transform = `translate3d(${selected.offsetLeft}px, ${selected.offsetTop}px, 0)`
+    const measure = () => {
+      const containerRect = container.getBoundingClientRect()
+      const buttonRect = selected.getBoundingClientRect()
+      return {
+        x: buttonRect.left - containerRect.left - container.clientLeft,
+        y: buttonRect.top - containerRect.top - container.clientTop,
+        width: buttonRect.width,
+        height: buttonRect.height,
+      }
     }
 
-    position(indicator.dataset.ready === 'true')
-    indicator.dataset.ready = 'true'
+    const target = measure()
+    if (indicator.dataset.ready !== 'true') {
+      gsap.set(indicator, target)
+      indicator.dataset.ready = 'true'
+    } else {
+      gsap.to(indicator, { ...target, duration: 0.38, ease: 'power3.inOut', overwrite: true })
+    }
 
-    const observer = new ResizeObserver(() => position(false))
+    const reposition = () => gsap.set(indicator, measure())
+    const observer = new ResizeObserver(reposition)
     observer.observe(container)
-    window.addEventListener('resize', onResize)
-    function onResize() { position(false) }
+    observer.observe(selected)
+    window.addEventListener('resize', reposition)
     return () => {
       observer.disconnect()
-      window.removeEventListener('resize', onResize)
+      window.removeEventListener('resize', reposition)
     }
   }, [active])
 
@@ -206,29 +216,6 @@ function Dashboard({ userId, onSignOut }: { userId: string; onSignOut: () => voi
           <Metric label="Outstanding Balance" value="45.00" suffix="USD" />
         </section>
 
-        <section className="middle-grid">
-          <div className="section-block animate-in">
-            <div className="section-heading"><h2>NEEDS ATTENTION</h2></div>
-            <div className="attention-list">
-              {attentionSamples.map(item => <div className="attention-row" key={item.id}>
-                <span className={'status-pill ' + item.tone}>{item.status}</span>
-                <span className="attention-project">{item.title}<span>{item.client}</span></span>
-                <button className="row-action" onClick={() => action(item.action === 'Review' ? 'Review request' : 'Commission details')}>{item.action}</button>
-              </div>)}
-            </div>
-          </div>
-          <div className="section-block animate-in">
-            <div className="section-heading"><h2>RECENT ACTIVITIES</h2></div>
-            <div className="activity-list">
-              {filteredActivity.map(item => <div className="activity-row" key={item.id}>
-                <span className={'activity-icon ' + item.kind}>{item.kind === 'payment' ? <Wallet size={18}/> : item.kind === 'message' ? <MessageSquare size={18}/> : <Activity size={18}/>}</span>
-                <span className="activity-copy"><b>{item.text}</b><small>{item.detail}</small></span>
-                <time>{item.time}</time>
-              </div>)}
-            </div>
-          </div>
-        </section>
-
         <section className="bottom-grid">
           <div className="section-block animate-in">
             <div className="section-heading"><h2>UPCOMING DEADLINES</h2></div>
@@ -248,6 +235,29 @@ function Dashboard({ userId, onSignOut }: { userId: string; onSignOut: () => voi
               <QuickAction icon={<FilePlus2 size={21}/>} title="Create request form" onClick={() => action('Request form builder')} />
               <QuickAction icon={<Users size={21}/>} title="Add client" onClick={() => action('Add client')} />
               <QuickAction icon={<Compass size={21}/>} title="Browse requests" onClick={() => { setActive('Discover'); action('Browse requests') }} />
+            </div>
+          </div>
+        </section>
+
+        <section className="middle-grid">
+          <div className="section-block animate-in">
+            <div className="section-heading"><h2>NEEDS ATTENTION</h2></div>
+            <div className="attention-list">
+              {attentionSamples.map(item => <div className="attention-row" key={item.id}>
+                <span className={'status-pill ' + item.tone}>{item.status}</span>
+                <span className="attention-project">{item.title}<span>{item.client}</span></span>
+                <button className="row-action" onClick={() => action(item.action === 'Review' ? 'Review request' : 'Commission details')}>{item.action}</button>
+              </div>)}
+            </div>
+          </div>
+          <div className="section-block animate-in">
+            <div className="section-heading"><h2>RECENT ACTIVITIES</h2></div>
+            <div className="activity-list">
+              {filteredActivity.map(item => <div className="activity-row" key={item.id}>
+                <span className={'activity-icon ' + item.kind}>{item.kind === 'payment' ? <Wallet size={18}/> : item.kind === 'message' ? <MessageSquare size={18}/> : <Activity size={18}/>}</span>
+                <span className="activity-copy"><b>{item.text}</b><small>{item.detail}</small></span>
+                <time>{item.time}</time>
+              </div>)}
             </div>
           </div>
         </section>
