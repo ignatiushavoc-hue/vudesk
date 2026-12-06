@@ -538,3 +538,5 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-vis
 .commission-modal .currency-menu{max-height:none;overflow:visible}
 .currency-menu{max-height:none;overflow:visible}
 .currency-option{min-height:34px;padding:7px 9px}
+
+.commission-modal-backdrop{overflow:hidden;overscroll-behavior:none}
