@@ -389,31 +389,44 @@ html,body,.app-shell,.main-area,.auth-screen,.auth-loading{background:var(--vd-b
 ::selection{background:rgba(180,195,220,.28);color:var(--vd-text)}
 button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline-color:rgba(210,220,238,.85)}
 
-/* Sliding active pill: positioned from the real nav button dimensions. */
-.nav-pill{position:relative;isolation:isolate}
-.nav-active-indicator{
-  position:absolute;
-  z-index:0;
-  left:0;
-  top:0;
-  width:0;
-  height:0;
-  border-radius:9999px;
-  background:var(--vd-active);
-  pointer-events:none;
-  will-change:left,top,width,height;
-}
+
+/* Stable navigation: no moving indicator or animated label colours. */
+.nav-pill{position:relative;isolation:auto}
 .nav-item,.nav-item.active{
   position:relative;
-  z-index:1;
-  background:transparent!important;
-  border-color:transparent!important;
-  transition:none!important;
+  z-index:auto;
+  background:transparent;
+  border-color:transparent;
+  color:var(--vd-text);
+  transition:background-color .16s ease,border-color .16s ease,color .16s ease;
 }
-/* Active label colour is animated in sync with the sliding pill. */
-.nav-item:hover{background:rgba(245,247,250,.07)!important}
-.nav-item.active:hover{background:transparent!important}
+.nav-item:hover{background:rgba(245,247,250,.07)}
+.nav-item.active{
+  background:var(--vd-active);
+  border-color:var(--vd-border-strong);
+  color:var(--vd-active-text);
+}
 @media(max-width:760px){
-  .nav-active-indicator{border-radius:8px}
-  .nav-item,.nav-item.active{background:transparent!important}
+  .top-nav{
+    background:var(--vd-nav);
+    border-top:1px solid var(--vd-border);
+  }
+  .nav-pill{
+    background:transparent;
+    border:0;
+  }
+  .nav-item,.nav-item.active{
+    min-height:52px;
+    background:transparent;
+    border:1px solid transparent;
+    border-radius:8px;
+    color:var(--vd-muted);
+  }
+  .nav-item:hover{background:rgba(245,247,250,.07)}
+  .nav-item.active{
+    background:var(--vd-active);
+    border-color:var(--vd-border-strong);
+    color:var(--vd-active-text);
+  }
+  .nav-item.active:hover{background:var(--vd-active)}
 }
