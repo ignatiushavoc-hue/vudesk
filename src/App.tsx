@@ -72,7 +72,7 @@ export default function App() {
         <a className="brand" href="#overview" aria-label="VUDesk overview"><img src="/assets/image%20logo.png" alt="VUDesk" /></a>
         <button className="collapse-button" onClick={() => setCollapsed(!collapsed)} aria-label="Toggle sidebar"><ChevronLeft size={17}/></button>
       </div>
-      <div className="workspace-label"><span className="workspace-avatar">W</span><span className="workspace-copy"><b>Creator workspace</b><small>Personal account</small></span></div>
+      <div className="workspace-label"><span className="workspace-avatar">W</span><span className="workspace-copy"><b>Welcome back, Wisdom</b><small>Creator workspace</small></span></div>
       <nav className="side-nav" aria-label="Main navigation">
         {navGroups.map(group => <div className="nav-group" key={group.title}><div className="nav-group-title">{group.title}</div>{group.items.map(item => <button key={item.label} className={'side-nav-item ' + (active === item.label ? 'active' : '')} onClick={() => { setActive(item.label); if (item.label !== 'Overview') action(item.label) }}><item.icon size={18} strokeWidth={1.8}/><span>{item.label}</span>{item.badge && <i>{item.badge}</i>}{active === item.label && <em/>}</button>)}</div>)}
       </nav>
@@ -93,7 +93,7 @@ export default function App() {
         <div className="ticker-strip"><span><i className="live-dot"/> WORKSPACE STATUS</span><b>{activeCount} ACTIVE</b><b>{pendingCount} AWAITING PAYMENT</b><b>{commissions.length} TOTAL PROJECTS</b><span className="ticker-right">SYNCED LOCALLY</span></div>
 
         <section className="page-intro animate-in">
-          <div><div className="eyebrow"><span className="live-dot"/> YOUR WORKSPACE</div><h1>Good morning, Wisdom.</h1><p>Here's what's happening with your commissions today.</p></div>
+          <div><div className="eyebrow"><span className="live-dot"/> WORKSPACE OVERVIEW</div><h1>Live commission updates</h1><p>A clear view of your projects, clients and next steps.</p></div>
           <button className="primary-button" onClick={() => setShowCreate(true)}><Plus size={17}/> New commission</button>
         </section>
 
