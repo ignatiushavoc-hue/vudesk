@@ -37,7 +37,7 @@ export default function App() {
   const [checking, setChecking] = useState(true)
   const [authOpen, setAuthOpen] = useState(false)
   const [authMode, setAuthMode] = useState<'login' | 'signup'>('signup')
-  const [page, setPage] = useState<'jobs' | 'talent'>('jobs')
+  const [page, setPage] = useState<'jobs' | 'talent' | 'how'>('jobs')
   const [jobs, setJobs] = useState<Job[]>([])
   const [profiles, setProfiles] = useState<Profile[]>([])
   const [loading, setLoading] = useState(true)
@@ -123,10 +123,11 @@ export default function App() {
 
   return <div className="site-shell">
     <header className="site-header">
-      <a className="wordmark" href="#" aria-label="VUDesk home" onClick={e => { e.preventDefault(); setPage('jobs'); setSearch('') }}><img src="/assets/image logo.png" alt="" /><span className="wordmark-text">VU<span className="wordmark-accent">Desk</span></span></a>
+      <a className="wordmark" href="#" aria-label="VUDesk home" onClick={e => { e.preventDefault(); setPage('jobs'); setSearch('') }}><img src="/assets/image and text logo.png" alt="VUDesk" /></a>
       <nav className="main-nav" aria-label="Main navigation">
         <button className={page === 'jobs' ? 'active' : ''} onClick={() => { setPage('jobs'); setPageNumber(1) }}>Find Jobs</button>
-        <button className={page === 'talent' ? 'active' : ''} onClick={() => { setPage('talent'); setPageNumber(1) }}>Find Talent</button>
+        <button className={page === 'talent' ? 'active' : ''} onClick={() => { setPage('talent'); setPageNumber(1) }}>Talent</button>
+        <button className={page === 'how' ? 'active' : ''} onClick={() => setPage('how')}>How It Works</button>
       </nav>
       <div className="header-actions">
         <button className="post-button" onClick={() => session ? setPostOpen(true) : openAuth()}><Plus size={16}/> Post a Job</button>
@@ -140,23 +141,32 @@ export default function App() {
     <main className="site-main">
       <section className="page-intro">
         <div><div className="overline">THE IMVU CREATIVE JOB BOARD</div>
-          <h1>{page === 'jobs' ? 'Find your next opportunity.' : 'Find the right creative.'}</h1>
-          <p>{page === 'jobs' ? 'Creative work, talent and opportunities from across the IMVU community.' : 'Discover IMVU creators, explore their work and find the right person for your project.'}</p>
+          <h1>{page === 'jobs' ? 'Find your next opportunity.' : page === 'talent' ? 'Find the right creative.' : 'A better way to find creative work.'}</h1>
+          <p>{page === 'jobs' ? 'Discover creative opportunities from across the IMVU community.' : page === 'talent' ? 'Discover IMVU creators, explore their work and find the right person for your project.' : 'VUDesk brings IMVU clients and creative talent together through clear job listings and direct introductions.'}</p>
         </div>
-        <div className="intro-stat"><strong>{page === 'jobs' ? filteredJobs.length : talent.length}</strong><span>{page === 'jobs' ? 'open opportunities' : 'public profiles'}</span></div>
+        <div className="intro-stat"><strong>{page === 'jobs' ? filteredJobs.length : page === 'talent' ? talent.length : '3'}</strong><span>{page === 'jobs' ? 'open opportunities' : page === 'talent' ? 'public profiles' : 'simple steps'}</span></div>
       </section>
 
-      <section className="search-panel">
+      {page !== 'how' && <section className="search-panel">
         <div className="search-input-wrap"><Search size={18}/><input value={search} onChange={e => { setSearch(e.target.value); setPageNumber(1) }} placeholder={page === 'jobs' ? 'Search jobs, skills or keywords' : 'Search names, usernames or skills'} /></div>
         {page === 'jobs' && <div className="filter-row">
           <label><SlidersHorizontal size={15}/><ThemedSelect value={category} onChange={value => { setCategory(value); setPageNumber(1) }} options={categories.map(([value, label]) => ({ value, label }))}/></label>
           <label><ThemedSelect value={jobType} onChange={value => { setJobType(value); setPageNumber(1) }} options={[{value:"all",label:"Any job type"},{value:"one_off",label:"One-off"},{value:"ongoing",label:"Ongoing"}]}/></label>
           <label><ThemedSelect value={sort} onChange={setSort} options={[{value:"newest",label:"Newest first"},{value:"oldest",label:"Oldest first"}]}/></label>
         </div>}
-      </section>
+      </section>}
 
-      {page === 'jobs' ? <section className="results-section">
-        <div className="results-heading"><div><h2>Latest opportunities</h2><span>{filteredJobs.length} {filteredJobs.length === 1 ? 'listing' : 'listings'}</span></div><button className="text-link" onClick={() => { setSearch(''); setCategory('all'); setJobType('all'); setSort('newest') }}>Clear filters</button></div>
+      {page === 'how' ? <section className="how-page">
+        <div className="how-intro"><span className="overline">HOW VUDESK WORKS</span><h2>From opportunity to introduction.</h2><p>VUDesk helps IMVU community members find creative work and discover people to work with. The actual project agreement stays between you and the other person.</p></div>
+        <div className="how-steps">
+          <article><span>01</span><h3>Discover opportunities</h3><p>Browse public job listings, search by creative category and find work that matches your skills.</p></article>
+          <article><span>02</span><h3>Apply or find talent</h3><p>Apply with a short introduction, or explore public creator profiles and portfolios to find the right fit.</p></article>
+          <article><span>03</span><h3>Connect by mutual consent</h3><p>When a job poster is interested, both people can choose to exchange contact details. Discuss the project independently.</p></article>
+        </div>
+        <div className="how-notice"><strong>Important</strong><p>VUDesk is a discovery and introduction platform. It does not process payments, hold funds, supervise work or guarantee another member. Verify who you are dealing with before sharing money or sensitive information.</p></div>
+        <div className="how-cta"><button className="post-button" onClick={() => setPage('jobs')}>Browse jobs <ArrowUpRight size={16}/></button><button className="outline-button" onClick={() => setPage('talent')}>Explore talent</button></div>
+      </section> : page === 'jobs' ? <section className="results-section">
+        <div className="results-heading"><div><h2>Featured job postings</h2><span>{filteredJobs.length} {filteredJobs.length === 1 ? 'listing' : 'listings'}</span></div><button className="text-link" onClick={() => { setSearch(''); setCategory('all'); setJobType('all'); setSort('newest') }}>Clear filters</button></div>
         {loading ? <div className="empty-results">Loading opportunities…</div> : error ? <div className="empty-results error-state">{error}</div> : visibleJobs.length === 0 ? <div className="empty-results"><BriefcaseBusiness size={24}/><strong>No opportunities found</strong><span>Try changing your search or filters.</span></div> :
           <div className="job-list">{visibleJobs.map(job => {
             const poster = profileMap.get(job.poster_id)
@@ -177,6 +187,7 @@ export default function App() {
           <div className="talent-status">{person.availability === 'available' ? 'Available' : person.availability === 'limited' ? 'Limited' : 'Unavailable'}</div>
         </article>)}</div>}
       </section>}
+      {page === 'jobs' && talent.length > 0 && <section className="results-section talent-preview-section"><div className="results-heading"><div><h2>Explore talent</h2><span>Discover IMVU creatives</span></div><button className="text-link" onClick={() => setPage('talent')}>View all talent</button></div><div className="talent-list">{talent.slice(0,5).map(person => <article className="talent-row" key={person.id}><div className="talent-avatar">{person.avatar_url ? <img src={person.avatar_url} alt=""/> : (person.display_name || 'U').slice(0,1).toUpperCase()}</div><div className="talent-info"><h3>{person.display_name || 'IMVU member'} <span>@{person.imvu_username || 'username'}</span></h3><p>{person.bio || 'No bio added yet.'}</p><div className="skill-tags">{(person.specialties ?? []).slice(0,4).map(skill => <span key={skill}>{skill}</span>)}</div></div><div className="talent-status">{person.availability === 'available' ? 'Available' : person.availability === 'limited' ? 'Limited' : 'Unavailable'}</div></article>)}</div></section>}
       <footer className="site-footer"><span>VUDesk is an independent platform and is not affiliated with IMVU.</span><span>Find the work. Find the talent.</span></footer>
     </main>
 
