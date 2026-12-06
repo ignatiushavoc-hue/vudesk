@@ -94,7 +94,7 @@ create or replace function public.prepare_job_listing()
 returns trigger
 language plpgsql
 set search_path = ''
-as $
+as $function$
 begin
   if tg_op = 'INSERT' then
     if new.status = 'open' then
@@ -128,7 +128,7 @@ begin
   new.updated_at := now();
   return new;
 end;
-$;
+$function$;
 
 drop trigger if exists jobs_prepare_listing on public.jobs;
 create trigger jobs_prepare_listing
