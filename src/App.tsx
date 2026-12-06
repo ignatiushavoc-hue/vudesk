@@ -72,7 +72,7 @@ export default function App() {
         <section className="metrics-grid" aria-label="Workspace metrics">
           <Metric label="Active commissions" value={String(activeCount).padStart(2, '0')} note="Currently in progress" icon={<ClipboardList size={17}/>} />
           <Metric label="Pending payments" value={String(pendingCount).padStart(2, '0')} note="Awaiting payment" icon={<Clock3 size={17}/>} />
-          <Metric label="Outstanding" value={money(outstanding)} note="Agreed commission value" icon={<CreditCard size={17}/>} />
+          <Metric label="Commission value" value={money(outstanding)} note="Agreed value across tracked work" icon={<CreditCard size={17}/>} />
           <Metric label="Completed this month" value="—" note="No completion data yet" icon={<Check size={17}/>} />
         </section>
         <section className="overview-grid">
