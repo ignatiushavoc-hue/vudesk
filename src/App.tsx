@@ -123,11 +123,19 @@ function Dashboard({ userId, onSignOut }: { userId: string; onSignOut: () => voi
     }
 
     const target = measure()
+    const buttons = navButtonRefs.current.filter((button): button is HTMLButtonElement => button !== null)
     if (indicator.dataset.ready !== 'true') {
       gsap.set(indicator, target)
+      buttons.forEach((button, index) => {
+        gsap.set(button, { color: index === nav.findIndex(item => item.label === active) ? '#0b0c10' : '#e7e9ee' })
+      })
       indicator.dataset.ready = 'true'
     } else {
-      gsap.to(indicator, { ...target, duration: 0.38, ease: 'power3.inOut', overwrite: true })
+      gsap.killTweensOf([indicator, ...buttons])
+      const timeline = gsap.timeline()
+      timeline.to(indicator, { ...target, duration: 0.38, ease: 'power3.inOut' }, 0)
+      timeline.to(buttons, { color: '#e7e9ee', duration: 0.12, ease: 'power1.out' }, 0)
+      timeline.to(selected, { color: '#0b0c10', duration: 0.14, ease: 'power1.out' }, 0.22)
     }
 
     const reposition = () => gsap.set(indicator, measure())
