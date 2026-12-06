@@ -1,5 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { gsap } from 'gsap'
+import type { Session } from '@supabase/supabase-js'
+import AuthScreen from './AuthScreen'
+import { supabase } from './lib/supabase'
 import { Activity, ArrowUpRight, Bell, CalendarDays, Check, ClipboardList, Compass, FilePlus2, LayoutDashboard, MessageSquare, Plus, Settings, Users, Wallet, X } from 'lucide-react'
 
 type Commission = { id: number; title: string; client: string; initials: string; status: string; due: string; amount: number }
@@ -30,10 +33,39 @@ const attentionSamples = [
 ]
 
 export default function App() {
+  const [session, setSession] = useState<Session | null>(null)
+  const [checkingSession, setCheckingSession] = useState(true)
+
+  useEffect(() => {
+    if (!supabase) {
+      setCheckingSession(false)
+      return
+    }
+    let alive = true
+    supabase.auth.getSession().then(({ data }) => {
+      if (alive) {
+        setSession(data.session)
+        setCheckingSession(false)
+      }
+    })
+    const { data: listener } = supabase.auth.onAuthStateChange((_event, nextSession) => {
+      setSession(nextSession)
+      setCheckingSession(false)
+    })
+    return () => {
+      alive = false
+      listener.subscription.unsubscribe()
+    }
+  }, [])
+
+  if (checkingSession) return <div className="auth-loading">Loading VUDesk…</div>
+  if (!session) return <AuthScreen onAuthenticated={() => {}} />
+  return <Dashboard email={session.user.email ?? ''} onSignOut={async () => { await supabase?.auth.signOut() }} />
+}
+
+function Dashboard({ email, onSignOut }: { email: string; onSignOut: () => void | Promise<void> }) {
   const [active, setActive] = useState('Overview')
-  const [commissions, setCommissions] = useState<Commission[]>(() => {
-    try { const raw = localStorage.getItem('vudesk-commissions'); return raw ? JSON.parse(raw) as Commission[] : seed } catch { return seed }
-  })
+  const [commissions, setCommissions] = useState<Commission[]>(seed)
   const [activity, setActivity] = useState(seedActivity)
   const [showCreate, setShowCreate] = useState(false)
   const [showNotifications, setShowNotifications] = useState(false)
@@ -42,7 +74,6 @@ export default function App() {
   const [form, setForm] = useState({ title: '', client: '', amount: '', due: '' })
   const mainRef = useRef<HTMLElement>(null)
 
-  useEffect(() => { localStorage.setItem('vudesk-commissions', JSON.stringify(commissions)) }, [commissions])
   useEffect(() => {
     const ctx = gsap.context(() => gsap.from('.animate-in', { y: 12, opacity: 0, duration: .45, stagger: .05, ease: 'power2.out', clearProps: 'all' }), mainRef)
     return () => ctx.revert()
@@ -77,11 +108,11 @@ export default function App() {
           <div className="top-actions">
             <div className="utility-wrap"><button className={'utility-button ' + (showNotifications ? 'selected' : '')} aria-label="Notifications" onClick={() => { setShowNotifications(!showNotifications); setShowSettings(false) }}><Bell size={21}/></button>{showNotifications && <div className="utility-popover"><strong>Notifications</strong><p><b>Payment reminder</b><span>Mika's commission is awaiting payment.</span></p><p><b>New message</b><span>Kairo sent you a message.</span></p></div>}</div>
             <div className="utility-wrap"><button className={'utility-button ' + (showSettings ? 'selected' : '')} aria-label="Settings" onClick={() => { setShowSettings(!showSettings); setShowNotifications(false) }}><Settings size={21}/></button>{showSettings && <div className="utility-popover"><strong>Workspace settings</strong><button onClick={() => action('Settings')}>Account settings</button><button onClick={() => action('Profile settings')}>Profile settings</button></div>}</div>
-            <button className="profile-avatar" aria-label="Open profile menu" onClick={() => action('Profile menu')}>W</button>
+            <button className="profile-avatar" aria-label="Sign out" title={'Signed in as ' + email + ' · Sign out'} onClick={() => { void onSignOut() }}>{email.trim().charAt(0).toUpperCase() || 'U'}</button>
           </div>
         </header>
 
-        <section className="metrics-grid animate-in" aria-label="Workspace metrics">
+        <div className="prototype-notice">Workspace preview · Sample data only. Commission records are not connected yet.</div>\n        <section className="metrics-grid animate-in" aria-label="Workspace metrics">
           <Metric label="Active Commissions" value={String(activeCount)} suffix="of 5" />
           <Metric label="Awaiting Payment" value={String(pendingCount)} />
           <Metric label="Needs Attention" value={String(attentionSamples.length)} />
