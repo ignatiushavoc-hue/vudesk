@@ -48,6 +48,7 @@ export default function App() {
   const [sort, setSort] = useState('newest')
   const [selectedJob, setSelectedJob] = useState<Job | null>(null)
   const [profileMenu, setProfileMenu] = useState(false)
+  const [profileEditOpen, setProfileEditOpen] = useState(false)
   const [postOpen, setPostOpen] = useState(false)
   const [applyOpen, setApplyOpen] = useState(false)
   const [pageNumber, setPageNumber] = useState(1)
@@ -133,7 +134,7 @@ export default function App() {
         <button className="post-button" onClick={() => session ? setPostOpen(true) : openAuth()}><Plus size={16}/> Post a Job</button>
         {session ? <div className="account-wrap">
           <button className="account-button" onClick={() => setProfileMenu(v => !v)} aria-label="Account menu"><UserRound size={17}/></button>
-          {profileMenu && <div className="account-menu"><span>{session.user.email}</span><button onClick={() => { void supabase?.auth.signOut(); setProfileMenu(false) }}><LogOut size={15}/> Sign out</button></div>}
+          {profileMenu && <div className="account-menu"><span>{session.user.email}</span><button onClick={() => setProfileEditOpen(true)}><UserRound size={15}/> Edit profile</button><button onClick={() => { void supabase?.auth.signOut(); setProfileMenu(false) }}><LogOut size={15}/> Sign out</button></div>}
         </div> : <button className="sign-in-button" onClick={() => openAuth('login')}>Sign in</button>}
       </div>
     </header>
@@ -204,8 +205,81 @@ export default function App() {
         <p className="detail-disclaimer">VUDesk connects people. Discuss scope, payment and work independently, and verify who you are dealing with before sending money.</p>
       </section>
     </div>}
+    {profileEditOpen && session && <ProfileEditorModal userId={session.user.id} onClose={() => { setProfileEditOpen(false); setProfileMenu(false) }} onSaved={profile => { setProfiles(current => [...current.filter(item => item.id !== profile.id), profile]); setProfileEditOpen(false); setProfileMenu(false) }} />}
     {postOpen && <PostJobModal onClose={() => setPostOpen(false)} onCreated={job => { setJobs(current => [job, ...current]); setPostOpen(false); setSelectedJob(job) }} userId={session!.user.id}/>}
     {applyOpen && selectedJob && session && <ApplyModal job={selectedJob} userId={session.user.id} onClose={() => setApplyOpen(false)} onSubmitted={() => { setApplyOpen(false); setSelectedJob(null) }}/>}
+  </div>
+}
+
+
+function ProfileEditorModal({ userId, onClose, onSaved }: { userId: string; onClose: () => void; onSaved: (profile: Profile) => void }) {
+  const [form, setForm] = useState({ display_name: '', imvu_username: '', avatar_url: '', banner_url: '', bio: '', specialties: '', services: '', availability: 'available', profile_visibility: 'public' })
+  const [busy, setBusy] = useState(true)
+  const [saving, setSaving] = useState(false)
+  const [error, setError] = useState('')
+
+  useEffect(() => {
+    let alive = true
+    async function load() {
+      if (!supabase) { setError('Database connection is unavailable.'); setBusy(false); return }
+      const { data, error: loadError } = await supabase.from('profiles')
+        .select('id, display_name, imvu_username, avatar_url, banner_url, bio, specialties, services, availability, profile_visibility')
+        .eq('id', userId).single()
+      if (!alive) return
+      if (loadError) setError(loadError.message)
+      else setForm({
+        display_name: data.display_name ?? '', imvu_username: data.imvu_username ?? '',
+        avatar_url: data.avatar_url ?? '', banner_url: data.banner_url ?? '', bio: data.bio ?? '',
+        specialties: (data.specialties ?? []).join(', '), services: (data.services ?? []).join(', '),
+        availability: data.availability ?? 'available', profile_visibility: data.profile_visibility ?? 'public',
+      })
+      setBusy(false)
+    }
+    void load()
+    return () => { alive = false }
+  }, [userId])
+
+  const set = (key: keyof typeof form, value: string) => setForm(current => ({ ...current, [key]: value }))
+  async function submit(event: FormEvent) {
+    event.preventDefault()
+    if (!supabase) return
+    setSaving(true); setError('')
+    const list = (value: string) => [...new Set(value.split(',').map(item => item.trim()).filter(Boolean))].slice(0, 20)
+    const payload = {
+      display_name: form.display_name.trim(), imvu_username: form.imvu_username.trim(),
+      avatar_url: form.avatar_url.trim() || null, banner_url: form.banner_url.trim() || null,
+      bio: form.bio.trim() || null, specialties: list(form.specialties), services: list(form.services),
+      availability: form.availability, profile_visibility: form.profile_visibility,
+    }
+    const { data, error: saveError } = await supabase.from('profiles').update(payload)
+      .eq('id', userId)
+      .select('id, display_name, imvu_username, avatar_url, bio, specialties, services, availability, profile_visibility')
+      .single()
+    if (saveError) { setError(saveError.message); setSaving(false); return }
+    onSaved(data as Profile)
+  }
+
+  return <div className="detail-backdrop" onMouseDown={event => { if (event.target === event.currentTarget) onClose() }}>
+    <section className="post-modal profile-editor" role="dialog" aria-modal="true" aria-labelledby="profile-editor-title">
+      <div className="modal-top"><div><div className="overline">YOUR PUBLIC PRESENCE</div><h2 id="profile-editor-title">Edit profile</h2></div><button className="detail-close" onClick={onClose} aria-label="Close"><X size={18}/></button></div>
+      {busy ? <p className="profile-editor-note">Loading your profile…</p> : <form onSubmit={submit}>
+        <div className="form-two">
+          <label>Display name<input value={form.display_name} onChange={event => set('display_name', event.target.value)} required maxLength={60}/></label>
+          <label>IMVU username<input value={form.imvu_username} onChange={event => set('imvu_username', event.target.value)} required maxLength={30}/></label>
+        </div>
+        <label>Profile picture URL<input type="url" value={form.avatar_url} onChange={event => set('avatar_url', event.target.value)} placeholder="https://…"/></label>
+        <label>Banner image URL <span className="optional">Optional</span><input type="url" value={form.banner_url} onChange={event => set('banner_url', event.target.value)} placeholder="https://…"/></label>
+        <label>Bio <span className="optional">Up to 500 characters</span><textarea value={form.bio} onChange={event => set('bio', event.target.value)} rows={4} maxLength={500} placeholder="Introduce yourself and the work you do."/></label>
+        <label>Specialties <span className="optional">Separate with commas, up to 20</span><input value={form.specialties} onChange={event => set('specialties', event.target.value)} placeholder="Clothing textures, room design, graphics"/></label>
+        <label>Services <span className="optional">Separate with commas, up to 20</span><input value={form.services} onChange={event => set('services', event.target.value)} placeholder="Custom outfits, product previews, commissions"/></label>
+        <div className="form-two">
+          <label>Availability<ThemedSelect value={form.availability} onChange={value => set('availability', value)} options={[{value:'available',label:'Available'},{value:'limited',label:'Limited availability'},{value:'unavailable',label:'Unavailable'}]}/></label>
+          <label>Profile visibility<ThemedSelect value={form.profile_visibility} onChange={value => set('profile_visibility', value)} options={[{value:'public',label:'Public in talent directory'},{value:'hidden',label:'Hidden from directory'}]}/></label>
+        </div>
+        {error && <p className="form-error">{error}</p>}
+        <div className="post-modal-foot"><p>Your email and account details are not shown on your public profile.</p><button className="post-button" disabled={saving}>{saving ? 'Saving…' : 'Save profile'}</button></div>
+      </form>}
+    </section>
   </div>
 }
 
