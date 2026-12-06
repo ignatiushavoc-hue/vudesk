@@ -221,60 +221,62 @@ body{min-height:100%;background:#111}
 @media(hover:hover){.availability-option:hover{background:#333}}
 
 
-/* Mobile navigation: a compact two-row grid, not a horizontally scrolling desktop pill. */
-@media(max-width:760px){
-  .topbar{grid-template-columns:minmax(0,1fr) auto;column-gap:10px}
-  .top-nav{
-    grid-column:1/-1;
-    grid-row:2;
-    display:block;
-    width:100%;
-    max-width:100%;
-    min-width:0;
-    overflow:visible;
-    padding:2px 0 0;
-  }
-  .nav-pill{
-    width:100%;
-    min-width:0;
-    display:grid;
-    grid-template-columns:repeat(6,minmax(0,1fr));
-    gap:7px;
-    padding:0;
-    background:transparent;
-    border-radius:0;
-  }
-  .nav-item{
-    grid-column:span 2;
-    min-width:0;
-    min-height:62px;
-    padding:9px 4px;
-    display:flex;
-    flex-direction:column;
-    align-items:center;
-    justify-content:center;
-    gap:5px;
-    border:1px solid rgba(255,255,255,.14);
-    border-radius:10px;
-    background:#1c1c1c;
-    color:#c8c8c8;
-    font-size:10px;
-    line-height:1.2;
-  }
-  .nav-item:nth-child(4){grid-column:2/span 2}
-  .nav-item:nth-child(5){grid-column:4/span 2}
-  .nav-item.active{background:#f2f2f2;border-color:#f2f2f2;color:#111}
-  .nav-item svg{width:18px;height:18px}
-}
-@media(max-width:390px){
-  .top-actions{gap:5px}
-  .utility-button,.profile-avatar{width:36px;height:36px}
-  .nav-pill{gap:6px}
-  .nav-item{min-height:58px;font-size:9px}
-  .nav-item svg{width:16px;height:16px}
-}
 
-/* Mobile bottom navigation */
+
+/* Main navigation — one layout definition for desktop and mobile. */
+.top-nav{min-width:0}
+.nav-pill{
+  display:grid;
+  grid-template-columns:repeat(5,minmax(0,1fr));
+  align-items:center;
+  gap:6px;
+  width:min(100%,650px);
+  padding:6px;
+  background:#16181f;
+  border:1px solid rgba(255,255,255,.08);
+  border-radius:9999px;
+}
+.nav-item,.nav-item.active{
+  box-sizing:border-box;
+  width:100%;
+  min-width:0;
+  min-height:40px;
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  gap:7px;
+  padding:8px 9px;
+  border:1px solid transparent;
+  border-radius:9999px;
+  background:transparent;
+  color:#e7e9ee;
+  font-size:14px;
+  font-weight:600;
+  line-height:1;
+  white-space:nowrap;
+  -webkit-tap-highlight-color:transparent;
+  transition:background-color .18s ease,color .18s ease,border-color .18s ease;
+}
+.nav-item:hover{background:rgba(255,255,255,.07)}
+.nav-item.active{
+  background:#f5f7fa;
+  border-color:rgba(255,255,255,.7);
+  color:#0b0c10;
+}
+.nav-item .nav-icon{
+  display:block;
+  width:18px;
+  height:18px;
+  flex:0 0 18px;
+  color:currentColor;
+  stroke:currentColor;
+  overflow:visible;
+}
+@media(min-width:761px) and (max-width:1120px){
+  .nav-pill{gap:3px;padding:5px}
+  .nav-item,.nav-item.active{gap:4px;padding:8px 4px;font-size:10px;min-height:38px}
+  .nav-item .nav-icon{width:15px;height:15px;flex-basis:15px}
+}
 @media(max-width:760px){
   .page-content{padding-bottom:calc(96px + env(safe-area-inset-bottom))}
   .topbar{row-gap:0}
@@ -292,158 +294,43 @@ body{min-height:100%;background:#111}
     overflow:visible;
   }
   .nav-pill{
-    display:grid;
     grid-template-columns:repeat(5,minmax(0,1fr));
-    align-items:stretch;
-    justify-content:stretch;
+    gap:2px;
     width:100%;
     max-width:560px;
     margin:0 auto;
-    gap:2px;
     padding:0;
     background:transparent;
+    border:0;
     border-radius:0;
   }
-  .nav-item,
-  .nav-item:nth-child(4),
-  .nav-item:nth-child(5){
-    grid-column:auto;
-    min-width:0;
+  .nav-item,.nav-item.active{
     min-height:52px;
     padding:5px 2px;
-    display:flex;
-    flex-direction:column;
-    align-items:center;
-    justify-content:center;
     gap:4px;
-    border:0;
+    border:1px solid transparent;
     border-radius:8px;
     background:transparent;
     color:#aaa;
     font-size:9px;
-    line-height:1.15;
+    font-weight:600;
+    flex-direction:column;
     white-space:nowrap;
   }
-  .nav-item.active{background:rgba(255,255,255,.12);color:#fff;font-weight:700}
-  .nav-item:hover{background:rgba(255,255,255,.08)}
-  .nav-item svg{width:19px;height:19px;flex:none}
+  .nav-item.active{
+    background:#f5f7fa;
+    border-color:rgba(255,255,255,.7);
+    color:#0b0c10;
+  }
+  .nav-item:hover{background:rgba(255,255,255,.07)}
+  .nav-item.active:hover{background:#f5f7fa}
+  .nav-item .nav-icon{width:19px;height:19px;flex-basis:19px}
 }
 @media(max-width:390px){
   .top-nav{padding-left:6px;padding-right:6px}
   .nav-pill{gap:0}
-  .nav-item,.nav-item:nth-child(4),.nav-item:nth-child(5){font-size:8px;min-height:49px}
-  .nav-item svg{width:18px;height:18px}
-}
-
-/* Keep desktop navigation geometry stable when the active item changes. */
-@media(min-width:761px){
-  .top-nav{width:100%;min-width:0}
-  .nav-pill{
-    display:grid;
-    grid-template-columns:repeat(5,minmax(0,1fr));
-    width:min(100%,610px);
-  }
-  .nav-item{
-    width:100%;
-    min-width:0;
-    white-space:nowrap;
-    font-weight:500;
-  }
-  .nav-item.active{font-weight:600}
-}
-
-/* Use the clear white active indicator on the fixed mobile bar. */
-@media(max-width:760px){
-  .nav-item.active{
-    background:#fff;
-    color:#111;
-    font-weight:700;
-  }
-  .nav-item.active:hover{background:#fff}
-}
-
-
-/* Sliding active navigation surface; icons remain above the moving surface. */
-.nav-pill{position:relative;isolation:isolate}
-.nav-active-indicator{
-  position:absolute;z-index:0;top:0;left:0;display:block;width:0;height:0;
-  border-radius:999px;background:#fff;opacity:0;pointer-events:none;
-  will-change:transform,width,height;
-}
-.nav-item{
-  position:relative;z-index:1;background:transparent!important;
-  transition:color .18s ease,font-weight .18s ease;
-}
-.nav-item.active{background:transparent!important;color:#111;font-weight:700}
-.nav-item .nav-icon{
-  display:block!important;visibility:visible!important;opacity:1!important;
-  width:19px;height:19px;flex:0 0 19px;color:currentColor;stroke:currentColor;overflow:visible;
-}
-@media(max-width:760px){
-  .nav-active-indicator{border-radius:8px}
-  .nav-item .nav-icon{width:19px;height:19px;flex-basis:19px}
-  .nav-item.active{background:transparent!important;color:#111}
-}
-@media(max-width:390px){
-  .nav-item .nav-icon{width:18px;height:18px;flex-basis:18px}
-}
-
-
-/* Remove the browser's blue touch/focus flash on the mobile navigation. */
-.nav-item{
-  -webkit-tap-highlight-color:transparent;
-  tap-highlight-color:transparent;
+  .nav-item,.nav-item.active{font-size:8px}
 }
 @media(hover:none) and (max-width:760px){
-  .nav-item:focus,
-  .nav-item:focus-visible{
-    outline:none!important;
-    box-shadow:none!important;
-  }
-}
-
-/* Give every desktop navigation item the same width as the longest label. */
-@media(min-width:761px){
-  .top-nav{min-width:0}
-  .nav-pill{
-    display:grid;
-    grid-template-columns:repeat(5,minmax(116px,1fr));
-    width:max-content;
-    max-width:100%;
-    gap:4px;
-  }
-  .nav-item{
-    width:100%;
-    min-width:0;
-    padding:10px 12px;
-    justify-content:center;
-    white-space:nowrap;
-  }
-}
-@media(min-width:761px) and (max-width:1120px){
-  .nav-pill{grid-template-columns:repeat(5,minmax(92px,1fr))}
-  .nav-item{padding:9px 8px;font-size:13px;gap:6px}
-}
-
-
-/* Lock desktop navigation dimensions so changing the active item cannot resize the bar. */
-@media(min-width:761px){
-  .top-nav{width:100%;min-width:0}
-  .nav-pill{
-    display:grid;
-    grid-template-columns:repeat(5,minmax(0,1fr));
-    width:100%;
-    max-width:610px;
-    min-width:0;
-    gap:4px;
-  }
-  .nav-item{
-    width:100%;
-    min-width:0;
-    padding:10px 8px;
-    justify-content:center;
-    white-space:nowrap;
-    font-weight:600;
-  }
-  .nav-item.active{font-weight:600}
+  .nav-item:focus,.nav-item:focus-visible{outline:none;box-shadow:none}
 }
