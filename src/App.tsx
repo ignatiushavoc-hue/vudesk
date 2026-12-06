@@ -127,7 +127,7 @@ function Dashboard({ userId, onSignOut }: { userId: string; onSignOut: () => voi
       indicator.dataset.ready = 'true'
     }
 
-    move(false)
+    move(indicator.dataset.ready === 'true')
     const observer = new ResizeObserver(() => move(false))
     observer.observe(container)
     window.addEventListener('resize', onResize)
