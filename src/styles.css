@@ -125,3 +125,16 @@ body { overflow-y: auto; }
   .how-steps article + article { border-top:1px solid #34353a; }
   .how-steps h3 { margin:9px 0 6px; }
 }
+
+
+/* Final logo sizing: use the supplied combined image-and-wordmark asset everywhere. */
+.site-header .wordmark { display:flex; align-items:center; gap:0; width:max-content; flex:none; }
+.site-header .wordmark img { display:block; width:154px; height:auto; max-height:44px; object-fit:contain; object-position:left center; }
+.auth-header .auth-brand { display:flex; align-items:center; gap:0; flex:none; }
+.auth-header .auth-logo { display:block; width:154px; height:auto; max-height:44px; object-fit:contain; object-position:left center; }
+@media(max-width:760px) {
+  .site-header .wordmark img, .auth-header .auth-logo { width:132px; max-height:38px; }
+}
+@media(max-width:520px) {
+  .auth-header .auth-logo { width:112px; max-height:34px; }
+}
