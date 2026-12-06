@@ -61,7 +61,13 @@ export default function App() {
 }
 
 function Dashboard({ userId, onSignOut }: { userId: string; onSignOut: () => void | Promise<void> }) {
-  const [active, setActive] = useState('Overview')
+  const [active, setActive] = useState(() => {
+    const savedPage = window.localStorage.getItem(`vudesk:last-page:${userId}`)
+    return nav.some(item => item.label === savedPage) ? savedPage! : 'Overview'
+  })
+  useEffect(() => {
+    window.localStorage.setItem(`vudesk:last-page:${userId}`, active)
+  }, [active, userId])
   const [commissions, setCommissions] = useState<Commission[]>([])
   const [commissionLoading, setCommissionLoading] = useState(true)
   const [commissionSaving, setCommissionSaving] = useState(false)
