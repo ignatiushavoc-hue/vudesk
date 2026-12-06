@@ -599,3 +599,32 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-vis
 .commission-status-controls button:disabled{opacity:.45;cursor:not-allowed}
 .commission-status-editor .auth-alert{margin:0}
 @media(max-width:520px){.commission-status-controls{align-items:stretch;flex-direction:column}.commission-status-controls .secondary-button{width:100%;justify-content:center}}
+
+
+/* Shared custom dropdown component: use the VUDesk theme, never native select popups. */
+.detail-currency-field{display:grid;gap:6px;min-width:0}
+.detail-field-label{color:var(--vd-text);font-size:11px}
+.themed-select{position:relative;min-width:0;width:100%}
+.themed-select-trigger{
+  width:100%;height:40px;padding:0 11px;display:flex;align-items:center;justify-content:space-between;gap:10px;
+  border:1px solid var(--vd-border-strong);border-radius:8px;background:var(--vd-input);color:var(--vd-text);
+  font:12px Manrope,sans-serif;text-align:left;cursor:pointer;
+}
+.themed-select-trigger:hover,.themed-select-trigger[aria-expanded="true"]{background:var(--vd-raised);border-color:#aeb8c9}
+.themed-select-trigger:focus-visible{outline:2px solid rgba(210,220,238,.85);outline-offset:2px}
+.themed-select-trigger:disabled{opacity:.55;cursor:not-allowed}
+.themed-select-trigger>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.themed-select-trigger>svg{flex:none;color:var(--vd-muted)}
+.themed-select-menu{
+  position:absolute;z-index:100;left:0;right:0;bottom:calc(100% + 7px);
+  display:grid;gap:2px;padding:5px;border:1px solid var(--vd-border-strong);border-radius:9px;
+  background:var(--vd-surface);box-shadow:0 14px 36px #000b;
+}
+.themed-select-option{
+  width:100%;min-height:34px;padding:7px 9px;display:flex;align-items:center;justify-content:space-between;gap:10px;
+  border:0;border-radius:6px;background:transparent;color:var(--vd-text);font:12px Manrope,sans-serif;text-align:left;cursor:pointer;
+}
+.themed-select-option:hover,.themed-select-option.active{background:var(--vd-raised)}
+.themed-select-option>svg{flex:none;color:var(--vd-text)}
+.commission-status-controls>.themed-select{flex:1;min-width:0}
+@media(max-width:520px){.commission-status-controls>.themed-select{width:100%}}
