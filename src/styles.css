@@ -424,3 +424,26 @@ body{min-height:100%;background:#111}
   .nav-pill{grid-template-columns:repeat(5,minmax(92px,1fr))}
   .nav-item{padding:9px 8px;font-size:13px;gap:6px}
 }
+
+
+/* Lock desktop navigation dimensions so changing the active item cannot resize the bar. */
+@media(min-width:761px){
+  .top-nav{width:100%;min-width:0}
+  .nav-pill{
+    display:grid;
+    grid-template-columns:repeat(5,minmax(0,1fr));
+    width:100%;
+    max-width:610px;
+    min-width:0;
+    gap:4px;
+  }
+  .nav-item{
+    width:100%;
+    min-width:0;
+    padding:10px 8px;
+    justify-content:center;
+    white-space:nowrap;
+    font-weight:600;
+  }
+  .nav-item.active{font-weight:600}
+}
