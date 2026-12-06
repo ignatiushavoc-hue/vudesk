@@ -88,3 +88,40 @@ body { overflow-y: auto; }
   .auth-logo { width:27px; height:27px; }
   .auth-brand .wordmark-text { font-size:18px; }
 }
+
+
+/* YT Jobs-inspired VUDesk screen system: clear navigation, editorial hierarchy, dense listings. */
+.wordmark { display:flex; align-items:center; width:max-content; }
+.wordmark img { display:block; width:154px; max-height:44px; object-fit:contain; object-position:left center; }
+.auth-header { justify-content:space-between; gap:24px; }
+.auth-logo { display:block; width:154px; max-height:44px; object-fit:contain; object-position:left center; }
+.main-nav { gap:27px; }
+.main-nav button { font-size:12px; }
+.page-intro { padding-top:54px; }
+.page-intro h1 { max-width:760px; }
+.results-heading h2 { text-transform:none; }
+.talent-preview-section { padding-bottom:14px; }
+.how-page { width:min(100%,900px); margin:12px auto 70px; }
+.how-intro { max-width:690px; padding:20px 0 34px; }
+.how-intro h2 { margin:13px 0 12px; color:#f1f1f2; font:700 clamp(28px,4vw,42px)/1.12 Manrope,sans-serif; letter-spacing:-1.5px; }
+.how-intro p { color:#a1a1a6; font-size:13px; line-height:1.8; }
+.how-steps { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); border-top:1px solid #3a3b40; border-bottom:1px solid #3a3b40; }
+.how-steps article { padding:24px 22px 26px 0; }
+.how-steps article + article { border-left:1px solid #3a3b40; padding-left:22px; }
+.how-steps article > span { color:#c06b74; font:700 12px Manrope; }
+.how-steps h3 { margin:17px 0 9px; color:#eee; font:700 15px Manrope; }
+.how-steps p { margin:0; color:#999; font-size:11px; line-height:1.8; }
+.how-notice { margin:25px 0; padding:17px 18px; background:#191a1d; border:1px solid #3a3b40; }
+.how-notice strong { color:#eee; font-size:11px; }
+.how-notice p { margin:8px 0 0; color:#999; font-size:10px; line-height:1.8; }
+.how-cta { display:flex; gap:10px; align-items:center; }
+@media(max-width:760px) {
+  .wordmark img,.auth-logo { width:132px; max-height:38px; }
+  .main-nav { gap:17px; }
+  .main-nav button { font-size:10px; }
+  .how-page { margin:0 auto 45px; }
+  .how-steps { grid-template-columns:1fr; }
+  .how-steps article,.how-steps article + article { padding:19px 0; border-left:0; }
+  .how-steps article + article { border-top:1px solid #34353a; }
+  .how-steps h3 { margin:9px 0 6px; }
+}
