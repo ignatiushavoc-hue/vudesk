@@ -49,6 +49,7 @@ export default function App() {
   const [selectedJob, setSelectedJob] = useState<Job | null>(null)
   const [profileMenu, setProfileMenu] = useState(false)
   const [postOpen, setPostOpen] = useState(false)
+  const [applyOpen, setApplyOpen] = useState(false)
   const [pageNumber, setPageNumber] = useState(1)
   const [saved, setSaved] = useState<string[]>([])
   const pageSize = 10
@@ -188,11 +189,12 @@ export default function App() {
         <div className="detail-budget">{money(selectedJob)} <span>· {selectedJob.positions_count} {selectedJob.positions_count === 1 ? 'position' : 'positions'}</span></div>
         <div className="detail-copy">{selectedJob.description}</div>
         {selectedJob.requirements && <div className="detail-requirements"><h3>Requirements</h3><p>{selectedJob.requirements}</p></div>}
-        <div className="detail-actions"><button className="post-button" onClick={() => { setSelectedJob(null); if (!session) openAuth(); else window.alert('Application form is the next implementation milestone.') }}>Apply for this job <ArrowUpRight size={16}/></button><button className="outline-button" onClick={() => void toggleSave(selectedJob)}><Bookmark size={15}/> Save job</button></div>
+        <div className="detail-actions"><button className="post-button" onClick={() => { if (!session) openAuth(); else setApplyOpen(true) }}>Apply for this job <ArrowUpRight size={16}/></button><button className="outline-button" onClick={() => void toggleSave(selectedJob)}><Bookmark size={15}/> Save job</button></div>
         <p className="detail-disclaimer">VUDesk connects people. Discuss scope, payment and work independently, and verify who you are dealing with before sending money.</p>
       </section>
     </div>}
     {postOpen && <PostJobModal onClose={() => setPostOpen(false)} onCreated={job => { setJobs(current => [job, ...current]); setPostOpen(false); setSelectedJob(job) }} userId={session!.user.id}/>}
+    {applyOpen && selectedJob && session && <ApplyModal job={selectedJob} userId={session.user.id} onClose={() => setApplyOpen(false)} onSubmitted={() => { setApplyOpen(false); setSelectedJob(null) }}/>}
   </div>
 }
 
@@ -221,4 +223,37 @@ function PostJobModal({ onClose, onCreated, userId }: { onClose: () => void; onC
       <div className="post-modal-foot"><p>Listings are public for 30 days. VUDesk does not handle payments.</p><button className="post-button" disabled={busy}>{busy ? 'Publishing…' : 'Publish listing'} <ArrowUpRight size={16}/></button></div>
     </form>
   </section></div>
+}
+
+
+function ApplyModal({ job, userId, onClose, onSubmitted }: { job: Job; userId: string; onClose: () => void; onSubmitted: () => void }) {
+  const [introduction, setIntroduction] = useState('')
+  const [availability, setAvailability] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+  async function submit(event: FormEvent) {
+    event.preventDefault()
+    if (!supabase) return
+    setBusy(true); setError('')
+    const { error: submitError } = await supabase.from('job_applications').insert({
+      job_id: job.id,
+      applicant_id: userId,
+      introduction: introduction.trim(),
+      availability_date: availability || null,
+    })
+    if (submitError) { setError(submitError.message); setBusy(false); return }
+    onSubmitted()
+  }
+  return <div className="detail-backdrop" onMouseDown={event => { if (event.target === event.currentTarget) onClose() }}>
+    <section className="post-modal apply-modal" role="dialog" aria-modal="true">
+      <div className="modal-top"><div><div className="overline">JOB APPLICATION</div><h2>{job.title}</h2></div><button className="detail-close" onClick={onClose}><X size={18}/></button></div>
+      <p className="apply-hint">Introduce yourself and explain why you're a good fit. Your VUDesk profile will be included automatically.</p>
+      <form onSubmit={submit}>
+        <label>Introduction <span className="optional">50–1,000 characters</span><textarea value={introduction} onChange={event => setIntroduction(event.target.value)} minLength={50} maxLength={1000} rows={7} required placeholder="Tell the poster about your relevant experience, skills and approach."/></label>
+        <label>Availability / possible start date <span className="optional">Optional</span><input type="date" value={availability} onChange={event => setAvailability(event.target.value)}/></label>
+        {error && <p className="form-error">{error}</p>}
+        <div className="post-modal-foot"><p>Only you and the job poster can see your application.</p><button className="post-button" disabled={busy || introduction.trim().length < 50}>{busy ? 'Submitting…' : 'Submit application'} <ArrowUpRight size={16}/></button></div>
+      </form>
+    </section>
+  </div>
 }
