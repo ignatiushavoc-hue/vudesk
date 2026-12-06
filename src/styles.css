@@ -447,3 +447,91 @@ body{min-height:100%;background:#111}
   }
   .nav-item.active{font-weight:600}
 }
+
+
+/* Navigation: the selected button owns its own background.
+   This removes the separately measured sliding surface, so the active
+   pill always matches the actual button box and cannot drift. */
+.top-nav{min-width:0}
+.nav-pill{
+  display:grid;
+  grid-template-columns:repeat(5,minmax(0,1fr));
+  align-items:center;
+  gap:6px;
+  padding:6px;
+  background:#16181f;
+  border:1px solid rgba(255,255,255,.08);
+  border-radius:9999px;
+}
+.nav-item,.nav-item.active{
+  box-sizing:border-box;
+  width:100%;
+  min-width:0;
+  min-height:40px;
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  gap:8px;
+  padding:8px 10px;
+  border:1px solid transparent;
+  border-radius:9999px;
+  background:transparent!important;
+  color:#e7e9ee;
+  font-size:14px;
+  font-weight:600;
+  line-height:1;
+  white-space:nowrap;
+  transition:background-color .18s ease,color .18s ease,border-color .18s ease;
+}
+.nav-item:hover{background:rgba(255,255,255,.07)!important}
+.nav-item.active{
+  background:#f5f7fa!important;
+  border-color:rgba(255,255,255,.7);
+  color:#0b0c10;
+}
+.nav-item .nav-icon{
+  display:block;
+  width:18px;
+  height:18px;
+  flex:0 0 18px;
+  color:currentColor;
+  stroke:currentColor;
+  overflow:visible;
+}
+@media(min-width:761px) and (max-width:1120px){
+  .nav-pill{gap:3px;padding:5px}
+  .nav-item,.nav-item.active{gap:5px;padding:8px 4px;font-size:11px;min-height:38px}
+  .nav-item .nav-icon{width:16px;height:16px;flex-basis:16px}
+}
+@media(max-width:760px){
+  .nav-pill{
+    grid-template-columns:repeat(5,minmax(0,1fr));
+    gap:2px;
+    padding:0;
+    background:transparent;
+    border:0;
+    border-radius:0;
+  }
+  .nav-item,.nav-item.active{
+    min-height:52px;
+    padding:5px 2px;
+    gap:4px;
+    border:1px solid transparent;
+    border-radius:8px;
+    background:transparent!important;
+    color:#aaa;
+    font-size:9px;
+    font-weight:600;
+    flex-direction:column;
+    white-space:nowrap;
+  }
+  .nav-item.active{
+    background:#f5f7fa!important;
+    border-color:rgba(255,255,255,.7);
+    color:#0b0c10;
+  }
+  .nav-item .nav-icon{width:19px;height:19px;flex-basis:19px}
+}
+@media(max-width:390px){
+  .nav-item,.nav-item.active{font-size:8px}
+}
