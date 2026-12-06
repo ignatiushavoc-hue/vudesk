@@ -387,3 +387,40 @@ body{min-height:100%;background:#111}
 @media(max-width:390px){
   .nav-item .nav-icon{width:18px;height:18px;flex-basis:18px}
 }
+
+
+/* Remove the browser's blue touch/focus flash on the mobile navigation. */
+.nav-item{
+  -webkit-tap-highlight-color:transparent;
+  tap-highlight-color:transparent;
+}
+@media(hover:none) and (max-width:760px){
+  .nav-item:focus,
+  .nav-item:focus-visible{
+    outline:none!important;
+    box-shadow:none!important;
+  }
+}
+
+/* Give every desktop navigation item the same width as the longest label. */
+@media(min-width:761px){
+  .top-nav{min-width:0}
+  .nav-pill{
+    display:grid;
+    grid-template-columns:repeat(5,minmax(116px,1fr));
+    width:max-content;
+    max-width:100%;
+    gap:4px;
+  }
+  .nav-item{
+    width:100%;
+    min-width:0;
+    padding:10px 12px;
+    justify-content:center;
+    white-space:nowrap;
+  }
+}
+@media(min-width:761px) and (max-width:1120px){
+  .nav-pill{grid-template-columns:repeat(5,minmax(92px,1fr))}
+  .nav-item{padding:9px 8px;font-size:13px;gap:6px}
+}
