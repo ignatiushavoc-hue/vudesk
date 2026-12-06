@@ -123,16 +123,18 @@ function Dashboard({ userId, onSignOut }: { userId: string; onSignOut: () => voi
         gsap.set(indicator, { x, y, width: buttonRect.width, height: buttonRect.height, opacity: 1 })
       }
     }
+    const handleResize = () => moveIndicator(false)
 
     moveIndicator(!indicator.dataset.positioned)
     indicator.dataset.positioned = 'true'
-    const observer = new ResizeObserver(() => moveIndicator(false))
+    const observer = new ResizeObserver(handleResize)
     observer.observe(container)
-    window.addEventListener('resize', () => moveIndicator(false))
-    document.fonts?.ready.then(() => moveIndicator(false))
+    window.addEventListener('resize', handleResize)
+    document.fonts?.ready.then(handleResize)
     return () => {
       observer.disconnect()
-      window.removeEventListener('resize', () => moveIndicator(false))
+      window.removeEventListener('resize', handleResize)
+      gsap.killTweensOf(indicator)
     }
   }, [active])
   useEffect(() => { if (!toast) return; const id = window.setTimeout(() => setToast(''), 2600); return () => window.clearTimeout(id) }, [toast])
