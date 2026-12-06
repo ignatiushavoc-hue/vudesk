@@ -361,3 +361,29 @@ body{min-height:100%;background:#111}
   }
   .nav-item.active:hover{background:#fff}
 }
+
+
+/* Sliding active navigation surface; icons remain above the moving surface. */
+.nav-pill{position:relative;isolation:isolate}
+.nav-active-indicator{
+  position:absolute;z-index:0;top:0;left:0;display:block;width:0;height:0;
+  border-radius:999px;background:#fff;opacity:0;pointer-events:none;
+  will-change:transform,width,height;
+}
+.nav-item{
+  position:relative;z-index:1;background:transparent!important;
+  transition:color .18s ease,font-weight .18s ease;
+}
+.nav-item.active{background:transparent!important;color:#111;font-weight:700}
+.nav-item .nav-icon{
+  display:block!important;visibility:visible!important;opacity:1!important;
+  width:19px;height:19px;flex:0 0 19px;color:currentColor;stroke:currentColor;overflow:visible;
+}
+@media(max-width:760px){
+  .nav-active-indicator{border-radius:8px}
+  .nav-item .nav-icon{width:19px;height:19px;flex-basis:19px}
+  .nav-item.active{background:transparent!important;color:#111}
+}
+@media(max-width:390px){
+  .nav-item .nav-icon{width:18px;height:18px;flex-basis:18px}
+}
