@@ -3,7 +3,7 @@ import { gsap } from 'gsap'
 import type { Session } from '@supabase/supabase-js'
 import AuthScreen from './AuthScreen'
 import { supabase } from './lib/supabase'
-import { Activity, ArrowUpRight, Bell, CalendarDays, Check, ClipboardList, Compass, FilePlus2, LayoutDashboard, MessageSquare, Plus, Settings, Users, Wallet, X } from 'lucide-react'
+import { Activity, ArrowUpRight, Bell, CalendarDays, Check, ClipboardList, Compass, FilePlus2, LayoutDashboard, MessageSquare, Plus, Settings, Users, Wallet, X, Pencil, LogOut } from 'lucide-react'
 
 type Commission = { id: number; title: string; client: string; initials: string; status: string; due: string; amount: number }
 type ActivityItem = { id: number; text: string; detail: string; time: string; kind: 'payment' | 'message' | 'status' }
@@ -71,6 +71,7 @@ function Dashboard({ userId, email, onSignOut }: { userId: string; email: string
   const [showCreate, setShowCreate] = useState(false)
   const [showNotifications, setShowNotifications] = useState(false)
   const [showSettings, setShowSettings] = useState(false)
+  const [showAccount, setShowAccount] = useState(false)
   const [showProfile, setShowProfile] = useState(false)
   const [profileLoading, setProfileLoading] = useState(true)
   const [profileSaving, setProfileSaving] = useState(false)
@@ -145,8 +146,8 @@ function Dashboard({ userId, email, onSignOut }: { userId: string; email: string
           </nav>
           <div className="top-actions">
             <div className="utility-wrap"><button className={'utility-button ' + (showNotifications ? 'selected' : '')} aria-label="Notifications" onClick={() => { setShowNotifications(!showNotifications); setShowSettings(false) }}><Bell size={21}/></button>{showNotifications && <div className="utility-popover"><strong>Notifications</strong><p><b>Payment reminder</b><span>Mika's commission is awaiting payment.</span></p><p><b>New message</b><span>Kairo sent you a message.</span></p></div>}</div>
-            <div className="utility-wrap"><button className={'utility-button ' + (showSettings ? 'selected' : '')} aria-label="Settings" onClick={() => { setShowSettings(!showSettings); setShowNotifications(false) }}><Settings size={21}/></button>{showSettings && <div className="utility-popover"><strong>Workspace settings</strong><button onClick={() => action('Settings')}>Account settings</button><button onClick={() => { setShowProfile(true); setShowSettings(false); setProfileError('') }}>Profile settings</button></div>}</div>
-            <button className="profile-avatar" aria-label="Sign out" title={'Signed in as ' + email + ' · Sign out'} onClick={() => { void onSignOut() }}>{email.trim().charAt(0).toUpperCase() || 'U'}</button>
+            <div className="utility-wrap"><button className={'utility-button ' + (showSettings ? 'selected' : '')} aria-label="Settings" onClick={() => { setShowSettings(!showSettings); setShowNotifications(false); setShowAccount(false) }}><Settings size={21}/></button>{showSettings && <div className="utility-popover"><strong>Settings</strong><button onClick={() => action('Workspace settings')}>Workspace preferences</button><button onClick={() => action('Notification settings')}>Notifications</button><button onClick={() => action('Privacy settings')}>Privacy & security</button></div>}</div>
+            <div className="utility-wrap"><button className={'profile-avatar ' + (showAccount ? 'selected' : '')} aria-label="Account and profile" title="Account and profile" onClick={() => { setShowAccount(!showAccount); setShowSettings(false); setShowNotifications(false) }}>{(profileForm.display_name.trim() || profileForm.imvu_username.trim() || email).charAt(0).toUpperCase() || 'U'}</button>{showAccount && <div className="utility-popover account-popover"><div className="account-summary"><span className="account-avatar">{(profileForm.display_name.trim() || profileForm.imvu_username.trim() || email).charAt(0).toUpperCase() || 'U'}</span><div><strong>{profileForm.display_name || 'Your account'}</strong><small>@{profileForm.imvu_username || 'IMVU username not set'}</small><small>{email}</small></div></div><div className="account-bio">{profileForm.bio || 'Add a short bio to introduce yourself.'}</div><div className="account-meta">{profileForm.is_creator ? 'Creator' : 'Member'} · {profileForm.availability === 'available' ? 'Available' : profileForm.availability === 'limited' ? 'Limited availability' : 'Unavailable'}</div><button className="account-edit" onClick={() => { setShowProfile(true); setShowAccount(false); setProfileError('') }}><Pencil size={15}/> Edit profile</button><button className="account-signout" onClick={() => { void onSignOut() }}><LogOut size={15}/> Sign out</button></div>}</div>
           </div>
         </header>
 
