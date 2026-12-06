@@ -123,15 +123,6 @@ function Dashboard({ userId, email, onSignOut }: { userId: string; email: string
     setShowProfile(false)
     setToast('Profile saved')
   }
-  async function saveProfile(e: React.FormEvent) {
-    e.preventDefault()
-    if (!supabase) return
-    setProfileSaving(true); setProfileError('')
-    const { data, error } = await supabase.from('profiles').update({ display_name: profileForm.display_name.trim(), imvu_username: profileForm.imvu_username.trim(), bio: profileForm.bio.trim(), is_creator: profileForm.is_creator, availability: profileForm.availability }).eq('id', userId).select('display_name, imvu_username, bio, is_creator, availability').single()
-    setProfileSaving(false)
-    if (error) { setProfileError(error.message); return }
-    setShowProfile(false); setToast('Profile saved')
-  }
   function createCommission(e: React.FormEvent) {
     e.preventDefault()
     if (!form.title.trim() || !form.client.trim()) return
