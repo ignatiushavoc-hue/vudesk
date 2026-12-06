@@ -23,3 +23,25 @@ body { overflow-y: auto; }
 .site-footer { margin-top: auto; }
 .site-shell, .site-main, .auth-screen { scrollbar-width: none; }
 .site-shell::-webkit-scrollbar, .site-main::-webkit-scrollbar, .auth-screen::-webkit-scrollbar { display: none; }
+
+
+/* Brand asset from the repository's main branch. */
+.wordmark { display:flex; align-items:center; width:max-content; }
+.wordmark img { display:block; width:154px; max-height:42px; object-fit:contain; object-position:left center; }
+@media(max-width:760px){.wordmark img{width:132px;max-height:36px}}
+/* Consistent custom dropdowns across filters and forms. */
+.filter-row label { display:flex; align-items:center; }
+.themed-select { position:relative; min-width:0; width:100%; }
+.filter-row .themed-select { width:auto; min-width:145px; }
+.themed-select-trigger { width:100%; min-height:36px; padding:0 10px; display:flex; align-items:center; justify-content:space-between; gap:12px; background:#202125; border:1px solid #3b3c41; border-radius:3px; color:#d0d0d2; font-size:10px; text-align:left; }
+.themed-select-trigger:hover,.themed-select-trigger.open { border-color:#87505a; color:#fff; }
+.select-chevron { transform:rotate(90deg); color:#999; transition:transform .15s ease; flex:none; }
+.select-chevron.expanded { transform:rotate(-90deg); color:#d27a82; }
+.themed-select-menu { position:absolute; z-index:80; top:calc(100% + 5px); left:0; right:0; max-height:230px; overflow-y:auto; padding:4px; background:#202125; border:1px solid #48494f; box-shadow:0 12px 30px #0009; }
+.themed-select-option { display:block; width:100%; min-height:32px; padding:7px 9px; border:0; background:transparent; color:#bfc0c3; text-align:left; font-size:10px; }
+.themed-select-option:hover { background:#303035; color:#fff; }
+.themed-select-option.selected { background:#382226; color:#e6a0a6; }
+.select-dismiss { position:fixed; inset:0; z-index:70; background:transparent; border:0; cursor:default; }
+.themed-select-menu { z-index:81; }
+.post-modal .themed-select-trigger { min-height:38px; }
+@media(max-width:760px){.filter-row .themed-select{width:100%;min-width:0}.filter-row label{min-width:0}}
