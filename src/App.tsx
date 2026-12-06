@@ -123,7 +123,7 @@ export default function App() {
 
   return <div className="site-shell">
     <header className="site-header">
-      <a className="wordmark" href="#" aria-label="VUDesk home" onClick={e => { e.preventDefault(); setPage('jobs'); setSearch('') }}><img src="/assets/image and text logo.png" alt="VUDesk"/></a>
+      <a className="wordmark" href="#" aria-label="VUDesk home" onClick={e => { e.preventDefault(); setPage('jobs'); setSearch('') }}><img src="/assets/image logo.png" alt="" /><span className="wordmark-text">VU<span className="wordmark-accent">Desk</span></span></a>
       <nav className="main-nav" aria-label="Main navigation">
         <button className={page === 'jobs' ? 'active' : ''} onClick={() => { setPage('jobs'); setPageNumber(1) }}>Find Jobs</button>
         <button className={page === 'talent' ? 'active' : ''} onClick={() => { setPage('talent'); setPageNumber(1) }}>Find Talent</button>
