@@ -388,36 +388,3 @@ html,body,.app-shell,.main-area,.auth-screen,.auth-loading{background:var(--vd-b
 .availability-option:hover,.availability-option.active{background:var(--vd-raised)}
 ::selection{background:rgba(180,195,220,.28);color:var(--vd-text)}
 button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline-color:rgba(210,220,238,.85)}
-
-/* Sliding active state is measured from the actual button, not guessed widths. */
-.nav-pill{position:relative;isolation:isolate}
-.nav-active-indicator{
-  position:absolute;
-  z-index:0;
-  top:0;
-  left:0;
-  display:block;
-  width:0;
-  height:0;
-  border-radius:9999px;
-  background:var(--vd-active);
-  opacity:0;
-  pointer-events:none;
-  will-change:transform,width,height;
-}
-.nav-item,.nav-item.active{
-  position:relative;
-  z-index:1;
-  background:transparent!important;
-  transition:color .16s ease;
-}
-.nav-item.active{color:var(--vd-active-text)}
-.nav-item:hover{background:rgba(245,247,250,.07)!important}
-.nav-item.active:hover{background:transparent!important}
-@media(max-width:760px){
-  .nav-active-indicator{border-radius:8px}
-  .nav-item,.nav-item.active{background:transparent!important}
-  .nav-item.active{color:var(--vd-active-text)}
-  .nav-item:hover{background:rgba(245,247,250,.07)!important}
-  .nav-item.active:hover{background:transparent!important}
-}
