@@ -132,10 +132,12 @@ function Dashboard({ userId, onSignOut }: { userId: string; onSignOut: () => voi
       indicator.dataset.ready = 'true'
     } else {
       gsap.killTweensOf([indicator, ...buttons])
+      // Keep every label light while the pill travels. Only darken the
+      // destination label once the pill has fully arrived.
+      gsap.set(buttons, { color: '#e7e9ee' })
       const timeline = gsap.timeline()
       timeline.to(indicator, { ...target, duration: 0.38, ease: 'power3.inOut' }, 0)
-      timeline.to(buttons, { color: '#e7e9ee', duration: 0.12, ease: 'power1.out' }, 0)
-      timeline.to(selected, { color: '#0b0c10', duration: 0.14, ease: 'power1.out' }, 0.22)
+      timeline.set(selected, { color: '#0b0c10' })
     }
 
     const reposition = () => gsap.set(indicator, measure())
