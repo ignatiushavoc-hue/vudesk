@@ -410,11 +410,10 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-vis
   border-color:transparent!important;
   transition:color .32s ease;
 }
-.nav-item.active{color:var(--vd-active-text)}
+/* Active label colour is animated in sync with the sliding pill. */
 .nav-item:hover{background:rgba(245,247,250,.07)!important}
 .nav-item.active:hover{background:transparent!important}
 @media(max-width:760px){
   .nav-active-indicator{border-radius:8px}
   .nav-item,.nav-item.active{background:transparent!important}
-  .nav-item.active{color:var(--vd-active-text)}
 }
