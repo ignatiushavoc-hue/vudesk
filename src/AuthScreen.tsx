@@ -85,8 +85,10 @@ export default function AuthScreen({ onAuthenticated, initialMode = 'signup', on
 
   return <main className="auth-screen">
     <header className="auth-header">
-      <button className="auth-back" type="button" onClick={onBack} disabled={!onBack}>← Back to VUDesk</button>
-      <span>IMVU creative jobs and talent</span>
+      <div className="auth-header-group">
+        <button className="auth-back" type="button" onClick={onBack} disabled={!onBack}>← Back to VUDesk</button>
+        <span className="auth-header-tagline">IMVU creative jobs and talent</span>
+      </div>
     </header>
     <section className="auth-layout">
       <div className="auth-intro">
