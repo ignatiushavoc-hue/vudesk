@@ -91,3 +91,16 @@
 @media(max-width:760px){.profile-cover-preview{height:96px}.profile-picture-upload{gap:9px}.profile-picture-upload>small{margin-left:67px}}
 
 .account-banner{height:66px;margin:-5px -5px 12px;border-radius:8px;background:#333 center/cover no-repeat;border:1px solid rgba(255,255,255,.12)}
+
+
+/* Keep long dialogs inside the visible browser viewport */
+.modal-backdrop{overflow-y:auto;overscroll-behavior:contain;align-items:center}
+.modal{max-height:calc(100vh - 36px);max-height:calc(100dvh - 36px);overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#666 transparent}
+.profile-modal{max-height:calc(100vh - 36px);max-height:calc(100dvh - 36px)}
+@media(max-height:760px){
+  .modal-backdrop{padding:12px;align-items:center}
+  .modal,.profile-modal{max-height:calc(100vh - 24px);max-height:calc(100dvh - 24px);padding:18px}
+  .profile-modal .modal-head{margin-bottom:14px}
+  .profile-modal form{gap:10px}
+  .profile-cover-preview{height:82px}
+}
