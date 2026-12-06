@@ -184,3 +184,51 @@ input[type="checkbox"],input[type="radio"]{accent-color:#eee}
   .icon-button:hover{background:rgba(255,255,255,.08);color:#fff}
   .media-upload-label:hover{background:#303030;border-color:#999}
 }
+
+
+/* Explicitly theme the document/page scrollbar (the page scrolls on html). */
+html{
+  min-height:100%;
+  overflow-y:scroll;
+  scrollbar-color:#555 #171717;
+  scrollbar-width:thin;
+}
+html::-webkit-scrollbar{width:10px;height:10px}
+html::-webkit-scrollbar-track{background:#171717}
+html::-webkit-scrollbar-thumb{background:#4a4a4a;border:2px solid #171717;border-radius:10px}
+html::-webkit-scrollbar-thumb:hover{background:#707070}
+body{min-height:100%;background:#111}
+
+/* Fully custom availability menu: avoid the browser/OS native select popup. */
+.availability-field{display:grid;gap:7px}
+.availability-label{color:#ccc;font-size:11px}
+.availability-control{position:relative}
+.availability-trigger{
+  width:100%;height:42px;padding:0 12px;
+  display:flex;align-items:center;justify-content:space-between;gap:12px;
+  border:1px solid #484848;border-radius:8px;background:#151515;color:#f1f1f1;
+  font:12px 'Manrope',sans-serif;text-align:left;
+}
+.availability-trigger:hover,.availability-trigger[aria-expanded="true"]{border-color:#858585;background:#1b1b1b}
+.availability-trigger:focus-visible{outline:2px solid #ddd;outline-offset:2px}
+.availability-current{display:flex;align-items:center;gap:9px}
+.availability-dot{width:8px;height:8px;border-radius:50%;display:inline-block;flex:none}
+.availability-dot.available{background:#a7b7a0}
+.availability-dot.limited{background:#c6a66c}
+.availability-dot.unavailable{background:#858585}
+.availability-menu{
+  position:absolute;z-index:80;top:calc(100% + 7px);left:0;right:0;
+  padding:5px;background:#202020;border:1px solid #494949;border-radius:10px;
+  box-shadow:0 14px 36px #000b;
+}
+.availability-option{
+  width:100%;min-height:48px;padding:8px 9px;display:flex;align-items:center;gap:10px;
+  border:0;border-radius:6px;background:transparent;color:#eee;text-align:left;
+  font:12px 'Manrope',sans-serif;
+}
+.availability-option>span{display:grid;gap:3px;flex:1;min-width:0}
+.availability-option b{font-weight:600}
+.availability-option small{color:#929292;font-size:10px}
+.availability-option>svg{color:#ddd;flex:none}
+.availability-option:hover,.availability-option.active{background:#303030}
+@media(hover:hover){.availability-option:hover{background:#333}}
