@@ -36,6 +36,25 @@ create policy "Users can manage their own contact methods"
   using (user_id = (select auth.uid()))
   with check (user_id = (select auth.uid()));
 
+create table if not exists public.contact_requests (
+  id uuid primary key default gen_random_uuid(),
+  application_id uuid not null references public.job_applications (id) on delete cascade,
+  requester_id uuid not null references auth.users (id) on delete cascade,
+  recipient_id uuid not null references auth.users (id) on delete cascade,
+  status text not null default 'pending'
+    check (status in ('pending', 'accepted', 'declined', 'cancelled', 'expired')),
+  created_at timestamptz not null default now(),
+  expires_at timestamptz not null default (now() + interval '7 days'),
+  responded_at timestamptz,
+  disconnected_at timestamptz,
+  constraint contact_requests_distinct_users check (requester_id <> recipient_id),
+  constraint contact_requests_expiry_after_creation check (expires_at > created_at)
+);
+
+create unique index if not exists contact_requests_one_pending_per_application
+  on public.contact_requests (application_id)
+  where status = 'pending';
+
 drop policy if exists "Connected users can view enabled contact methods" on public.user_contact_methods;
 create policy "Connected users can view enabled contact methods"
   on public.user_contact_methods
@@ -55,25 +74,6 @@ create policy "Connected users can view enabled contact methods"
          )
     )
   );
-
-create table if not exists public.contact_requests (
-  id uuid primary key default gen_random_uuid(),
-  application_id uuid not null references public.job_applications (id) on delete cascade,
-  requester_id uuid not null references auth.users (id) on delete cascade,
-  recipient_id uuid not null references auth.users (id) on delete cascade,
-  status text not null default 'pending'
-    check (status in ('pending', 'accepted', 'declined', 'cancelled', 'expired')),
-  created_at timestamptz not null default now(),
-  expires_at timestamptz not null default (now() + interval '7 days'),
-  responded_at timestamptz,
-  disconnected_at timestamptz,
-  constraint contact_requests_distinct_users check (requester_id <> recipient_id),
-  constraint contact_requests_expiry_after_creation check (expires_at > created_at)
-);
-
-create unique index if not exists contact_requests_one_pending_per_application
-  on public.contact_requests (application_id)
-  where status = 'pending';
 
 create index if not exists contact_requests_recipient_pending_idx
   on public.contact_requests (recipient_id, expires_at)
