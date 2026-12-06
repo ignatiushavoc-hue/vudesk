@@ -138,3 +138,26 @@ body { overflow-y: auto; }
 @media(max-width:520px) {
   .auth-header .auth-logo { width:112px; max-height:34px; }
 }
+
+
+/* Compact scrolling: no visible scrollbar tracks or nested dropdown scroll areas. */
+html, body, #root { max-width:100%; overflow-x:clip; }
+html, body, .site-shell, .site-main, .auth-screen, .detail-backdrop, .job-detail, .post-modal {
+  scrollbar-width:none;
+  -ms-overflow-style:none;
+}
+html::-webkit-scrollbar, body::-webkit-scrollbar, #root::-webkit-scrollbar,
+.site-shell::-webkit-scrollbar, .site-main::-webkit-scrollbar, .auth-screen::-webkit-scrollbar,
+.detail-backdrop::-webkit-scrollbar, .job-detail::-webkit-scrollbar, .post-modal::-webkit-scrollbar {
+  width:0;
+  height:0;
+  display:none;
+}
+.themed-select-menu { max-height:none; overflow:visible; }
+.profile-editor { width:min(100%,680px); }
+.profile-editor form { gap:13px; }
+.profile-editor-note { color:#999; font-size:11px; }
+@media(max-width:520px) {
+  .profile-editor { padding:21px 17px; }
+  .profile-editor .form-two { grid-template-columns:1fr; }
+}
