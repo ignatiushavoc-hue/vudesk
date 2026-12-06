@@ -456,3 +456,40 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-vis
     border-radius:12px;
   }
 }
+
+
+/* Connected commissions workspace */
+.commission-page{display:grid;gap:18px}
+.commission-page-heading{display:flex;align-items:flex-end;justify-content:space-between;gap:16px}
+.commission-page-heading h1{margin:5px 0 4px;color:var(--vd-text);font-size:26px;letter-spacing:-.7px}
+.commission-page-heading p{margin:0;color:var(--vd-muted);font-size:12px}
+.commission-page-heading .primary-button,.commission-empty .primary-button{display:inline-flex;align-items:center;justify-content:center;gap:8px}
+.commission-list{display:grid;gap:10px}
+.commission-row{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:22px;padding:17px 18px;border:1px solid var(--vd-border);border-radius:12px;background:var(--vd-surface)}
+.commission-main{min-width:0}
+.commission-main h3{margin:0 0 5px;color:var(--vd-text);font-size:13px;font-weight:700}
+.commission-main p{margin:0;color:var(--vd-muted);font-size:11px}
+.commission-main small{display:block;margin-top:6px;color:var(--vd-subtle);font-size:10px;line-height:1.5;overflow-wrap:anywhere}
+.commission-status{display:inline-flex;align-items:center;justify-content:center;padding:6px 9px;border:1px solid var(--vd-border-strong);border-radius:999px;color:var(--vd-muted);font-size:10px;white-space:nowrap}
+.commission-meta{display:grid;gap:5px;min-width:110px;text-align:right}
+.commission-meta strong{color:var(--vd-text);font-size:11px;font-weight:700}
+.commission-meta small{color:var(--vd-muted);font-size:10px}
+.commission-empty{min-height:260px;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:28px;text-align:center;border:1px dashed var(--vd-border-strong);border-radius:12px;color:var(--vd-muted)}
+.commission-empty>svg{color:var(--vd-subtle)}
+.commission-empty h3{margin:14px 0 6px;color:var(--vd-text);font-size:15px}
+.commission-empty p{max-width:340px;margin:0 0 17px;font-size:11px;line-height:1.6}
+.commission-modal form{display:grid;gap:14px}
+.commission-modal form>label,.commission-modal .form-row>label{display:grid;gap:7px;color:var(--vd-text);font-size:11px}
+.commission-modal input,.commission-modal textarea,.commission-modal select{width:100%;min-width:0;border:1px solid var(--vd-border-strong);border-radius:8px;background:var(--vd-input);color:var(--vd-text);padding:11px 12px;font:12px Manrope,sans-serif}
+.commission-modal textarea{resize:vertical;min-height:76px;line-height:1.5}
+.commission-modal input:focus,.commission-modal textarea:focus,.commission-modal select:focus{outline:none;border-color:#aeb8c9;box-shadow:0 0 0 2px rgba(210,220,238,.1)}
+.optional-label{display:inline;color:var(--vd-subtle);font-size:10px;font-weight:400}
+@media(max-width:760px){
+  .commission-page-heading{align-items:flex-start}
+  .commission-page-heading h1{font-size:22px}
+  .commission-page-heading .primary-button{padding:0 11px;white-space:nowrap}
+  .commission-row{grid-template-columns:minmax(0,1fr) auto;gap:10px 12px;padding:14px}
+  .commission-status{grid-column:2;grid-row:1}
+  .commission-meta{grid-column:1 / -1;display:flex;justify-content:space-between;text-align:left;padding-top:9px;border-top:1px solid var(--vd-border)}
+  .commission-modal .form-row{grid-template-columns:1fr}
+}
