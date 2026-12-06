@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { gsap } from 'gsap'
 import type { Session } from '@supabase/supabase-js'
 import AuthScreen from './AuthScreen'
@@ -105,37 +105,29 @@ function Dashboard({ userId, onSignOut }: { userId: string; onSignOut: () => voi
     const ctx = gsap.context(() => gsap.from('.animate-in', { y: 12, opacity: 0, duration: .45, stagger: .05, ease: 'power2.out', clearProps: 'all' }), mainRef)
     return () => ctx.revert()
   }, [active])
-  useEffect(() => {
+  useLayoutEffect(() => {
     const container = navPillRef.current
     const selected = navButtonRefs.current[nav.findIndex(item => item.label === active)]
     const indicator = container?.querySelector<HTMLElement>('.nav-active-indicator')
     if (!container || !selected || !indicator) return
 
-    const move = (animate: boolean) => {
-      const position = {
-        left: selected.offsetLeft,
-        top: selected.offsetTop,
-        width: selected.offsetWidth,
-        height: selected.offsetHeight,
-        opacity: 1,
-      }
-      if (animate && indicator.dataset.ready === 'true') {
-        gsap.to(indicator, { ...position, duration: .32, ease: 'power3.out', overwrite: true })
-      } else {
-        gsap.set(indicator, position)
-      }
-      indicator.dataset.ready = 'true'
+    const position = (animate: boolean) => {
+      indicator.style.transition = animate ? '' : 'none'
+      indicator.style.width = `${selected.offsetWidth}px`
+      indicator.style.height = `${selected.offsetHeight}px`
+      indicator.style.transform = `translate3d(${selected.offsetLeft}px, ${selected.offsetTop}px, 0)`
     }
 
-    move(indicator.dataset.ready === 'true')
-    const observer = new ResizeObserver(() => move(false))
+    position(indicator.dataset.ready === 'true')
+    indicator.dataset.ready = 'true'
+
+    const observer = new ResizeObserver(() => position(false))
     observer.observe(container)
     window.addEventListener('resize', onResize)
-    function onResize() { move(false) }
+    function onResize() { position(false) }
     return () => {
       observer.disconnect()
       window.removeEventListener('resize', onResize)
-      gsap.killTweensOf(indicator)
     }
   }, [active])
 
