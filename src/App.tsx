@@ -61,10 +61,10 @@ export default function App() {
 
   if (checkingSession) return <div className="auth-loading">Loading VUDesk…</div>
   if (!session) return <AuthScreen onAuthenticated={() => {}} />
-  return <Dashboard userId={session.user.id} email={session.user.email ?? ''} onSignOut={async () => { await supabase?.auth.signOut() }} />
+  return <Dashboard userId={session.user.id} onSignOut={async () => { await supabase?.auth.signOut() }} />
 }
 
-function Dashboard({ userId, email, onSignOut }: { userId: string; email: string; onSignOut: () => void | Promise<void> }) {
+function Dashboard({ userId, onSignOut }: { userId: string; onSignOut: () => void | Promise<void> }) {
   const [active, setActive] = useState('Overview')
   const [commissions, setCommissions] = useState<Commission[]>(seed)
   const [activity, setActivity] = useState(seedActivity)
