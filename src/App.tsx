@@ -251,6 +251,7 @@ function ProfileEditorModal({ userId, onClose, onSaved }: { userId: string; onCl
   const [form, setForm] = useState({ display_name: '', imvu_username: '', avatar_url: '', banner_url: '', bio: '', specialties: '', services: '', availability: 'available', profile_visibility: 'public' })
   const [busy, setBusy] = useState(true)
   const [saving, setSaving] = useState(false)
+  const [uploading, setUploading] = useState<'avatar' | 'banner' | null>(null)
   const [error, setError] = useState('')
 
   useEffect(() => {
@@ -275,6 +276,43 @@ function ProfileEditorModal({ userId, onClose, onSaved }: { userId: string; onCl
   }, [userId])
 
   const set = (key: keyof typeof form, value: string) => setForm(current => ({ ...current, [key]: value }))
+
+  async function uploadProfileImage(kind: 'avatar' | 'banner', file?: File) {
+    if (!file || !supabase) return
+    if (!['image/jpeg', 'image/png', 'image/webp', 'image/gif'].includes(file.type)) {
+      setError('Choose a JPG, PNG, WebP or GIF image.')
+      return
+    }
+    if (file.size > 8 * 1024 * 1024) {
+      setError('Images must be 8 MB or smaller.')
+      return
+    }
+    setUploading(kind)
+    setError('')
+    const path = `${userId}/${kind}`
+    const { error: uploadError } = await supabase.storage.from('profile-media').upload(path, file, {
+      upsert: true,
+      contentType: file.type,
+      cacheControl: '3600',
+    })
+    if (uploadError) {
+      setError(uploadError.message)
+      setUploading(null)
+      return
+    }
+    const { data } = supabase.storage.from('profile-media').getPublicUrl(path)
+    set(kind === 'avatar' ? 'avatar_url' : 'banner_url', `${data.publicUrl}?v=${Date.now()}`)
+    setUploading(null)
+  }
+
+  async function removeProfileImage(kind: 'avatar' | 'banner') {
+    if (!supabase) return
+    const path = `${userId}/${kind}`
+    const { error: removeError } = await supabase.storage.from('profile-media').remove([path])
+    if (removeError) { setError(removeError.message); return }
+    set(kind === 'avatar' ? 'avatar_url' : 'banner_url', '')
+  }
+
   async function submit(event: FormEvent) {
     event.preventDefault()
     if (!supabase) return
@@ -302,8 +340,28 @@ function ProfileEditorModal({ userId, onClose, onSaved }: { userId: string; onCl
           <label>Display name<input value={form.display_name} onChange={event => set('display_name', event.target.value)} required maxLength={60}/></label>
           <label>IMVU username<input value={form.imvu_username} onChange={event => set('imvu_username', event.target.value)} required maxLength={30}/></label>
         </div>
-        <label>Profile picture URL<input type="url" value={form.avatar_url} onChange={event => set('avatar_url', event.target.value)} placeholder="https://…"/></label>
-        <label>Banner image URL <span className="optional">Optional</span><input type="url" value={form.banner_url} onChange={event => set('banner_url', event.target.value)} placeholder="https://…"/></label>
+        <div className="profile-media-field">
+          <span className="profile-media-label">Profile picture</span>
+          <div className="profile-media-control">
+            <div className="profile-media-preview avatar-preview">{form.avatar_url ? <img src={form.avatar_url} alt="Profile preview"/> : <UserRound size={22}/>}</div>
+            <div className="profile-media-actions">
+              <label className="media-upload-button">{uploading === 'avatar' ? 'Uploading…' : 'Choose image'}<input type="file" accept="image/jpeg,image/png,image/webp,image/gif" disabled={uploading !== null} onChange={event => { void uploadProfileImage('avatar', event.target.files?.[0]); event.currentTarget.value = '' }}/></label>
+              {form.avatar_url && <button type="button" className="media-remove-button" disabled={uploading !== null} onClick={() => void removeProfileImage('avatar')}>Remove</button>}
+              <span className="profile-media-help">JPG, PNG, WebP or GIF · Max 8 MB</span>
+            </div>
+          </div>
+        </div>
+        <div className="profile-media-field">
+          <span className="profile-media-label">Profile banner <span className="optional">Optional</span></span>
+          <div className="profile-media-control">
+            <div className="profile-media-preview banner-preview">{form.banner_url ? <img src={form.banner_url} alt="Banner preview"/> : <span>No banner selected</span>}</div>
+            <div className="profile-media-actions">
+              <label className="media-upload-button">{uploading === 'banner' ? 'Uploading…' : 'Choose image'}<input type="file" accept="image/jpeg,image/png,image/webp,image/gif" disabled={uploading !== null} onChange={event => { void uploadProfileImage('banner', event.target.files?.[0]); event.currentTarget.value = '' }}/></label>
+              {form.banner_url && <button type="button" className="media-remove-button" disabled={uploading !== null} onClick={() => void removeProfileImage('banner')}>Remove</button>}
+              <span className="profile-media-help">JPG, PNG, WebP or GIF · Max 8 MB</span>
+            </div>
+          </div>
+        </div>
         <label>Bio <span className="optional">Up to 500 characters</span><textarea value={form.bio} onChange={event => set('bio', event.target.value)} rows={4} maxLength={500} placeholder="Introduce yourself and the work you do."/></label>
         <label>Specialties <span className="optional">Separate with commas, up to 20</span><input value={form.specialties} onChange={event => set('specialties', event.target.value)} placeholder="Clothing textures, room design, graphics"/></label>
         <label>Services <span className="optional">Separate with commas, up to 20</span><input value={form.services} onChange={event => set('services', event.target.value)} placeholder="Custom outfits, product previews, commissions"/></label>
@@ -312,7 +370,7 @@ function ProfileEditorModal({ userId, onClose, onSaved }: { userId: string; onCl
           <label>Profile visibility<ThemedSelect value={form.profile_visibility} onChange={value => set('profile_visibility', value)} options={[{value:'public',label:'Public in talent directory'},{value:'hidden',label:'Hidden from directory'}]}/></label>
         </div>
         {error && <p className="form-error">{error}</p>}
-        <div className="post-modal-foot"><p>Your email and account details are not shown on your public profile.</p><button className="post-button" disabled={saving}>{saving ? 'Saving…' : 'Save profile'}</button></div>
+        <div className="post-modal-foot"><p>Your email and account details are not shown on your public profile.</p><button className="post-button" disabled={saving || uploading !== null}>{uploading ? 'Uploading image…' : saving ? 'Saving…' : 'Save profile'}</button></div>
       </form>}
     </section>
   </div>
