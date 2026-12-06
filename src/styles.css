@@ -401,9 +401,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-vis
   border-radius:9999px;
   background:var(--vd-active);
   pointer-events:none;
-  transform:translate3d(0,0,0);
-  transition:transform .32s cubic-bezier(.22,1,.36,1);
-  will-change:transform;
+  will-change:left,top,width,height;
 }
 .nav-item,.nav-item.active{
   position:relative;
