@@ -3,7 +3,7 @@ import type { FormEvent } from 'react'
 import type { Session } from '@supabase/supabase-js'
 import AuthScreen from './AuthScreen'
 import { supabase } from './lib/supabase'
-import { ArrowUpRight, Search, SlidersHorizontal, BriefcaseBusiness, Users, Plus, X, ChevronLeft, ChevronRight, MapPin, Clock3, Bookmark, LogOut, UserRound, CircleHelp } from 'lucide-react'
+import { ArrowUpRight, Search, SlidersHorizontal, BriefcaseBusiness, Plus, X, ChevronLeft, ChevronRight, Clock3, Bookmark, LogOut, UserRound } from 'lucide-react'
 
 type Job = {
   id: string; poster_id: string; title: string; category: string; job_type: string
@@ -73,13 +73,10 @@ export default function App() {
       if (queryError) { setError(queryError.message); setJobs([]); setProfiles([]); setLoading(false); return }
       const rows = (data ?? []) as Job[]
       setJobs(rows)
-      const ids = [...new Set(rows.map(job => job.poster_id))]
-      if (ids.length) {
-        const { data: people } = await supabase.from('profiles')
-          .select('id, display_name, imvu_username, avatar_url, bio, specialties, services, availability, profile_visibility')
-          .in('id', ids)
-        if (alive) setProfiles((people ?? []) as Profile[])
-      } else if (alive) setProfiles([])
+      const { data: people } = await supabase.from('profiles')
+        .select('id, display_name, imvu_username, avatar_url, bio, specialties, services, availability, profile_visibility')
+        .eq('profile_visibility', 'public').limit(200)
+      if (alive) setProfiles((people ?? []) as Profile[])
       setLoading(false)
     }
     void load()
