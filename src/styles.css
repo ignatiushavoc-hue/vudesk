@@ -45,3 +45,13 @@ body { overflow-y: auto; }
 .themed-select-menu { z-index:81; }
 .post-modal .themed-select-trigger { min-height:38px; }
 @media(max-width:760px){.filter-row .themed-select{width:100%;min-width:0}.filter-row label{min-width:0}}
+
+/* Keep the sign-in return link and product descriptor as one grouped header unit. */
+.auth-header { justify-content:flex-start; }
+.auth-header-group { display:flex; align-items:center; gap:18px; min-width:0; }
+.auth-header-tagline { display:inline-flex; align-items:center; min-height:18px; padding-left:18px; border-left:1px solid #45464b; color:#85858a; font-size:10px; letter-spacing:.15px; }
+.auth-back { white-space:nowrap; }
+@media(max-width:520px) {
+  .auth-header-group { gap:11px; }
+  .auth-header-tagline { padding-left:11px; font-size:9px; }
+}
