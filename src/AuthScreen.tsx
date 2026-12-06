@@ -3,10 +3,10 @@ import type { FormEvent } from 'react'
 import { ArrowUpRight, Eye, EyeOff } from 'lucide-react'
 import { supabase } from './lib/supabase'
 
-type AuthScreenProps = { onAuthenticated: () => void }
+type AuthScreenProps = { onAuthenticated: () => void; initialMode?: 'login' | 'signup'; onBack?: () => void }
 
-export default function AuthScreen({ onAuthenticated }: AuthScreenProps) {
-  const [mode, setMode] = useState<'login' | 'signup'>('signup')
+export default function AuthScreen({ onAuthenticated, initialMode = 'signup', onBack }: AuthScreenProps) {
+  const [mode, setMode] = useState<'login' | 'signup'>(initialMode)
   const [displayName, setDisplayName] = useState('')
   const [imvuUsername, setImvuUsername] = useState('')
   const [email, setEmail] = useState('')
@@ -85,15 +85,15 @@ export default function AuthScreen({ onAuthenticated }: AuthScreenProps) {
 
   return <main className="auth-screen">
     <header className="auth-header">
-      <a className="auth-brand" href="/" aria-label="VUDesk home"><img src="/assets/image%20logo.png" alt="VUDesk" /></a>
-      <span>Commission management for IMVU</span>
+      <button className="auth-back" type="button" onClick={onBack} disabled={!onBack}>← Back to VUDesk</button>
+      <span>IMVU creative jobs and talent</span>
     </header>
     <section className="auth-layout">
       <div className="auth-intro">
-        <span className="auth-kicker">YOUR WORKSPACE, IN ORDER</span>
-        <h1>Keep every commission<br/>moving forward.</h1>
-        <p>Manage clients, track progress and keep your creative work organised in one place.</p>
-        <div className="auth-footnote">Independent platform for the IMVU community. Not affiliated with IMVU.</div>
+        <span className="auth-kicker">WORK, TALENT & OPPORTUNITY</span>
+        <h1>Find creative work.<br/>Discover talent.</h1>
+        <p>Discover opportunities, meet IMVU creatives and make professional connections.</p>
+        <div className="auth-footnote">An independent platform for the IMVU community. Not affiliated with IMVU.</div>
       </div>
       <section className="auth-panel" aria-labelledby="auth-title">
         <div className="auth-tabs" role="tablist" aria-label="Account access">
@@ -103,7 +103,7 @@ export default function AuthScreen({ onAuthenticated }: AuthScreenProps) {
         <div className="auth-heading">
           <span className="auth-kicker">{mode === 'signup' ? 'GET STARTED' : 'WELCOME BACK'}</span>
           <h2 id="auth-title">{mode === 'signup' ? 'Create your account' : 'Sign in to VUDesk'}</h2>
-          <p>{mode === 'signup' ? 'One account for your work as a creator and a client.' : 'Pick up where you left off.'}</p>
+          <p>{mode === 'signup' ? 'One account to post opportunities and find creative work.' : 'Sign in to continue.'}</p>
         </div>
         <form className="auth-form" onSubmit={submit}>
           {mode === 'signup' && <>
