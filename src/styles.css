@@ -493,3 +493,32 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-vis
   .commission-meta{grid-column:1 / -1;display:flex;justify-content:space-between;text-align:left;padding-top:9px;border-top:1px solid var(--vd-border)}
   .commission-modal .form-row{grid-template-columns:1fr}
 }
+
+
+/* Custom currency menu — consistent with the availability control. */
+.currency-field{display:grid;gap:7px;min-width:0}
+.currency-label{color:var(--vd-text);font-size:11px}
+.currency-control{position:relative}
+.currency-trigger{
+  width:100%;height:42px;padding:0 12px;
+  display:flex;align-items:center;justify-content:space-between;gap:12px;
+  border:1px solid var(--vd-border-strong);border-radius:8px;
+  background:var(--vd-input);color:var(--vd-text);
+  font:12px 'Manrope',sans-serif;text-align:left;cursor:pointer;
+}
+.currency-trigger:hover,.currency-trigger[aria-expanded="true"]{border-color:#aeb8c9;background:var(--vd-raised)}
+.currency-trigger:focus-visible{outline:2px solid rgba(210,220,238,.85);outline-offset:2px}
+.currency-menu{
+  position:absolute;z-index:90;left:0;right:0;bottom:calc(100% + 7px);
+  max-height:240px;overflow-y:auto;padding:5px;
+  border:1px solid var(--vd-border-strong);border-radius:9px;
+  background:var(--vd-surface);box-shadow:0 14px 36px #000b;
+}
+.currency-option{
+  width:100%;min-height:38px;padding:8px 9px;
+  display:flex;align-items:center;justify-content:space-between;gap:10px;
+  border:0;border-radius:6px;background:transparent;color:var(--vd-text);
+  font:12px 'Manrope',sans-serif;text-align:left;cursor:pointer;
+}
+.currency-option:hover,.currency-option.active{background:var(--vd-raised)}
+.currency-option svg{color:var(--vd-text);flex:none}
