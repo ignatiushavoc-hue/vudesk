@@ -6,7 +6,8 @@ import { supabase } from './lib/supabase'
 import { Activity, ArrowUpRight, Bell, CalendarDays, Check, ClipboardList, Compass, FilePlus2, LayoutDashboard, MessageSquare, Plus, Settings, Users, Wallet, X } from 'lucide-react'
 
 type Commission = { id: number; title: string; client: string; initials: string; status: string; due: string; amount: number }
-type ActivityItem = { id: number; text: string; detail: string; time: string; kind: 'payment' | 'message' | 'status' }\ntype Profile = { display_name: string | null; imvu_username: string | null; bio: string | null; is_creator: boolean; availability: 'available' | 'limited' | 'unavailable' }
+type ActivityItem = { id: number; text: string; detail: string; time: string; kind: 'payment' | 'message' | 'status' }
+type Profile = { display_name: string | null; imvu_username: string | null; bio: string | null; is_creator: boolean; availability: 'available' | 'limited' | 'unavailable' }
 const seed: Commission[] = [
   { id: 1, title: 'Midnight leather set', client: 'Arielle', initials: 'AR', status: 'In progress', due: 'Today', amount: 12000 },
   { id: 2, title: 'Cyberpunk room textures', client: 'Kairo', initials: 'KA', status: 'Revision', due: 'Tomorrow', amount: 8500 },
@@ -70,9 +71,29 @@ function Dashboard({ userId, email, onSignOut }: { userId: string; email: string
   const [showCreate, setShowCreate] = useState(false)
   const [showNotifications, setShowNotifications] = useState(false)
   const [showSettings, setShowSettings] = useState(false)
+  const [showProfile, setShowProfile] = useState(false)
+  const [profileLoading, setProfileLoading] = useState(true)
+  const [profileSaving, setProfileSaving] = useState(false)
+  const [profileError, setProfileError] = useState('')
+  const [profileForm, setProfileForm] = useState({ display_name: '', imvu_username: '', bio: '', is_creator: false, availability: 'available' as Profile['availability'] })
   const [toast, setToast] = useState('')
   const [form, setForm] = useState({ title: '', client: '', amount: '', due: '' })
   const mainRef = useRef<HTMLElement>(null)
+
+  useEffect(() => {
+    let alive = true
+    async function loadProfile() {
+      if (!supabase) { setProfileLoading(false); return }
+      const { data, error } = await supabase.from('profiles').select('display_name, imvu_username, bio, is_creator, availability').eq('id', userId).maybeSingle()
+      if (!alive) return
+      if (error) { setProfileError(error.message); setProfileLoading(false); return }
+      const loaded = (data ?? { display_name: '', imvu_username: '', bio: '', is_creator: false, availability: 'available' }) as Profile
+      setProfileForm({ display_name: loaded.display_name ?? '', imvu_username: loaded.imvu_username ?? '', bio: loaded.bio ?? '', is_creator: loaded.is_creator, availability: loaded.availability })
+      setProfileLoading(false)
+    }
+    void loadProfile()
+    return () => { alive = false }
+  }, [userId])
 
   useEffect(() => {
     const ctx = gsap.context(() => gsap.from('.animate-in', { y: 12, opacity: 0, duration: .45, stagger: .05, ease: 'power2.out', clearProps: 'all' }), mainRef)
@@ -84,7 +105,33 @@ function Dashboard({ userId, email, onSignOut }: { userId: string; email: string
   const pendingCount = commissions.filter(c => c.status === 'Awaiting payment').length
   const filteredActivity = useMemo(() => activity.slice(0, 4), [activity])
 
-  function action(label: string) { setToast(label + ' is not part of this first build yet.') }\n  async function saveProfile(e: React.FormEvent) {\n    e.preventDefault()\n    if (!supabase) return\n    setProfileSaving(true); setProfileError('')\n    const { data, error } = await supabase.from('profiles').update({ display_name: profileForm.display_name.trim(), imvu_username: profileForm.imvu_username.trim(), bio: profileForm.bio.trim(), is_creator: profileForm.is_creator, availability: profileForm.availability }).eq('id', userId).select('display_name, imvu_username, bio, is_creator, availability').single()\n    setProfileSaving(false)\n    if (error) { setProfileError(error.message); return }\n    setShowProfile(false); setToast('Profile saved')\n  }
+  function action(label: string) { setToast(label + ' is not part of this first build yet.') }
+  async function saveProfile(e: React.FormEvent) {
+    e.preventDefault()
+    if (!supabase) return
+    setProfileSaving(true)
+    setProfileError('')
+    const { error } = await supabase.from('profiles').update({
+      display_name: profileForm.display_name.trim(),
+      imvu_username: profileForm.imvu_username.trim(),
+      bio: profileForm.bio.trim(),
+      is_creator: profileForm.is_creator,
+      availability: profileForm.availability,
+    }).eq('id', userId)
+    setProfileSaving(false)
+    if (error) { setProfileError(error.message); return }
+    setShowProfile(false)
+    setToast('Profile saved')
+  }
+  async function saveProfile(e: React.FormEvent) {
+    e.preventDefault()
+    if (!supabase) return
+    setProfileSaving(true); setProfileError('')
+    const { data, error } = await supabase.from('profiles').update({ display_name: profileForm.display_name.trim(), imvu_username: profileForm.imvu_username.trim(), bio: profileForm.bio.trim(), is_creator: profileForm.is_creator, availability: profileForm.availability }).eq('id', userId).select('display_name, imvu_username, bio, is_creator, availability').single()
+    setProfileSaving(false)
+    if (error) { setProfileError(error.message); return }
+    setShowProfile(false); setToast('Profile saved')
+  }
   function createCommission(e: React.FormEvent) {
     e.preventDefault()
     if (!form.title.trim() || !form.client.trim()) return
@@ -112,7 +159,8 @@ function Dashboard({ userId, email, onSignOut }: { userId: string; email: string
           </div>
         </header>
 
-        <div className="prototype-notice">Workspace preview · Sample data only. Commission records are not connected yet.</div>\n        <section className="metrics-grid animate-in" aria-label="Workspace metrics">
+        <div className="prototype-notice">Workspace preview · Sample data only. Commission records are not connected yet.</div>
+        <section className="metrics-grid animate-in" aria-label="Workspace metrics">
           <Metric label="Active Commissions" value={String(activeCount)} suffix="of 5" />
           <Metric label="Awaiting Payment" value={String(pendingCount)} />
           <Metric label="Needs Attention" value={String(attentionSamples.length)} />
@@ -169,7 +217,8 @@ function Dashboard({ userId, email, onSignOut }: { userId: string; email: string
       </div>
     </main>
 
-    {showProfile && <div className="modal-backdrop" role="presentation" onMouseDown={e => { if (e.target === e.currentTarget) setShowProfile(false) }}><section className="modal profile-modal" role="dialog" aria-modal="true" aria-labelledby="profile-modal-title"><div className="modal-head"><div><div className="eyebrow">YOUR ACCOUNT</div><h2 id="profile-modal-title">Profile settings</h2><p>Manage the details shown on your VUDesk profile.</p></div><button className="icon-button" aria-label="Close dialog" onClick={() => setShowProfile(false)}><X size={19}/></button></div>{profileLoading ? <p className="profile-loading">Loading your profile…</p> : <form onSubmit={saveProfile}><label>Display name<input value={profileForm.display_name} onChange={e => setProfileForm({...profileForm, display_name:e.target.value})} maxLength={60} required/></label><label>IMVU username<input value={profileForm.imvu_username} onChange={e => setProfileForm({...profileForm, imvu_username:e.target.value})} maxLength={30} required/></label><label>Bio<textarea value={profileForm.bio} onChange={e => setProfileForm({...profileForm, bio:e.target.value})} maxLength={300} rows={3} placeholder="A short introduction (optional)"/></label><label>Availability<select value={profileForm.availability} onChange={e => setProfileForm({...profileForm, availability:e.target.value as Profile['availability']})}><option value="available">Available</option><option value="limited">Limited availability</option><option value="unavailable">Unavailable</option></select></label><label className="profile-checkbox"><input type="checkbox" checked={profileForm.is_creator} onChange={e => setProfileForm({...profileForm, is_creator:e.target.checked})}/> I offer creative services on IMVU</label>{profileError && <p className="auth-alert error" role="alert">{profileError}</p>}<div className="modal-foot"><button type="button" className="secondary-button" onClick={() => setShowProfile(false)}>Cancel</button><button type="submit" className="primary-button" disabled={profileSaving}>{profileSaving ? 'Saving…' : 'Save profile'}</button></div></form>}</section></div>}\n    {showCreate && <div className="modal-backdrop" role="presentation" onMouseDown={e => { if (e.target === e.currentTarget) setShowCreate(false) }}><section className="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title"><div className="modal-head"><div><div className="eyebrow">WORKSPACE</div><h2 id="modal-title">New commission</h2><p>Add a project you're managing.</p></div><button className="icon-button" aria-label="Close dialog" onClick={() => setShowCreate(false)}><X size={19}/></button></div><form onSubmit={createCommission}><label>Commission title<input autoFocus value={form.title} onChange={e => setForm({...form, title:e.target.value})} placeholder="e.g. Custom outfit set" required/></label><label>Client name<input value={form.client} onChange={e => setForm({...form, client:e.target.value})} placeholder="IMVU username or name" required/></label><div className="form-row"><label>Agreed amount (NGN)<input type="number" min="0" value={form.amount} onChange={e => setForm({...form, amount:e.target.value})} placeholder="0"/></label><label>Due date<input type="date" value={form.due} onChange={e => setForm({...form, due:e.target.value})}/></label></div><div className="modal-foot"><button type="button" className="secondary-button" onClick={() => setShowCreate(false)}>Cancel</button><button type="submit" className="primary-button">Create commission <ArrowUpRight size={16}/></button></div></form><div className="demo-note">Demo workspace · Changes are saved in this browser only.</div></section></div>}
+    {showProfile && <div className="modal-backdrop" role="presentation" onMouseDown={e => { if (e.target === e.currentTarget) setShowProfile(false) }}><section className="modal profile-modal" role="dialog" aria-modal="true" aria-labelledby="profile-modal-title"><div className="modal-head"><div><div className="eyebrow">YOUR ACCOUNT</div><h2 id="profile-modal-title">Profile settings</h2><p>Manage the details shown on your VUDesk profile.</p></div><button className="icon-button" aria-label="Close dialog" onClick={() => setShowProfile(false)}><X size={19}/></button></div>{profileLoading ? <p className="profile-loading">Loading your profile…</p> : <form onSubmit={saveProfile}><label>Display name<input value={profileForm.display_name} onChange={e => setProfileForm({...profileForm, display_name:e.target.value})} maxLength={60} required/></label><label>IMVU username<input value={profileForm.imvu_username} onChange={e => setProfileForm({...profileForm, imvu_username:e.target.value})} maxLength={30} required/></label><label>Bio<textarea value={profileForm.bio} onChange={e => setProfileForm({...profileForm, bio:e.target.value})} maxLength={300} rows={3} placeholder="A short introduction (optional)"/></label><label>Availability<select value={profileForm.availability} onChange={e => setProfileForm({...profileForm, availability:e.target.value as Profile['availability']})}><option value="available">Available</option><option value="limited">Limited availability</option><option value="unavailable">Unavailable</option></select></label><label className="profile-checkbox"><input type="checkbox" checked={profileForm.is_creator} onChange={e => setProfileForm({...profileForm, is_creator:e.target.checked})}/> I offer creative services on IMVU</label>{profileError && <p className="auth-alert error" role="alert">{profileError}</p>}<div className="modal-foot"><button type="button" className="secondary-button" onClick={() => setShowProfile(false)}>Cancel</button><button type="submit" className="primary-button" disabled={profileSaving}>{profileSaving ? 'Saving…' : 'Save profile'}</button></div></form>}</section></div>}
+    {showCreate && <div className="modal-backdrop" role="presentation" onMouseDown={e => { if (e.target === e.currentTarget) setShowCreate(false) }}><section className="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title"><div className="modal-head"><div><div className="eyebrow">WORKSPACE</div><h2 id="modal-title">New commission</h2><p>Add a project you're managing.</p></div><button className="icon-button" aria-label="Close dialog" onClick={() => setShowCreate(false)}><X size={19}/></button></div><form onSubmit={createCommission}><label>Commission title<input autoFocus value={form.title} onChange={e => setForm({...form, title:e.target.value})} placeholder="e.g. Custom outfit set" required/></label><label>Client name<input value={form.client} onChange={e => setForm({...form, client:e.target.value})} placeholder="IMVU username or name" required/></label><div className="form-row"><label>Agreed amount (NGN)<input type="number" min="0" value={form.amount} onChange={e => setForm({...form, amount:e.target.value})} placeholder="0"/></label><label>Due date<input type="date" value={form.due} onChange={e => setForm({...form, due:e.target.value})}/></label></div><div className="modal-foot"><button type="button" className="secondary-button" onClick={() => setShowCreate(false)}>Cancel</button><button type="submit" className="primary-button">Create commission <ArrowUpRight size={16}/></button></div></form><div className="demo-note">Demo workspace · Changes are saved in this browser only.</div></section></div>}
     {toast && <div className="toast"><Check size={16}/>{toast}</div>}
   </div>
 }
