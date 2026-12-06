@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { gsap } from 'gsap'
-import { Activity, ArrowUpRight, Bell, CalendarDays, Check, ClipboardList, Compass, FilePlus2, LayoutDashboard, MessageSquare, Plus, Search, Settings, Users, Wallet, X, ChevronLeft, CircleHelp } from 'lucide-react'
+import { Activity, ArrowUpRight, Bell, Check, ClipboardList, Compass, LayoutDashboard, MessageSquare, Plus, Search, Settings, Users, Wallet, X, ChevronLeft, CircleHelp } from 'lucide-react'
 
 type Commission = { id: number; title: string; client: string; initials: string; status: string; due: string; amount: number }
 type ActivityItem = { id: number; text: string; detail: string; time: string; kind: 'payment' | 'message' | 'status' }
