@@ -119,13 +119,9 @@
   --text-muted:#777;
   --focus-ring:rgba(245,245,245,.78);
 }
-html{scrollbar-color:#555 #171717;scrollbar-width:thin}
-*{scrollbar-color:#555 #171717;scrollbar-width:thin}
-*::-webkit-scrollbar{width:9px;height:9px}
-*::-webkit-scrollbar-track{background:#171717}
-*::-webkit-scrollbar-thumb{background:#4a4a4a;border:2px solid #171717;border-radius:8px}
-*::-webkit-scrollbar-thumb:hover{background:#686868}
-*::-webkit-scrollbar-corner{background:#171717}
+/* Keep scrolling functional without showing browser scrollbar tracks. */
+html,*,*::before,*::after{scrollbar-width:none!important;-ms-overflow-style:none}
+html::-webkit-scrollbar,body::-webkit-scrollbar,*::-webkit-scrollbar{display:none!important;width:0!important;height:0!important}
 ::selection{background:rgba(255,255,255,.22);color:#fff}
 :focus-visible{outline:2px solid var(--focus-ring);outline-offset:3px}
 button, input, textarea, select{font-family:'Manrope',sans-serif}
@@ -186,17 +182,8 @@ input[type="checkbox"],input[type="radio"]{accent-color:#eee}
 }
 
 
-/* Explicitly theme the document/page scrollbar (the page scrolls on html). */
-html{
-  min-height:100%;
-  overflow-y:scroll;
-  scrollbar-color:#555 #171717;
-  scrollbar-width:thin;
-}
-html::-webkit-scrollbar{width:10px;height:10px}
-html::-webkit-scrollbar-track{background:#171717}
-html::-webkit-scrollbar-thumb{background:#4a4a4a;border:2px solid #171717;border-radius:10px}
-html::-webkit-scrollbar-thumb:hover{background:#707070}
+/* The document remains scrollable; its scrollbar is visually hidden. */
+html{min-height:100%;overflow-y:auto}
 body{min-height:100%;background:#111}
 
 /* Fully custom availability menu: avoid the browser/OS native select popup. */
@@ -217,7 +204,7 @@ body{min-height:100%;background:#111}
 .availability-dot.limited{background:#c6a66c}
 .availability-dot.unavailable{background:#858585}
 .availability-menu{
-  position:absolute;z-index:80;top:calc(100% + 7px);left:0;right:0;
+  position:absolute;z-index:80;bottom:calc(100% + 7px);left:0;right:0;
   padding:5px;background:#202020;border:1px solid #494949;border-radius:10px;
   box-shadow:0 14px 36px #000b;
 }
@@ -232,3 +219,31 @@ body{min-height:100%;background:#111}
 .availability-option>svg{color:#ddd;flex:none}
 .availability-option:hover,.availability-option.active{background:#303030}
 @media(hover:hover){.availability-option:hover{background:#333}}
+
+
+/* Mobile navigation: one clear, swipeable row with no visible scrollbar. */
+@media(max-width:760px){
+  .topbar{grid-template-columns:minmax(0,1fr) auto;column-gap:10px}
+  .top-nav{
+    grid-column:1/-1;
+    grid-row:2;
+    display:block;
+    width:calc(100vw - 32px);
+    max-width:100%;
+    min-width:0;
+    overflow-x:auto;
+    overflow-y:hidden;
+    overscroll-behavior-x:contain;
+    -webkit-overflow-scrolling:touch;
+    touch-action:pan-x;
+    padding:2px 0 4px;
+  }
+  .nav-pill{width:max-content;min-width:max-content;justify-content:flex-start}
+  .nav-item{flex:none;min-height:38px}
+}
+@media(max-width:390px){
+  .top-actions{gap:5px}
+  .utility-button,.profile-avatar{width:36px;height:36px}
+  .nav-item{padding:8px 10px;font-size:11px;gap:5px}
+  .nav-item svg{width:15px;height:15px}
+}
