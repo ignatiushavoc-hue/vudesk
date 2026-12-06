@@ -123,7 +123,7 @@ export default function App() {
 
   return <div className="site-shell">
     <header className="site-header">
-      <a className="wordmark" href="#" onClick={e => { e.preventDefault(); setPage('jobs'); setSearch('') }}>VU<span>Desk</span></a>
+      <a className="wordmark" href="#" aria-label="VUDesk home" onClick={e => { e.preventDefault(); setPage('jobs'); setSearch('') }}><img src="/assets/image and text logo.png" alt="VUDesk"/></a>
       <nav className="main-nav" aria-label="Main navigation">
         <button className={page === 'jobs' ? 'active' : ''} onClick={() => { setPage('jobs'); setPageNumber(1) }}>Find Jobs</button>
         <button className={page === 'talent' ? 'active' : ''} onClick={() => { setPage('talent'); setPageNumber(1) }}>Find Talent</button>
@@ -149,9 +149,9 @@ export default function App() {
       <section className="search-panel">
         <div className="search-input-wrap"><Search size={18}/><input value={search} onChange={e => { setSearch(e.target.value); setPageNumber(1) }} placeholder={page === 'jobs' ? 'Search jobs, skills or keywords' : 'Search names, usernames or skills'} /></div>
         {page === 'jobs' && <div className="filter-row">
-          <label><SlidersHorizontal size={15}/><select value={category} onChange={e => { setCategory(e.target.value); setPageNumber(1) }}>{categories.map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
-          <label><select value={jobType} onChange={e => { setJobType(e.target.value); setPageNumber(1) }}><option value="all">Any job type</option><option value="one_off">One-off</option><option value="ongoing">Ongoing</option></select></label>
-          <label><select value={sort} onChange={e => setSort(e.target.value)}><option value="newest">Newest first</option><option value="oldest">Oldest first</option></select></label>
+          <label><SlidersHorizontal size={15}/><ThemedSelect value={category} onChange={value => { setCategory(value); setPageNumber(1) }} options={categories.map(([value, label]) => ({ value, label }))}/></label>
+          <label><ThemedSelect value={jobType} onChange={value => { setJobType(value); setPageNumber(1) }} options={[{value:"all",label:"Any job type"},{value:"one_off",label:"One-off"},{value:"ongoing",label:"Ongoing"}]}/></label>
+          <label><ThemedSelect value={sort} onChange={setSort} options={[{value:"newest",label:"Newest first"},{value:"oldest",label:"Oldest first"}]}/></label>
         </div>}
       </section>
 
@@ -198,6 +198,20 @@ export default function App() {
   </div>
 }
 
+
+function ThemedSelect({ value, onChange, options }: { value: string; onChange: (value: string) => void; options: { value: string; label: string }[] }) {
+  const [open, setOpen] = useState(false)
+  const selected = options.find(option => option.value === value)?.label ?? value
+  return <div className="themed-select">
+    <button type="button" className={open ? "themed-select-trigger open" : "themed-select-trigger"} aria-haspopup="listbox" aria-expanded={open} onClick={() => setOpen(current => !current)}>
+      <span>{selected}</span><ChevronRight size={14} className={open ? "select-chevron expanded" : "select-chevron"}/>
+    </button>
+    {open && <><button type="button" className="select-dismiss" aria-label="Close options" onClick={() => setOpen(false)}/><div className="themed-select-menu" role="listbox">
+      {options.map(option => <button type="button" role="option" aria-selected={option.value === value} className={option.value === value ? "themed-select-option selected" : "themed-select-option"} key={option.value} onClick={() => { onChange(option.value); setOpen(false) }}>{option.label}</button>)}
+    </div></>}
+  </div>
+}
+
 function PostJobModal({ onClose, onCreated, userId }: { onClose: () => void; onCreated: (job: Job) => void; userId: string }) {
   const [form, setForm] = useState({ title: '', category: 'clothing_fashion', job_type: 'one_off', description: '', requirements: '', budget_type: 'not_specified', budget_min: '', budget_max: '', budget_currency: 'USD', positions_count: '1' })
   const [busy, setBusy] = useState(false); const [error, setError] = useState('')
@@ -214,11 +228,11 @@ function PostJobModal({ onClose, onCreated, userId }: { onClose: () => void; onC
     <div className="modal-top"><div><div className="overline">CREATE A LISTING</div><h2>Post a job</h2></div><button className="detail-close" onClick={onClose}><X size={18}/></button></div>
     <form onSubmit={submit}>
       <label>Job title<input value={form.title} onChange={e => set('title',e.target.value)} required minLength={3} maxLength={120} placeholder="e.g. Custom streetwear texture artist"/></label>
-      <div className="form-two"><label>Category<select value={form.category} onChange={e => set('category',e.target.value)}>{categories.slice(1).map(([v,l]) => <option value={v} key={v}>{l}</option>)}</select></label><label>Type<select value={form.job_type} onChange={e => set('job_type',e.target.value)}><option value="one_off">One-off project</option><option value="ongoing">Ongoing work</option></select></label></div>
+      <div className="form-two"><label>Category<ThemedSelect value={form.category} onChange={v => set("category",v)} options={categories.slice(1).map(([value,label]) => ({value,label}))}/></label><label>Type<ThemedSelect value={form.job_type} onChange={v => set("job_type",v)} options={[{value:"one_off",label:"One-off project"},{value:"ongoing",label:"Ongoing work"}]}/></label></div>
       <label>Description<textarea value={form.description} onChange={e => set('description',e.target.value)} required minLength={30} maxLength={10000} rows={5} placeholder="Describe the work and what you need."/></label>
       <label>Requirements <span className="optional">Optional</span><textarea value={form.requirements} onChange={e => set('requirements',e.target.value)} rows={3} maxLength={5000} placeholder="Skills, experience or deliverables expected."/></label>
-      <div className="form-two"><label>Budget type<select value={form.budget_type} onChange={e => set('budget_type',e.target.value)}><option value="not_specified">Not specified</option><option value="negotiable">Negotiable</option><option value="fixed">Fixed amount</option><option value="range">Range</option></select></label><label>Creators needed<input type="number" min="1" max="100" value={form.positions_count} onChange={e => set('positions_count',e.target.value)} required/></label></div>
-      {['fixed','range'].includes(form.budget_type) && <div className="form-two"><label>{form.budget_type === 'range' ? 'Minimum' : 'Amount'}<input type="number" min="0" step="0.01" value={form.budget_min} onChange={e => set('budget_min',e.target.value)} required/></label>{form.budget_type === 'range' && <label>Maximum<input type="number" min="0" step="0.01" value={form.budget_max} onChange={e => set('budget_max',e.target.value)} required/></label>}<label>Currency<select value={form.budget_currency} onChange={e => set('budget_currency',e.target.value)}>{['USD','NGN','EUR','GBP','CAD','AUD','ZAR','IMVU_CREDITS'].map(v => <option key={v}>{v}</option>)}</select></label></div>}
+      <div className="form-two"><label>Budget type<ThemedSelect value={form.budget_type} onChange={v => set("budget_type",v)} options={[{value:"not_specified",label:"Not specified"},{value:"negotiable",label:"Negotiable"},{value:"fixed",label:"Fixed amount"},{value:"range",label:"Range"}]}/></label><label>Creators needed<input type="number" min="1" max="100" value={form.positions_count} onChange={e => set('positions_count',e.target.value)} required/></label></div>
+      {['fixed','range'].includes(form.budget_type) && <div className="form-two"><label>{form.budget_type === 'range' ? 'Minimum' : 'Amount'}<input type="number" min="0" step="0.01" value={form.budget_min} onChange={e => set('budget_min',e.target.value)} required/></label>{form.budget_type === 'range' && <label>Maximum<input type="number" min="0" step="0.01" value={form.budget_max} onChange={e => set('budget_max',e.target.value)} required/></label>}<label>Currency<ThemedSelect value={form.budget_currency} onChange={v => set("budget_currency",v)} options={["USD","NGN","EUR","GBP","CAD","AUD","ZAR","IMVU_CREDITS"].map(v => ({value:v,label:v === "IMVU_CREDITS" ? "IMVU Credits" : v}))}/></label></div>}
       {error && <p className="form-error">{error}</p>}
       <div className="post-modal-foot"><p>Listings are public for 30 days. VUDesk does not handle payments.</p><button className="post-button" disabled={busy}>{busy ? 'Publishing…' : 'Publish listing'} <ArrowUpRight size={16}/></button></div>
     </form>
