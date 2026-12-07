@@ -1399,11 +1399,11 @@ select,
 .availability-preview-unavailable { background:var(--availability-unavailable, #777a80); }
 
 
-/* Availability uses work-status colours, not online-presence green/red. */
+/* Availability colours inherit the active VUDesk theme. */
 :root {
-  --availability-available: #d97732;
-  --availability-limited: #b58b50;
-  --availability-unavailable: #85858a;
+  --availability-available: var(--accent);
+  --availability-limited: color-mix(in srgb, var(--accent) 58%, var(--muted));
+  --availability-unavailable: var(--muted);
 }
 .availability-indicator { background: var(--availability-available); }
 .availability-limited .availability-indicator { background: var(--availability-limited); }
@@ -1424,16 +1424,16 @@ select,
 }
 .profile-editor .profile-availability-control .themed-select-option { color: var(--text); }
 .profile-editor .profile-availability-control .themed-select-option.selected {
-  background: color-mix(in srgb, var(--availability-available) 14%, var(--panel));
-  color: var(--availability-available);
+  background: color-mix(in srgb, var(--accent) 14%, var(--panel));
+  color: var(--accent);
 }
 .profile-editor .availability-select-limited .themed-select-option.selected {
-  background: color-mix(in srgb, var(--availability-limited) 16%, var(--panel));
-  color: var(--availability-limited);
+  background: color-mix(in srgb, var(--accent) 10%, var(--panel));
+  color: var(--accent);
 }
 .profile-editor .availability-select-unavailable .themed-select-option.selected {
-  background: color-mix(in srgb, var(--availability-unavailable) 16%, var(--panel));
-  color: var(--availability-unavailable);
+  background: color-mix(in srgb, var(--muted) 14%, var(--panel));
+  color: var(--muted);
 }
 
 
