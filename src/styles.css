@@ -2149,3 +2149,14 @@ color:#b42318;
 }
 
 @media(max-width:760px){.site-header .header-actions{gap:8px!important}.notification-menu{right:-44px}}
+
+
+/* Keep private application work samples inside VUDesk */
+.application-image-preview { min-width:0; display:grid; gap:6px; padding:0; border:0; background:transparent; color:var(--muted); text-align:left; font:inherit; font-size:9px; cursor:zoom-in; }
+.application-image-preview img { display:block; width:100%; aspect-ratio:1; object-fit:cover; border:1px solid var(--line); border-radius:9px; background:var(--panel-raised); }
+.application-image-preview span { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.application-image-preview:hover img { border-color:var(--accent); }
+.application-image-lightbox { position:fixed; inset:0; z-index:1000; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:12px; padding:56px 24px 24px; background:rgba(12,12,12,.94); cursor:zoom-out; }
+.application-image-lightbox > img { display:block; max-width:min(1100px,100%); max-height:calc(100vh - 120px); width:auto; height:auto; object-fit:contain; cursor:default; }
+.application-image-lightbox > span { max-width:100%; color:#f5f5f5; font-size:12px; text-align:center; overflow-wrap:anywhere; }
+.application-image-lightbox-close { position:absolute; top:18px; right:18px; display:grid; place-items:center; width:40px; height:40px; border:1px solid rgba(255,255,255,.28); border-radius:50%; background:rgba(255,255,255,.08); color:#fff; cursor:pointer; }
