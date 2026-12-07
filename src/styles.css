@@ -2582,10 +2582,6 @@ color:#b42318;
   font-size:11px;
   line-height:1.4;
 }
-.message-conversation.unread .message-conversation-top strong { color:var(--text); font-weight:800; }
-.message-conversation.unread .message-conversation-preview { color:var(--text); font-weight:600; }
-.message-unread-dot { width:8px; height:8px; flex:0 0 8px; margin-left:2px; border-radius:50%; background:var(--accent); }
-.message-conversation.active .message-unread-dot { box-shadow:0 0 0 3px var(--accent-wash); }
 
 
 /* Keep unread inbox timestamps on the same accent as their unread marker. */
