@@ -818,3 +818,65 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-vis
   .job-side { column-gap:8px; }
   .job-side .view-details { font-size:9px; }
 }
+
+/* Refined talent directory cards and compact mobile header. */
+.talent-list {
+  display:grid;
+  gap:10px;
+  border:0;
+}
+.talent-row {
+  min-height:0;
+  margin:0;
+  padding:16px;
+  border:1px solid var(--line);
+  border-radius:16px;
+  gap:14px;
+}
+.talent-avatar {
+  border-radius:16px;
+  overflow:hidden;
+}
+.talent-avatar img {
+  border-radius:inherit;
+}
+@media(max-width:760px) {
+  .site-header {
+    grid-template-columns:minmax(0,1fr) auto!important;
+  }
+  .site-header .header-actions {
+    grid-column:2!important;
+    grid-row:1!important;
+    display:flex;
+    align-items:center;
+    justify-content:flex-end;
+    gap:0!important;
+  }
+  .site-header .header-actions > .post-button,
+  .site-header .header-actions > .account-wrap,
+  .site-header .header-actions > .sign-in-button {
+    display:none!important;
+  }
+  .site-header .mobile-menu-toggle {
+    display:grid;
+    width:38px;
+    height:38px;
+    place-items:center;
+    border:1px solid var(--line-strong);
+    border-radius:11px;
+    background:var(--panel);
+    color:var(--text);
+  }
+  .talent-row {
+    padding:16px;
+  }
+}
+@media(max-width:420px) {
+  .site-header .mobile-menu-toggle {
+    width:36px;
+    height:36px;
+  }
+  .talent-row {
+    padding:14px;
+  }
+}
