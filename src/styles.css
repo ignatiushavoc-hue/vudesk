@@ -1009,3 +1009,56 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-vis
     font-size:10px;
   }
 }
+
+
+/* Remove the browser's blue touch flash while preserving visible keyboard focus. */
+* {
+  -webkit-tap-highlight-color: transparent;
+}
+button, a, input, select, textarea {
+  -webkit-tap-highlight-color: transparent;
+}
+button:focus:not(:focus-visible),
+a:focus:not(:focus-visible) {
+  outline:none;
+}
+
+/* Align the drawer title and close control with the site's 62px mobile header. */
+@media(max-width:760px) {
+  .mobile-drawer {
+    padding:0 0 22px;
+    overflow-y:auto;
+    overscroll-behavior:contain;
+    -webkit-overflow-scrolling:touch;
+    touch-action:pan-y;
+  }
+  .mobile-drawer-head {
+    height:62px;
+    min-height:62px;
+    flex:none;
+    box-sizing:border-box;
+    padding:0 14px;
+    margin:0;
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    border-bottom:1px solid var(--line);
+  }
+  .mobile-drawer-head button {
+    width:38px;
+    height:38px;
+    display:grid;
+    place-items:center;
+    flex:none;
+  }
+  .mobile-drawer nav {
+    padding:20px 14px 0;
+  }
+  .mobile-drawer-footer {
+    margin: auto 14px 0;
+  }
+  .mobile-drawer-backdrop {
+    overscroll-behavior:contain;
+    touch-action:none;
+  }
+}
