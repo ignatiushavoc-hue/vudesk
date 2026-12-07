@@ -2482,3 +2482,11 @@ color:#b42318;
 
 /* Keep the chat header compact while showing transient typing activity. */
 .messages-thread-header .messages-typing-indicator { color:var(--accent); font-size:10px; font-weight:600; }
+
+
+/* Messaging avatars follow the VUDesk rounded-square avatar system. */
+.message-conversation img,
+.messages-thread-header img,
+.message-avatar {
+  border-radius:8px;
+}
