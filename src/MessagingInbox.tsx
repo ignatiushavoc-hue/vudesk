@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { ArrowLeft, MessageCircle, Send, RefreshCw } from 'lucide-react'
+import { ArrowLeft, MessageCircle, Send } from 'lucide-react'
 import { supabase } from './lib/supabase'
 
 type Conversation = {
@@ -163,11 +163,10 @@ export default function MessagingInbox({ userId, initialConversationId, onConver
   }
 
   return <section className="messages-page">
-    <div className="messages-heading"><div><span className="overline">YOUR INBOX</span><h1>Messages</h1><p>Conversations with creators and job posters.</p></div><button className="outline-button" onClick={() => { setBusy(true); void loadInbox() }} disabled={busy}><RefreshCw size={15}/> Refresh</button></div>
     {error && <p className="form-error">{error}</p>}
     <div className="messages-layout">
       <aside className={selectedId ? 'messages-sidebar has-selection' : 'messages-sidebar'}>
-        <div className="messages-sidebar-title">Inbox <span>{conversations.length}</span></div>
+        <div className="messages-sidebar-title">Messages <span>{conversations.length}</span></div>
         {busy ? <p className="messages-empty">Loading conversations…</p> : orderedConversations.length === 0 ? <div className="messages-empty"><MessageCircle size={22}/><strong>Start a conversation</strong><span>Open an application and choose Message applicant or Message poster. Your conversation will appear here.</span></div> :
           orderedConversations.map(conversation => {
             const personId = conversation.participant_one === userId ? conversation.participant_two : conversation.participant_one
