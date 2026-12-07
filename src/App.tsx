@@ -340,7 +340,7 @@ export default function App() {
         <div className="detail-copy">{selectedJob.description}</div>
         {selectedJob.skills?.length > 0 && <div className="detail-requirements"><h3>Skills</h3><div className="skill-tags">{selectedJob.skills.map(skill => <span key={skill}>{skill}</span>)}</div></div>}
         {selectedJob.requirements && <div className="detail-requirements"><h3>Additional requirements</h3><p>{selectedJob.requirements}</p></div>}
-        <div className="detail-actions"><button className="post-button" onClick={() => { if (!session) openAuth(); else setApplyOpen(true) }}>Apply for this job <ArrowUpRight size={16}/></button><button className="outline-button" onClick={() => void toggleSave(selectedJob)}><Bookmark size={15}/> Save job</button></div>
+        <div className="detail-actions">{session?.user.id === selectedJob.poster_id ? <button className="post-button" disabled>You posted this job</button> : <button className="post-button" onClick={() => { if (!session) openAuth(); else setApplyOpen(true) }}>Apply for this job <ArrowUpRight size={16}/></button>}<button className="outline-button" onClick={() => void toggleSave(selectedJob)}><Bookmark size={15}/> Save job</button></div>
         <p className="detail-disclaimer">VUDesk connects people. Discuss scope, payment and work independently, and verify who you are dealing with before sending money.</p>
       </section>
     </div>}
@@ -608,6 +608,7 @@ function ApplyModal({ job, userId, onClose, onSubmitted }: { job: Job; userId: s
   const [error, setError] = useState('')
   async function submit(event: FormEvent) {
     event.preventDefault()
+    if (job.poster_id === userId) { setError('You cannot apply to your own job listing.'); return }
     if (!supabase) return
     setBusy(true); setError('')
     const { error: submitError } = await supabase.from('job_applications').insert({
