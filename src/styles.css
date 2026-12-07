@@ -1338,3 +1338,17 @@ select,
     opacity:1;
   }
 }
+
+
+/* Match the two How It Works call-to-action labels and icons exactly. */
+.how-cta > button {
+  font-family:'DM Sans',sans-serif;
+  font-size:12px;
+  font-weight:600;
+  letter-spacing:0;
+}
+.how-cta > button svg {
+  width:16px;
+  height:16px;
+  flex:none;
+}
