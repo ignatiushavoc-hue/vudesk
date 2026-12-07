@@ -1198,3 +1198,59 @@ a:focus:not(:focus-visible) {
     border-radius:8px;
   }
 }
+
+/* Theme-aware VUDesk wordmarks: orange VU in both themes, legible Desk lettering. */
+.site-header .wordmark {
+  display:flex;
+  align-items:center;
+  width:max-content;
+  flex:none;
+}
+.site-header .wordmark-dark,
+.auth-header .auth-logo-dark {
+  display:block;
+  width:154px;
+  height:auto;
+  max-height:44px;
+  object-fit:contain;
+  object-position:left center;
+}
+.site-header .wordmark-light,
+.auth-header .auth-logo-light {
+  display:none;
+  align-items:center;
+  gap:5px;
+  width:154px;
+  height:44px;
+  color:var(--text);
+  font:800 22px/1 Manrope,sans-serif;
+  letter-spacing:-1.2px;
+  white-space:nowrap;
+}
+.site-header .wordmark-light img,
+.auth-header .auth-logo-light img {
+  display:block;
+  width:43px;
+  height:auto;
+  flex:none;
+  object-fit:contain;
+}
+@media(prefers-color-scheme:light) {
+  .site-header .wordmark-dark,
+  .auth-header .auth-logo-dark { display:none; }
+  .site-header .wordmark-light,
+  .auth-header .auth-logo-light { display:flex; }
+}
+@media(max-width:760px) {
+  .site-header .wordmark-dark,
+  .auth-header .auth-logo-dark { width:132px; max-height:38px; }
+  .site-header .wordmark-light,
+  .auth-header .auth-logo-light { width:132px; height:38px; font-size:20px; }
+  .site-header .wordmark-light img,
+  .auth-header .auth-logo-light img { width:38px; }
+}
+@media(max-width:520px) {
+  .auth-header .auth-logo-dark { width:112px; max-height:34px; }
+  .auth-header .auth-logo-light { width:112px; height:34px; font-size:18px; }
+  .auth-header .auth-logo-light img { width:34px; }
+}
