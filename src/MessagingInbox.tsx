@@ -71,7 +71,7 @@ export default function MessagingInbox({ userId, initialConversationId, onConver
     const channel = supabase?.channel(`messages-${selectedId}`)
       .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'conversation_messages', filter: `conversation_id=eq.${selectedId}` }, () => { void loadMessages(selectedId); void loadInbox() })
       .subscribe()
-    const interval = window.setInterval(() => { void loadMessages(selectedId); void loadInbox() }, 12000)
+    const interval = window.setInterval(() => { void loadMessages(selectedId); void loadInbox() }, 3000)
     return () => { window.clearInterval(interval); if (channel) void supabase?.removeChannel(channel) }
   }, [selectedId, userId])
   useEffect(() => {
@@ -83,11 +83,11 @@ export default function MessagingInbox({ userId, initialConversationId, onConver
     const body = draft.trim()
     if (!supabase || !selectedId || !body || sending) return
     setSending(true); setError('')
-    const { error: sendError } = await supabase.from('conversation_messages').insert({
+    const { data: sentMessage, error: sendError } = await supabase.from('conversation_messages').insert({
       conversation_id: selectedId, sender_id: userId, body,
-    })
-    if (sendError) setError('Your message could not be sent. Please try again.')
-    else { setDraft(''); await loadMessages(selectedId); await loadInbox() }
+    }).select('id,conversation_id,sender_id,body,read_at,created_at').single()
+    if (sendError || !sentMessage) setError('Your message could not be sent. Please try again.')
+    else { setMessages(current => [...current.filter(message => message.id !== sentMessage.id), sentMessage as Message].sort((a,b) => a.created_at.localeCompare(b.created_at))); setDraft(''); await loadInbox() }
     setSending(false)
   }
 
@@ -97,7 +97,7 @@ export default function MessagingInbox({ userId, initialConversationId, onConver
     <div className="messages-layout">
       <aside className={selectedId ? 'messages-sidebar has-selection' : 'messages-sidebar'}>
         <div className="messages-sidebar-title">Inbox <span>{conversations.length}</span></div>
-        {busy ? <p className="messages-empty">Loading conversations…</p> : orderedConversations.length === 0 ? <div className="messages-empty"><MessageCircle size={22}/><strong>No conversations yet</strong><span>When you start a conversation from an application, it'll appear here.</span></div> :
+        {busy ? <p className="messages-empty">Loading conversations…</p> : orderedConversations.length === 0 ? <div className="messages-empty"><MessageCircle size={22}/><strong>Start a conversation</strong><span>Open an application and choose Message applicant or Message poster. Your conversation will appear here.</span></div> :
           orderedConversations.map(conversation => {
             const personId = conversation.participant_one === userId ? conversation.participant_two : conversation.participant_one
             const person = profiles.find(profile => profile.id === personId)
