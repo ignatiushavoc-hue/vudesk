@@ -1931,3 +1931,17 @@ color:#b42318;
 .settings-theme-field { margin:0 0 18px; }
 .settings-theme-field > label { display:flex; flex-direction:column; gap:8px; color:var(--soft); font-size:11px; font-weight:600; }
 .settings-theme-field .optional { font-size:10px; font-weight:400; }
+
+
+/* Use the supplied complete light-mode wordmark asset. */
+.site-header .wordmark .wordmark-light-asset,
+.auth-header .auth-logo-light-asset { display:none; width:154px; height:auto; max-height:44px; object-fit:contain; object-position:left center; }
+:root[data-theme="light"] .site-header .wordmark .wordmark-light-asset,
+:root[data-theme="light"] .auth-header .auth-logo-light-asset { display:block; }
+@media(max-width:760px) {
+  .site-header .wordmark .wordmark-light-asset,
+  .auth-header .auth-logo-light-asset { width:132px; max-height:38px; }
+}
+@media(max-width:520px) {
+  .auth-header .auth-logo-light-asset { width:112px; max-height:34px; }
+}
