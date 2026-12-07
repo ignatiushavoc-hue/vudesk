@@ -5,7 +5,7 @@ import AuthScreen from './AuthScreen'
 import LoadingSplash from './LoadingSplash'
 import ApplicationsDashboard from './ApplicationsDashboard'
 import { supabase } from './lib/supabase'
-import { ArrowUpRight, Search, SlidersHorizontal, BriefcaseBusiness, Plus, X, ChevronLeft, ChevronRight, Clock3, Bookmark, LogOut, UserRound, Menu, Settings } from 'lucide-react'
+import { ArrowUpRight, Search, SlidersHorizontal, BriefcaseBusiness, Plus, X, ChevronLeft, ChevronRight, Clock3, Bookmark, LogOut, UserRound, Menu, Settings, Bell } from 'lucide-react'
 
 type Job = {
   id: string; poster_id: string; title: string; category: string; job_type: string
@@ -105,6 +105,8 @@ export default function App() {
   const [applyOpen, setApplyOpen] = useState(false)
   const [pageNumber, setPageNumber] = useState(1)
   const [saved, setSaved] = useState<string[]>([])
+  const [notifications, setNotifications] = useState<Array<{id:string; title:string; body:string; notification_type:string; data:Record<string, unknown>; read_at:string|null; created_at:string}>>([])
+  const [notificationsOpen, setNotificationsOpen] = useState(false)
   const pageSize = 10
 
   // Keep the selected public section in the URL so reloads and browser history restore it.
@@ -213,6 +215,31 @@ export default function App() {
       .then(({ data }) => setSaved((data ?? []).map((row: { job_id: string }) => row.job_id)))
   }, [session])
 
+  useEffect(() => {
+    if (!session || !supabase) { setNotifications([]); return }
+    let alive = true
+    const loadNotifications = async () => {
+      const { data, error: notificationError } = await supabase!.from('notifications')
+        .select('id,title,body,notification_type,data,read_at,created_at')
+        .eq('recipient_id', session.user.id).order('created_at', { ascending: false }).limit(30)
+      if (alive && !notificationError) setNotifications((data ?? []) as typeof notifications)
+    }
+    void loadNotifications()
+    const interval = window.setInterval(() => { void loadNotifications() }, 30000)
+    return () => { alive = false; window.clearInterval(interval) }
+  }, [session])
+
+  async function openNotification(notification: typeof notifications[number]) {
+    if (!supabase || !session) return
+    if (!notification.read_at) {
+      const readAt = new Date().toISOString()
+      const { error: readError } = await supabase.from('notifications').update({ read_at: readAt }).eq('id', notification.id)
+      if (!readError) setNotifications(current => current.map(item => item.id === notification.id ? { ...item, read_at: readAt } : item))
+    }
+    setNotificationsOpen(false)
+    if (notification.data?.application_id) setPage('applications')
+    else if (notification.data?.job_id) setPage('jobs')
+  }
   const profileMap = useMemo(() => new Map(profiles.map(profile => [profile.id, profile])), [profiles])
   const filteredJobs = useMemo(() => {
     const term = search.trim().toLowerCase()
@@ -251,6 +278,7 @@ export default function App() {
         <button className={page === 'jobs' ? 'active' : ''} onClick={() => { setPage('jobs'); setPageNumber(1) }}>Find Jobs</button>
         <button className={page === 'talent' ? 'active' : ''} onClick={() => { setPage('talent'); setPageNumber(1) }}>Find Creators</button>
         <button className={page === 'how' ? 'active' : ''} onClick={() => setPage('how')}>Using VUDesk</button>
+        {session && <button className={page === 'applications' ? 'active' : ''} onClick={() => setPage('applications')}>Applications</button>}
       </nav>
       <div className="header-actions">
         <button className="post-button" onClick={() => session ? setPostOpen(true) : openAuth()}><Plus size={16}/> Post a Job</button>
@@ -258,6 +286,14 @@ export default function App() {
           <button className="account-button" onClick={() => setProfileMenu(v => !v)} aria-label="Account menu"><UserRound size={17}/></button>
           {profileMenu && <div className="account-menu"><span>{session.user.email}</span><button onClick={() => { setPage('applications'); setProfileMenu(false) }}><BriefcaseBusiness size={15}/> Applications</button><button onClick={() => { setProfileEditOpen(true); setProfileMenu(false) }}><UserRound size={15}/> Edit profile</button><button onClick={() => { setSettingsOpen(true); setProfileMenu(false) }}><Settings size={15}/> Settings</button><button onClick={() => { void supabase?.auth.signOut(); setProfileMenu(false) }}><LogOut size={15}/> Sign out</button></div>}
         </div> : <button className="sign-in-button" onClick={() => openAuth('login')}>Sign in</button>}
+        {session && <div className="notification-wrap notification-desktop">
+          <button className="notification-button" type="button" aria-label="Notifications" aria-expanded={notificationsOpen} onClick={() => setNotificationsOpen(open => !open)}><Bell size={17}/>{notifications.some(item => !item.read_at) && <span className="notification-dot"/>}</button>
+          {notificationsOpen && <div className="notification-menu"><div className="notification-menu-heading">Notifications</div>{notifications.length ? notifications.slice(0,12).map(item => <button className={item.read_at ? 'notification-item' : 'notification-item unread'} key={item.id} onClick={() => void openNotification(item)}><strong>{item.title}</strong><span>{item.body}</span><small>{new Date(item.created_at).toLocaleString()}</small></button>) : <p className="notification-empty">You're all caught up.</p>}</div>}
+        </div>}
+        {session && <div className="notification-wrap notification-mobile">
+          <button className="notification-button" type="button" aria-label="Notifications" aria-expanded={notificationsOpen} onClick={() => setNotificationsOpen(open => !open)}><Bell size={18}/>{notifications.some(item => !item.read_at) && <span className="notification-dot"/>}</button>
+          {notificationsOpen && <div className="notification-menu"><div className="notification-menu-heading">Notifications</div>{notifications.length ? notifications.slice(0,12).map(item => <button className={item.read_at ? 'notification-item' : 'notification-item unread'} key={item.id} onClick={() => void openNotification(item)}><strong>{item.title}</strong><span>{item.body}</span><small>{new Date(item.created_at).toLocaleString()}</small></button>) : <p className="notification-empty">You're all caught up.</p>}</div>}
+        </div>}
         <button className="mobile-menu-toggle" type="button" aria-label="Open navigation menu" aria-expanded={mobileMenuOpen} onClick={() => setMobileMenuOpen(true)}><Menu size={21}/></button>
       </div>
     </header>
