@@ -130,22 +130,29 @@ export default function App() {
       return
     }
 
-    let lastY = window.scrollY
+    const readScrollY = () => document.scrollingElement?.scrollTop ?? window.scrollY
+    let lastY = readScrollY()
     const handleScroll = () => {
-      const currentY = Math.max(0, window.scrollY)
+      const currentY = Math.max(0, readScrollY())
       const delta = currentY - lastY
       if (currentY <= 24) {
         setHeaderHidden(false)
-      } else if (delta > 6) {
+      } else if (delta > 3) {
         setHeaderHidden(true)
-      } else if (delta < -6) {
+      } else if (delta < -3) {
         setHeaderHidden(false)
       }
       lastY = currentY
     }
 
+    // Listen on both the window and document capture phase for mobile WebViews
+    // where the scrolling element may not dispatch directly to window.
     window.addEventListener('scroll', handleScroll, { passive: true })
-    return () => window.removeEventListener('scroll', handleScroll)
+    document.addEventListener('scroll', handleScroll, { passive: true, capture: true })
+    return () => {
+      window.removeEventListener('scroll', handleScroll)
+      document.removeEventListener('scroll', handleScroll, true)
+    }
   }, [selectedJob, profileEditOpen, postOpen, applyOpen, mobileMenuOpen])
 
   // Lock the document behind every modal while preserving the page's scroll position.
