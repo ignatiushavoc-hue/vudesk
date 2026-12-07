@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { supabase } from './lib/supabase'
-import { ArrowLeft, ArrowRight, ArrowUpRight, BriefcaseBusiness, ExternalLink, Image as ImageIcon, RefreshCw, X, ChevronRight } from 'lucide-react'
+import { ArrowLeft, ArrowRight, ArrowUpRight, BriefcaseBusiness, ExternalLink, Image as ImageIcon, RefreshCw, X, ChevronRight, MessageCircle } from 'lucide-react'
 
 type PostedJob = { id: string; title: string; category: string; status: string; created_at: string }
 type Application = { id: string; job_id: string; applicant_id: string; introduction: string; status: string; created_at: string }
@@ -30,7 +30,7 @@ function ListingFilter({ value, onChange, jobs }: { value: string; onChange: (va
   </div>
 }
 
-export default function ApplicationsDashboard({ userId, selectedApplicationId }: { userId: string; selectedApplicationId?: string | null }) {
+export default function ApplicationsDashboard({ userId, selectedApplicationId, onMessageApplication }: { userId: string; selectedApplicationId?: string | null; onMessageApplication: (applicationId: string) => void }) {
   const [items, setItems] = useState<ReviewItem[]>([])
   const [jobs, setJobs] = useState<PostedJob[]>([])
   const [filter, setFilter] = useState('all')
@@ -150,6 +150,7 @@ export default function ApplicationsDashboard({ userId, selectedApplicationId }:
             {application.images.length > 0 && <div className="application-subsection"><h3><ImageIcon size={15}/> Work samples</h3><div className="application-image-gallery">{application.images.map(image => <button type="button" className="application-image-preview" key={image.id} onClick={() => { setLightboxImages(application.images); setLightboxIndex(application.images.findIndex(item => item.id === image.id)); setLightboxMotion('next') }}><img src={image.url} alt="Work sample"/></button>)}</div><small>Private images · temporary access links</small></div>}
             {application.links.length > 0 && <div className="application-subsection"><h3>Portfolio & external links</h3><div className="application-link-list">{application.links.map(link => <a href={link.url} target="_blank" rel="noreferrer" key={link.id}>{link.label || (link.link_type === 'portfolio' ? 'Portfolio' : 'External link')} <ExternalLink size={13}/></a>)}</div></div>}
             <div className="application-review-actions">
+              {application.status !== 'withdrawn' && <button className="outline-button" onClick={() => onMessageApplication(application.id)}><MessageCircle size={15}/> Message applicant</button>}
               {['submitted','viewed'].includes(application.status) && <button className="outline-button" disabled={updating} onClick={() => void changeStatus(application,'shortlisted')}>Shortlist</button>}
               {['submitted','viewed','shortlisted'].includes(application.status) && <button className="post-button" disabled={updating} onClick={() => void changeStatus(application,'awaiting_response')}>Move to awaiting response</button>}
               {['submitted','viewed','shortlisted','awaiting_response'].includes(application.status) && <button className="application-decline" disabled={updating} onClick={() => void changeStatus(application,'declined')}>Decline</button>}
