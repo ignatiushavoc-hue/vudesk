@@ -16,7 +16,7 @@ const statusLabels: Record<string, string> = {
 }
 const dateLabel = (value: string) => new Date(value).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' })
 
-export default function ApplicationsDashboard({ userId }: { userId: string }) {
+export default function ApplicationsDashboard({ userId, selectedApplicationId }: { userId: string; selectedApplicationId?: string | null }) {
   const [items, setItems] = useState<ReviewItem[]>([])
   const [jobs, setJobs] = useState<PostedJob[]>([])
   const [filter, setFilter] = useState('all')
@@ -70,6 +70,7 @@ export default function ApplicationsDashboard({ userId }: { userId: string }) {
   }
 
   useEffect(() => { void load() }, [userId])
+  useEffect(() => { if (selectedApplicationId) setSelectedId(selectedApplicationId) }, [selectedApplicationId])
 
   const filtered = useMemo(() => filter === 'all' ? items : items.filter(item => item.job_id === filter), [items, filter])
 
