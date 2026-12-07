@@ -2429,3 +2429,18 @@ color:#b42318;
   .messages-composer { padding:10px; }
   .messages-composer .post-button { padding:0 12px; }
 }
+
+
+/* Messaging empty states: keep the guidance anchored to the inbox, not floating in the middle. */
+.messages-empty { min-height:0; align-items:flex-start; justify-content:flex-start; gap:9px; padding:24px 18px; text-align:left; }
+.messages-empty > svg { margin-bottom:3px; }
+.messages-empty strong { font-size:13px; }
+.messages-empty span { max-width:250px; line-height:1.6; }
+.messages-thread-empty { align-items:flex-start; justify-content:flex-start; padding:30px 28px; text-align:left; }
+.messages-thread-empty > svg { margin-bottom:2px; }
+.messages-thread-empty strong { font-size:13px; }
+.messages-thread-empty span { max-width:310px; line-height:1.6; }
+@media(max-width:760px) {
+  .messages-empty { padding:24px 16px; }
+  .messages-thread-empty { padding:24px 18px; }
+}
