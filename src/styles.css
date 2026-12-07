@@ -629,3 +629,17 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-vis
   .site-header .header-actions .post-button { padding:0 9px; font-size:10px; }
   .mobile-menu-toggle { width:36px; height:36px; }
 }
+
+
+/* Keep both How It Works calls to action the same height. */
+.how-cta { align-items:stretch; }
+.how-cta > button {
+  min-height:46px;
+  height:46px;
+  box-sizing:border-box;
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  padding:0 20px;
+  line-height:1;
+}
