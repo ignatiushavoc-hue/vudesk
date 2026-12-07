@@ -1994,3 +1994,62 @@ color:#b42318;
   .apply-modal .post-modal-foot p { max-width:none; }
   .apply-modal .post-modal-foot .post-button { width:100%; justify-content:center; }
 }
+
+
+/* Image work samples in the application form. */
+.apply-work-upload { display:grid; gap:9px; }
+.apply-image-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px; }
+.apply-image-picker {
+  min-height:142px;
+  padding:14px 10px;
+  display:flex!important;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  gap:7px!important;
+  text-align:center;
+  border:1px dashed var(--line-strong);
+  border-radius:12px;
+  background:var(--panel-soft);
+  color:var(--muted)!important;
+  cursor:pointer;
+  transition:border-color .16s ease,background .16s ease;
+}
+.apply-image-picker:hover { border-color:var(--accent); background:var(--accent-wash); }
+.apply-image-picker input { display:none; }
+.apply-image-picker > svg { color:var(--accent); }
+.apply-image-picker strong { color:var(--text); font-size:11px; }
+.apply-image-picker small { color:var(--muted); font-size:9px; font-weight:400; }
+.apply-image-preview {
+  min-width:0;
+  position:relative;
+  display:flex;
+  flex-direction:column;
+  gap:6px;
+  padding:7px;
+  border:1px solid var(--line);
+  border-radius:12px;
+  background:var(--panel);
+}
+.apply-image-preview img { display:block; width:100%; height:106px; object-fit:cover; border-radius:7px; background:var(--panel-raised); }
+.apply-image-preview > span { min-width:0; padding-right:24px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:var(--muted); font-size:9px; }
+.apply-image-preview > button {
+  position:absolute;
+  right:11px;
+  bottom:10px;
+  width:22px;
+  height:22px;
+  display:grid;
+  place-items:center;
+  border:1px solid var(--line-strong);
+  border-radius:7px;
+  background:var(--panel-raised);
+  color:var(--text);
+}
+.apply-upload-privacy { margin:0; color:var(--muted); font-size:9px; line-height:1.5; }
+.apply-link-extra { margin:8px 0 0; color:var(--soft); font-size:10px; }
+@media(max-width:520px) {
+  .apply-image-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .apply-image-picker { min-height:128px; }
+  .apply-image-preview img { height:94px; }
+}
