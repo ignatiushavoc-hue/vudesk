@@ -96,6 +96,10 @@ export default function App() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
   const [profileEditOpen, setProfileEditOpen] = useState(false)
   const [settingsOpen, setSettingsOpen] = useState(false)
+  const [theme, setTheme] = useState<'system' | 'light' | 'dark'>(() => {
+    const saved = window.localStorage.getItem('vudesk-theme')
+    return saved === 'light' || saved === 'dark' ? saved : 'system'
+  })
   const [postOpen, setPostOpen] = useState(false)
   const [applyOpen, setApplyOpen] = useState(false)
   const [pageNumber, setPageNumber] = useState(1)
@@ -121,6 +125,21 @@ export default function App() {
       window.removeEventListener('hashchange', syncPageFromUrl)
     }
   }, [page])
+
+  // Apply the saved appearance preference; System follows the device setting.
+  useEffect(() => {
+    const media = window.matchMedia('(prefers-color-scheme: light)')
+    const applyTheme = () => {
+      const resolved = theme === 'system' ? (media.matches ? 'light' : 'dark') : theme
+      document.documentElement.dataset.theme = resolved
+      document.documentElement.style.colorScheme = resolved
+      window.localStorage.setItem('vudesk-theme', theme)
+    }
+    applyTheme()
+    if (theme !== 'system') return
+    media.addEventListener('change', applyTheme)
+    return () => media.removeEventListener('change', applyTheme)
+  }, [theme])
 
   // Lock the document behind every modal while preserving the page's scroll position.
   useEffect(() => {
@@ -325,7 +344,7 @@ export default function App() {
         <p className="detail-disclaimer">VUDesk connects people. Discuss scope, payment and work independently, and verify who you are dealing with before sending money.</p>
       </section>
     </div>}
-    {settingsOpen && session && <SettingsModal userId={session.user.id} onClose={() => setSettingsOpen(false)} />}
+    {settingsOpen && session && <SettingsModal userId={session.user.id} theme={theme} onThemeChange={setTheme} onClose={() => setSettingsOpen(false)} />}
     {profileEditOpen && session && <ProfileEditorModal userId={session.user.id} onClose={() => { setProfileEditOpen(false); setProfileMenu(false) }} onSaved={profile => { setProfiles(current => [...current.filter(item => item.id !== profile.id), profile]); setProfileEditOpen(false); setProfileMenu(false) }} />}
     {postOpen && <PostJobModal onClose={() => setPostOpen(false)} onCreated={job => { setJobs(current => [job, ...current]); setPostOpen(false); setSelectedJob(job) }} userId={session!.user.id}/>}
     {applyOpen && selectedJob && session && <ApplyModal job={selectedJob} userId={session.user.id} onClose={() => setApplyOpen(false)} onSubmitted={() => { setApplyOpen(false); setSelectedJob(null) }}/>}
@@ -482,7 +501,7 @@ function ProfileEditorModal({ userId, onClose, onSaved }: { userId: string; onCl
 }
 
 
-function SettingsModal({ userId, onClose }: { userId: string; onClose: () => void }) {
+function SettingsModal({ userId, theme, onThemeChange, onClose }: { userId: string; theme: 'system' | 'light' | 'dark'; onThemeChange: (value: 'system' | 'light' | 'dark') => void; onClose: () => void }) {
   const [visibility, setVisibility] = useState('public')
   const [busy, setBusy] = useState(true)
   const [saving, setSaving] = useState(false)
@@ -516,6 +535,7 @@ function SettingsModal({ userId, onClose }: { userId: string; onClose: () => voi
   return <div className="detail-backdrop" onMouseDown={event => { if (event.target === event.currentTarget) onClose() }}>
     <section className="post-modal" role="dialog" aria-modal="true" aria-labelledby="settings-title">
       <div className="modal-top"><div><div className="overline">ACCOUNT PREFERENCES</div><h2 id="settings-title">Settings</h2></div><button className="detail-close" onClick={onClose} aria-label="Close"><X size={18}/></button></div>
+      <div className="settings-theme-field"><label>Appearance <span className="optional">Choose how VUDesk looks on this device.</span><ThemedSelect value={theme} onChange={value => onThemeChange(value as 'system' | 'light' | 'dark')} options={[{value:'system',label:'System'},{value:'light',label:'Light'},{value:'dark',label:'Dark'}]}/></label></div>
       {busy ? <p className="profile-editor-note">Loading settings…</p> : <form onSubmit={save}>
         <label>Profile visibility <span className="optional">Control whether your profile appears in the public creator directory.</span>
           <ThemedSelect value={visibility} onChange={setVisibility} options={[{value:'public',label:'Public in creator directory'},{value:'hidden',label:'Hidden from directory'}]}/>
