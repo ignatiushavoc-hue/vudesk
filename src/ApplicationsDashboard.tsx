@@ -42,19 +42,24 @@ export default function ApplicationsDashboard({ userId }: { userId: string }) {
     if (!applications.length) { setItems([]); setBusy(false); return }
     const applicationIds = applications.map(application => application.id)
     const applicantIds = [...new Set(applications.map(application => application.applicant_id))]
-    const [{ data: people }, { data: linkRows }, { data: mediaRows }] = await Promise.all([
+    const [peopleResult, linksResult, mediaResult] = await Promise.all([
       supabase.from('profiles').select('id,display_name,imvu_username,avatar_url').in('id', applicantIds),
       supabase.from('job_application_links').select('id,application_id,link_type,url,label').in('application_id', applicationIds),
       supabase.from('job_application_media').select('id,application_id,file_name,storage_path').in('application_id', applicationIds),
     ])
-    const signedMedia = await Promise.all(((mediaRows ?? []) as MediaRow[]).map(async media => {
-      const { data } = await supabase!.storage.from('application-media').createSignedUrl(media.storage_path, 3600)
+    const relatedError = peopleResult.error || linksResult.error || mediaResult.error
+    if (relatedError) { setError(relatedError.message); setBusy(false); return }
+    let imageAccessFailed = false
+    const signedMedia = await Promise.all(((mediaResult.data ?? []) as MediaRow[]).map(async media => {
+      const { data, error: signedError } = await supabase!.storage.from('application-media').createSignedUrl(media.storage_path, 3600)
+      if (signedError) imageAccessFailed = true
       return { id: media.id, application_id: media.application_id, file_name: media.file_name, url: data?.signedUrl ?? '' }
     }))
-    const peopleById = new Map(((people ?? []) as Applicant[]).map(person => [person.id, person]))
+    if (imageAccessFailed) setError('Some private work images could not be opened. Check that migration 0018 is applied and its storage policies are active.')
+    const peopleById = new Map(((peopleResult.data ?? []) as Applicant[]).map(person => [person.id, person]))
     const jobsById = new Map(postedJobs.map(job => [job.id, job]))
     const linksByApplication = new Map<string, LinkRow[]>()
-    ;((linkRows ?? []) as LinkRow[]).forEach(link => linksByApplication.set(link.application_id, [...(linksByApplication.get(link.application_id) ?? []), link]))
+    ;((linksResult.data ?? []) as LinkRow[]).forEach(link => linksByApplication.set(link.application_id, [...(linksByApplication.get(link.application_id) ?? []), link]))
     const mediaByApplication = new Map<string, { id: string; file_name: string; url: string }[]>()
     signedMedia.forEach(media => mediaByApplication.set(media.application_id, [...(mediaByApplication.get(media.application_id) ?? []), media]))
     setItems(applications.flatMap(application => {
@@ -67,7 +72,6 @@ export default function ApplicationsDashboard({ userId }: { userId: string }) {
   useEffect(() => { void load() }, [userId])
 
   const filtered = useMemo(() => filter === 'all' ? items : items.filter(item => item.job_id === filter), [items, filter])
-  const selected = items.find(item => item.id === selectedId) ?? null
 
   async function changeStatus(application: ReviewItem, status: string) {
     if (!supabase || updating) return
