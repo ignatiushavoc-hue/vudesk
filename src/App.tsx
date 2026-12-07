@@ -2605,8 +2605,8 @@ function ApplyModal({ job, userId, onClose, onSubmitted }: { job: Job; userId: s
   </div>
 }
 ,
-    NGN: '₦', NAIRA: '₦', 'NIGERIAN NAIRA': '₦',
-    GBP: '£', 'POUND': '£', 'POUNDS': '£', 'BRITISH POUND': '£',
+    NGN: '₦', NAIRA: '₦', NIGERIANNAIRA: '₦',
+    GBP: '£', 'POUND': '£', 'POUNDS': '£', BRITISHPOUND: '£',
     EUR: '€', EURO: '€', EUROS: '€',
     CAD: 'C
 
@@ -3897,7 +3897,7 @@ function ApplyModal({ job, userId, onClose, onSubmitted }: { job: Job; userId: s
 }
 , INR: '₹', RUPEE: '₹', RUPEES: '₹',
     JPY: '¥', CNY: '¥', ZAR: 'R', GHS: 'GH₵', KES: 'KSh',
-    IMVU_CREDITS: 'IMVU Credits', IMVU_CREDIT: 'IMVU Credits', CREDITS: 'IMVU Credits',
+    IMVUCREDITS: 'IMVU Credits', IMVUCREDIT: 'IMVU Credits', CREDITS: 'IMVU Credits',
   }
   const currency = symbols[currencyKey] ?? (rawCurrency || '')
   const format = (value: number | null) => value == null || !Number.isFinite(Number(value))
