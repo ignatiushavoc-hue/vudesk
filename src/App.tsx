@@ -229,7 +229,7 @@ export default function App() {
       <a className="wordmark" href="#" aria-label="VUDesk home" onClick={e => { e.preventDefault(); setPage('jobs'); setSearch('') }}><img className="wordmark-dark" src="/assets/image and text colour logo.png" alt="VUDesk" /><span className="wordmark-light" aria-hidden="true"><img src="/assets/image colour logo.png" alt="" /><span>Desk</span></span></a>
       <nav className="main-nav" aria-label="Main navigation">
         <button className={page === 'jobs' ? 'active' : ''} onClick={() => { setPage('jobs'); setPageNumber(1) }}>Find Jobs</button>
-        <button className={page === 'talent' ? 'active' : ''} onClick={() => { setPage('talent'); setPageNumber(1) }}>Talent</button>
+        <button className={page === 'talent' ? 'active' : ''} onClick={() => { setPage('talent'); setPageNumber(1) }}>Creators</button>
         <button className={page === 'how' ? 'active' : ''} onClick={() => setPage('how')}>Using VUDesk</button>
       </nav>
       <div className="header-actions">
@@ -246,7 +246,7 @@ export default function App() {
         <div className="mobile-drawer-head"><span>Menu</span><button type="button" aria-label="Close menu" onClick={() => setMobileMenuOpen(false)}><X size={21}/></button></div>
         <nav aria-label="Mobile navigation">
           <button className={page === 'jobs' ? 'active' : ''} onClick={() => { setPage('jobs'); setPageNumber(1); setMobileMenuOpen(false) }}>Find Jobs <ArrowUpRight size={16}/></button>
-          <button className={page === 'talent' ? 'active' : ''} onClick={() => { setPage('talent'); setPageNumber(1); setMobileMenuOpen(false) }}>Explore Talent <ArrowUpRight size={16}/></button>
+          <button className={page === 'talent' ? 'active' : ''} onClick={() => { setPage('talent'); setPageNumber(1); setMobileMenuOpen(false) }}>Find Creators <ArrowUpRight size={16}/></button>
           <button className={page === 'how' ? 'active' : ''} onClick={() => { setPage('how'); setMobileMenuOpen(false) }}>Using VUDesk <ArrowUpRight size={16}/></button>
         </nav>
         <div className="mobile-drawer-footer">
@@ -285,7 +285,7 @@ export default function App() {
           <article><span>03</span><h3>Connect by mutual consent</h3><p>When a job poster is interested, both people can choose to exchange contact details. Discuss the project independently.</p></article>
         </div>
         <div className="how-notice"><strong>Important</strong><p>VUDesk is a discovery and introduction platform. It does not process payments, hold funds, supervise work or guarantee another member. Verify who you are dealing with before sharing money or sensitive information.</p></div>
-        <div className="how-cta"><button className="post-button" onClick={() => setPage('jobs')}>Browse jobs <ArrowUpRight size={16}/></button><button className="outline-button" onClick={() => setPage('talent')}>Explore talent</button></div>
+        <div className="how-cta"><button className="post-button" onClick={() => setPage('jobs')}>Browse jobs <ArrowUpRight size={16}/></button><button className="outline-button" onClick={() => setPage('talent')}>Find creators</button></div>
       </section> : page === 'jobs' ? <section className="results-section">
         <div className="results-heading"><div><h2>Current opportunities</h2><span>{filteredJobs.length} {filteredJobs.length === 1 ? 'listing' : 'listings'}</span></div><button className="text-link" onClick={() => { setSearch(''); setCategory('all'); setSort('newest') }}>Clear filters</button></div>
         {loading ? <div className="empty-results">Loading opportunities…</div> : error ? <div className="empty-results error-state">{error}</div> : visibleJobs.length === 0 ? <div className="empty-results"><BriefcaseBusiness size={24}/><strong>No opportunities found</strong><span>Try changing your search or filters.</span></div> :
@@ -308,7 +308,7 @@ export default function App() {
         </article>)}</div>}
       </section>}
       {page === 'jobs' && talent.length > 0 && <section className="results-section talent-preview-section"><div className="results-heading"><div><h2>Discover creators</h2><span>Discover creators from IMVU</span></div><button className="text-link" onClick={() => setPage('talent')}>View all creators</button></div><div className="talent-list">{talent.slice(0,5).map(person => <article className="talent-row" key={person.id}><div className={`talent-avatar availability-${person.availability || 'available'}`} title={person.availability === 'limited' ? 'Limited availability' : person.availability === 'unavailable' ? 'Unavailable' : 'Available'} aria-label={`Availability: ${person.availability || 'available'}`}>{person.avatar_url ? <img src={person.avatar_url} alt=""/> : (person.display_name || 'U').slice(0,1).toUpperCase()}<span className="availability-indicator" aria-hidden="true"/></div><div className="talent-info"><h3>{person.display_name || 'IMVU member'} <span>@{person.imvu_username || 'username'}</span></h3><p>{person.bio || 'No bio added yet.'}</p><div className="skill-tags">{(person.specialties ?? []).slice(0,4).map(skill => <span key={skill}>{skill}</span>)}</div></div></article>)}</div></section>}
-      <footer className="site-footer"><span>VUDesk is an independent platform and is not affiliated with IMVU.</span><span>Find the work. Find the talent.</span></footer>
+      <footer className="site-footer"><span>VUDesk is an independent platform and is not affiliated with IMVU.</span><span>Find the work. Find your people.</span></footer>
     </main>
 
     {selectedJob && <div className="detail-backdrop" onMouseDown={e => { if (e.target === e.currentTarget) setSelectedJob(null) }}>
@@ -517,10 +517,10 @@ function SettingsModal({ userId, onClose }: { userId: string; onClose: () => voi
     <section className="post-modal" role="dialog" aria-modal="true" aria-labelledby="settings-title">
       <div className="modal-top"><div><div className="overline">ACCOUNT PREFERENCES</div><h2 id="settings-title">Settings</h2></div><button className="detail-close" onClick={onClose} aria-label="Close"><X size={18}/></button></div>
       {busy ? <p className="profile-editor-note">Loading settings…</p> : <form onSubmit={save}>
-        <label>Profile visibility <span className="optional">Control whether your profile appears in the public talent directory.</span>
-          <ThemedSelect value={visibility} onChange={setVisibility} options={[{value:'public',label:'Public in talent directory'},{value:'hidden',label:'Hidden from directory'}]}/>
+        <label>Profile visibility <span className="optional">Control whether your profile appears in the public creator directory.</span>
+          <ThemedSelect value={visibility} onChange={setVisibility} options={[{value:'public',label:'Public in creator directory'},{value:'hidden',label:'Hidden from directory'}]}/>
         </label>
-        <p className="profile-editor-note">Hiding your profile removes it from talent discovery. It does not delete your account or profile information.</p>
+        <p className="profile-editor-note">Hiding your profile removes it from creator discovery. It does not delete your account or profile information.</p>
         {error && <p className="form-error">{error}</p>}
         <div className="post-modal-foot"><span/><button className="post-button" disabled={saving}>{saving ? 'Saving…' : 'Save settings'}</button></div>
       </form>}
