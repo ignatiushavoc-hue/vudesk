@@ -107,6 +107,7 @@ export default function App() {
   const [saved, setSaved] = useState<string[]>([])
   const [notifications, setNotifications] = useState<Array<{id:string; title:string; body:string; notification_type:string; data:Record<string, unknown>; read_at:string|null; created_at:string}>>([])
   const [notificationsOpen, setNotificationsOpen] = useState(false)
+  const [activeApplicationId, setActiveApplicationId] = useState<string | null>(null)
   const pageSize = 10
 
   // Keep the selected public section in the URL so reloads and browser history restore it.
@@ -237,7 +238,7 @@ export default function App() {
       if (!readError) setNotifications(current => current.map(item => item.id === notification.id ? { ...item, read_at: readAt } : item))
     }
     setNotificationsOpen(false)
-    if (notification.data?.application_id) setPage('applications')
+    if (notification.data?.application_id) { setActiveApplicationId(String(notification.data.application_id)); setPage('applications') }
     else if (notification.data?.job_id) setPage('jobs')
   }
   const profileMap = useMemo(() => new Map(profiles.map(profile => [profile.id, profile])), [profiles])
@@ -342,7 +343,7 @@ export default function App() {
         </div>
         <div className="how-notice"><strong>Important</strong><p>VUDesk is a discovery and introduction platform. It does not process payments, hold funds, supervise work or guarantee another member. Verify who you are dealing with before sharing money or sensitive information.</p></div>
         <div className="how-cta"><button className="post-button" onClick={() => setPage('jobs')}>Browse jobs <ArrowUpRight size={16}/></button><button className="outline-button" onClick={() => setPage('talent')}>Find creators</button></div>
-      </section> : page === 'applications' && session ? <ApplicationsDashboard userId={session.user.id}/> : page === 'jobs' ? <section className="results-section jobs-results-section">
+      </section> : page === 'applications' && session ? <ApplicationsDashboard userId={session.user.id} selectedApplicationId={activeApplicationId}/> : page === 'jobs' ? <section className="results-section jobs-results-section">
         <div className="results-heading"><div><h2>Current opportunities</h2><span>{filteredJobs.length} {filteredJobs.length === 1 ? 'listing' : 'listings'}</span></div><button className="text-link" onClick={() => { setSearch(''); setCategory('all'); setSort('newest') }}>Clear filters</button></div>
         {loading ? <div className="empty-results">Loading opportunities…</div> : error ? <div className="empty-results error-state">{error}</div> : visibleJobs.length === 0 ? <div className="empty-results"><BriefcaseBusiness size={24}/><strong>No opportunities found</strong><span>Try changing your search or filters.</span></div> :
           <div className="job-list">{visibleJobs.map(job => {
