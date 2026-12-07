@@ -159,9 +159,9 @@ create policy "Applicants can delete their application work images"
     and (storage.foldername(name))[1] = (select auth.uid())::text
     and exists (
       select 1
-        from public.job_application_media m
-       where m.storage_path = storage.objects.name
-         and m.applicant_id = (select auth.uid())
+        from public.job_applications a
+       where a.id::text = (storage.foldername(name))[2]
+         and a.applicant_id = (select auth.uid())
     )
   );
 
