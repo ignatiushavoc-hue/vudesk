@@ -359,8 +359,9 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-vis
 .job-main { cursor:pointer; min-height:58px; display:flex; flex-direction:column; justify-content:center; }
 .job-title-line h3 { color:var(--text); font-size:15px; font-weight:700; transition:color .15s ease; }
 .job-main:hover .job-title-line h3 { color:var(--accent-hover); }
-.job-title-line:after { content:"View details  →"; color:var(--accent); font-size:10px; font-weight:600; margin-left:auto; opacity:0; transition:opacity .15s ease; }
-.job-main:hover .job-title-line:after { opacity:1; }
+.view-details { display:inline-flex; align-items:center; justify-content:flex-end; gap:4px; color:var(--accent); font-size:10px; font-weight:700; }
+.job-main { cursor:pointer; }
+.job-row { cursor:pointer; }
 .job-category { background:var(--accent-wash); border:1px solid var(--accent-line); color:var(--accent-hover); border-radius:3px; font-weight:600; }
 .job-meta { color:var(--muted); }
 .job-meta i { color:var(--subtle); }
@@ -486,4 +487,26 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-vis
   .how-steps h3,.how-notice strong { color:var(--text); }
   .how-steps p,.how-notice p { color:var(--muted); }
   .auth-alert.success { background:var(--panel-soft); border-color:var(--line-strong); color:var(--soft); }
+}
+
+
+/* Listing refinement: clearer YT Jobs-style action placement and softer corner geometry. */
+.job-row { border-radius:14px; padding:18px 20px; }
+.job-list { gap:12px; }
+.job-title-line { min-width:0; }
+.job-side { grid-template-columns:minmax(0,1fr) auto; }
+.job-side .view-details { grid-column:1; grid-row:3; }
+.job-side .save-button { grid-column:2; grid-row:1 / 4; align-self:center; border-radius:9px; }
+.search-panel,.talent-row,.empty-results,.how-notice { border-radius:14px; }
+.job-category,.skill-tags span,.skill-chip { border-radius:999px; }
+.save-button,.pagination button,.outline-button,.account-button,.themed-select-trigger,.post-button,.sign-in-button { border-radius:9px; }
+.job-detail,.post-modal,.auth-panel { border-radius:18px; }
+.skill-entry { border-radius:12px; }
+.skill-chip button { border-radius:50%; }
+@media(max-width:760px) {
+  .job-row { border-radius:12px; padding:14px 13px; }
+  .job-side .view-details { font-size:9px; }
+}
+@media(max-width:420px) {
+  .job-row { padding:12px 10px; }
 }
