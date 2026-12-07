@@ -604,12 +604,25 @@ function PostJobModal({ onClose, onCreated, userId }: { onClose: () => void; onC
 function ApplyModal({ job, userId, onClose, onSubmitted }: { job: Job; userId: string; onClose: () => void; onSubmitted: () => void }) {
   const [introduction, setIntroduction] = useState('')
   const [links, setLinks] = useState([{ label: '', url: '' }])
+  const [imageFiles, setImageFiles] = useState<File[]>([])
+  const imagePreviews = useMemo(() => imageFiles.map(file => ({ file, url: URL.createObjectURL(file) })), [imageFiles])
+  useEffect(() => () => imagePreviews.forEach(preview => URL.revokeObjectURL(preview.url)), [imagePreviews])
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [submitted, setSubmitted] = useState(false)
   const [submitNotice, setSubmitNotice] = useState('')
   function updateLink(index: number, field: 'label' | 'url', value: string) {
     setLinks(current => current.map((link, i) => i === index ? { ...link, [field]: value } : link))
+  }
+  function addImageFiles(fileList: FileList | null) {
+    if (!fileList) return
+    const selected = Array.from(fileList)
+    const invalidType = selected.find(file => !['image/jpeg', 'image/png', 'image/webp', 'image/gif'].includes(file.type))
+    if (invalidType) { setError('Use JPG, PNG, WebP or GIF images.'); return }
+    if (selected.some(file => file.size > 5 * 1024 * 1024)) { setError('Each work image must be 5 MB or smaller.'); return }
+    if (imageFiles.length + selected.length > 5) { setError('You can attach up to 5 work images.'); return }
+    setError('')
+    setImageFiles(current => [...current, ...selected])
   }
   async function submit(event: FormEvent) {
     event.preventDefault()
@@ -630,6 +643,8 @@ function ApplyModal({ job, userId, onClose, onSubmitted }: { job: Job; userId: s
       introduction: introduction.trim(),
     }).select('id').single()
     if (submitError || !application) { setError(submitError?.message ?? 'Your application could not be submitted.'); setBusy(false); return }
+
+    const notices: string[] = []
     if (attachedLinks.length) {
       const { error: linksError } = await supabase.from('job_application_links').insert(
         attachedLinks.map(link => ({
@@ -639,8 +654,39 @@ function ApplyModal({ job, userId, onClose, onSubmitted }: { job: Job; userId: s
           url: link.url,
         }))
       )
-      if (linksError) setSubmitNotice('Your application was submitted, but we could not attach the links. You can share them with the poster later if you connect.')
+      if (linksError) notices.push('Your application was submitted, but we could not attach the external links.')
     }
+
+    if (imageFiles.length) {
+      const storage = supabase.storage.from('application-media')
+      const uploadedPaths: string[] = []
+      const mediaRows: { application_id: string; applicant_id: string; storage_path: string; file_name: string; content_type: string; file_size: number }[] = []
+      let imageUploadError = ''
+      for (const [index, file] of imageFiles.entries()) {
+        const path = `${userId}/${application.id}/${crypto.randomUUID()}-${index}`
+        const { error: uploadError } = await storage.upload(path, file, { contentType: file.type, cacheControl: '3600', upsert: false })
+        if (uploadError) { imageUploadError = uploadError.message; break }
+        uploadedPaths.push(path)
+        mediaRows.push({
+          application_id: application.id,
+          applicant_id: userId,
+          storage_path: path,
+          file_name: file.name.slice(0, 255),
+          content_type: file.type,
+          file_size: file.size,
+        })
+      }
+      if (!imageUploadError && mediaRows.length) {
+        const { error: mediaError } = await supabase.from('job_application_media').insert(mediaRows)
+        if (mediaError) imageUploadError = mediaError.message
+      }
+      if (imageUploadError) {
+        if (uploadedPaths.length) await storage.remove(uploadedPaths)
+        notices.push('Your application was submitted, but the work images could not be attached. Please contact the poster after connecting.')
+      }
+    }
+
+    if (notices.length) setSubmitNotice(notices.join(' '))
     setSubmitted(true)
     setBusy(false)
   }
@@ -659,11 +705,26 @@ function ApplyModal({ job, userId, onClose, onSubmitted }: { job: Job; userId: s
         <form onSubmit={submit}>
           <div className="apply-section-heading"><span>01</span><div><strong>Your message</strong><small>Tell the poster why you're right for this job.</small></div></div>
           <label>Cover letter <span className="optional">50–1,000 characters</span><textarea className="apply-cover-letter" value={introduction} onChange={event => setIntroduction(event.target.value)} minLength={50} maxLength={1000} rows={7} required placeholder="Hi! I'm interested in this project because… Share relevant experience, skills and how you'd approach the work."/></label>
-          <div className="apply-section-heading"><span>02</span><div><strong>Relevant work</strong><small>Optional · Add up to 3 links that support your application.</small></div></div>
+          <div className="apply-section-heading"><span>02</span><div><strong>Show your work</strong><small>Optional · Upload up to 5 images, with links as an extra option.</small></div></div>
+          <div className="apply-work-upload">
+            <div className="apply-image-grid">
+              {imagePreviews.map((preview, index) => <div className="apply-image-preview" key={preview.url}>
+                <img src={preview.url} alt={preview.file.name}/>
+                <span title={preview.file.name}>{preview.file.name}</span>
+                <button type="button" aria-label={`Remove ${preview.file.name}`} onClick={() => setImageFiles(current => current.filter((_, i) => i !== index))}><X size={14}/></button>
+              </div>)}
+              {imageFiles.length < 5 && <label className="apply-image-picker">
+                <input type="file" accept="image/jpeg,image/png,image/webp,image/gif" multiple onChange={event => { addImageFiles(event.currentTarget.files); event.currentTarget.value = '' }}/>
+                <Plus size={19}/><strong>Add work images</strong><small>JPG, PNG, WebP or GIF · Up to 5 MB each</small>
+              </label>}
+            </div>
+            <p className="apply-upload-privacy">Images are private and visible only to you and the job poster.</p>
+          </div>
           <div className="apply-links">
+            <div className="apply-link-extra">Or add an external portfolio link <span className="optional">Optional</span></div>
             {links.map((link, index) => <div className="apply-link-row" key={index}>
               <div className="apply-link-fields">
-                <input aria-label={`Link ${index + 1} label`} value={link.label} onChange={event => updateLink(index, 'label', event.target.value)} maxLength={120} placeholder="Label (e.g. Clothing portfolio)"/>
+                <input aria-label={`Link ${index + 1} label`} value={link.label} onChange={event => updateLink(index, 'label', event.target.value)} maxLength={120} placeholder="Label (e.g. Full portfolio)"/>
                 <input aria-label={`Link ${index + 1} URL`} value={link.url} onChange={event => updateLink(index, 'url', event.target.value)} type="url" placeholder="https://"/>
               </div>
               {links.length > 1 && <button className="apply-remove-link" type="button" aria-label="Remove link" onClick={() => setLinks(current => current.filter((_, i) => i !== index))}><X size={15}/></button>}
@@ -672,7 +733,7 @@ function ApplyModal({ job, userId, onClose, onSubmitted }: { job: Job; userId: s
           </div>
           <div className="apply-timing-note"><strong>Discuss the timeline later.</strong><span>Start dates, deadlines and availability are best agreed directly between you and the job poster if they want to move forward.</span></div>
           {error && <p className="form-error">{error}</p>}
-          <div className="post-modal-foot"><p>Your application and attached links are visible only to you and the job poster.</p><button className="post-button" disabled={busy || introduction.trim().length < 50}>{busy ? 'Submitting…' : 'Send application'} <ArrowUpRight size={16}/></button></div>
+          <div className="post-modal-foot"><p>Your application, images and links are visible only to you and the job poster.</p><button className="post-button" disabled={busy || introduction.trim().length < 50}>{busy ? 'Submitting…' : 'Send application'} <ArrowUpRight size={16}/></button></div>
         </form>
       </>}
     </section>
