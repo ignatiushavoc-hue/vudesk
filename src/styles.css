@@ -1435,3 +1435,21 @@ select,
   background: color-mix(in srgb, var(--availability-unavailable) 16%, var(--panel));
   color: var(--availability-unavailable);
 }
+
+
+/* Keep the selected availability marker inside the dropdown, beside its chevron. */
+.profile-availability-control {
+  position: relative;
+  display: block;
+}
+.profile-availability-control .themed-select {
+  width: 100%;
+  min-width: 0;
+}
+.profile-availability-control .availability-preview {
+  position: absolute;
+  top: 50%;
+  right: 34px;
+  transform: translateY(-50%);
+  pointer-events: none;
+}
