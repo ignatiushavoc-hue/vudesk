@@ -1363,3 +1363,16 @@ select,
 
 /* Keep the profile bio field aligned with the 8px form-control radius. */
 .profile-editor textarea { border-radius:8px; }
+
+
+/* Desktop page grid: keep the header and all main content on a shared 80px gutter. */
+@media (min-width: 761px) {
+  .site-header {
+    padding-left: 80px;
+    padding-right: 80px;
+  }
+  .site-main {
+    width: calc(100% - 160px);
+    max-width: none;
+  }
+}
