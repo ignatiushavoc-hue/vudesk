@@ -500,5 +500,3 @@ function ApplyModal({ job, userId, onClose, onSubmitted }: { job: Job; userId: s
     </section>
   </div>
 }
-, US$: '
-
