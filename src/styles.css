@@ -2212,3 +2212,29 @@ color:#b42318;
 .applications-listing-filter .themed-select-option:hover { background:var(--panel-raised); color:var(--text); }
 .applications-listing-filter .themed-select-option.selected { background:var(--panel-raised); color:var(--accent); }
 @media(max-width:760px) { .applications-listing-filter { width:min(360px,55vw); } }
+
+/* Mobile work-sample viewer: swipe navigation only, with directional slide motion. */
+.application-image-lightbox > .application-lightbox-image {
+  will-change:transform,opacity;
+}
+.application-image-lightbox > .application-lightbox-image.slide-next {
+  animation:application-image-slide-next .24s cubic-bezier(.2,.75,.25,1);
+}
+.application-image-lightbox > .application-lightbox-image.slide-previous {
+  animation:application-image-slide-previous .24s cubic-bezier(.2,.75,.25,1);
+}
+@keyframes application-image-slide-next {
+  from { opacity:.45; transform:translateX(34px); }
+  to { opacity:1; transform:translateX(0); }
+}
+@keyframes application-image-slide-previous {
+  from { opacity:.45; transform:translateX(-34px); }
+  to { opacity:1; transform:translateX(0); }
+}
+@media(max-width:760px) {
+  .application-image-lightbox-nav { display:none !important; }
+  .application-image-lightbox { touch-action:pan-y; }
+}
+@media(prefers-reduced-motion:reduce) {
+  .application-image-lightbox > .application-lightbox-image { animation:none !important; }
+}
