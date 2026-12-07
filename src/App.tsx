@@ -390,7 +390,7 @@ function ThemedSelect({ value, onChange, options }: { value: string; onChange: (
 }
 
 function PostJobModal({ onClose, onCreated, userId }: { onClose: () => void; onCreated: (job: Job) => void; userId: string }) {
-  const [form, setForm] = useState({ title: '', category: 'clothing_fashion', description: '', requirements: '', skills: [], budget_type: 'not_specified', budget_min: '', budget_max: '', budget_currency: 'USD', positions_count: '1' })
+  const [form, setForm] = useState<{ title: string; category: string; description: string; requirements: string; skills: string[]; budget_type: string; budget_min: string; budget_max: string; budget_currency: string; positions_count: string }>({ title: '', category: 'clothing_fashion', description: '', requirements: '', skills: [], budget_type: 'not_specified', budget_min: '', budget_max: '', budget_currency: 'USD', positions_count: '1' })
   const [busy, setBusy] = useState(false); const [error, setError] = useState('')
   const [skillInput, setSkillInput] = useState('')
   function addSkill() {
@@ -406,7 +406,7 @@ function PostJobModal({ onClose, onCreated, userId }: { onClose: () => void; onC
     e.preventDefault(); if (!supabase) return
     setBusy(true); setError('')
     const payload = { poster_id: userId, title: form.title.trim(), category: form.category, job_type: 'one_off', description: form.description.trim(), requirements: form.requirements.trim() || null, skills: form.skills, budget_type: form.budget_type, budget_min: ['fixed','range'].includes(form.budget_type) ? Number(form.budget_min) : null, budget_max: form.budget_type === 'range' ? Number(form.budget_max) : null, budget_currency: ['fixed','range'].includes(form.budget_type) ? form.budget_currency : null, positions_count: Number(form.positions_count), status: 'open' }
-    const { data, error: insertError } = await supabase.from('jobs').insert(payload).select('id, poster_id, title, category, job_type, description, requirements, budget_type, budget_min, budget_max, budget_currency, positions_count, status, published_at, created_at').single()
+    const { data, error: insertError } = await supabase.from('jobs').insert(payload).select('id, poster_id, title, category, job_type, description, requirements, skills, budget_type, budget_min, budget_max, budget_currency, positions_count, status, published_at, created_at').single()
     if (insertError) { setError(insertError.message); setBusy(false); return }
     onCreated(data as Job)
   }
