@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { supabase } from './lib/supabase'
-import { ArrowUpRight, BriefcaseBusiness, ExternalLink, Image as ImageIcon, RefreshCw } from 'lucide-react'
+import { ArrowUpRight, BriefcaseBusiness, ExternalLink, Image as ImageIcon, RefreshCw, X } from 'lucide-react'
 
 type PostedJob = { id: string; title: string; category: string; status: string; created_at: string }
 type Application = { id: string; job_id: string; applicant_id: string; introduction: string; status: string; created_at: string }
@@ -24,6 +24,7 @@ export default function ApplicationsDashboard({ userId, selectedApplicationId }:
   const [busy, setBusy] = useState(true)
   const [error, setError] = useState('')
   const [updating, setUpdating] = useState(false)
+  const [lightboxImage, setLightboxImage] = useState<{ url: string; file_name: string } | null>(null)
 
   async function load() {
     if (!supabase) { setError('Database connection is unavailable.'); setBusy(false); return }
@@ -110,7 +111,7 @@ export default function ApplicationsDashboard({ userId, selectedApplicationId }:
           </button>
           {selectedId === application.id && <div className="application-review-detail">
             <div className="application-introduction"><span className="overline">INTRODUCTION</span><p>{application.introduction}</p></div>
-            {application.images.length > 0 && <div className="application-subsection"><h3><ImageIcon size={15}/> Work samples</h3><div className="application-image-gallery">{application.images.map(image => <a href={image.url} target="_blank" rel="noreferrer" key={image.id}><img src={image.url} alt={image.file_name}/><span>{image.file_name}</span></a>)}</div><small>Private images · temporary access links</small></div>}
+            {application.images.length > 0 && <div className="application-subsection"><h3><ImageIcon size={15}/> Work samples</h3><div className="application-image-gallery">{application.images.map(image => <button type="button" className="application-image-preview" key={image.id} onClick={() => setLightboxImage({ url: image.url, file_name: image.file_name })}><img src={image.url} alt={image.file_name}/><span>{image.file_name}</span></button>)}</div><small>Private images · temporary access links</small></div>}
             {application.links.length > 0 && <div className="application-subsection"><h3>Portfolio & external links</h3><div className="application-link-list">{application.links.map(link => <a href={link.url} target="_blank" rel="noreferrer" key={link.id}>{link.label || (link.link_type === 'portfolio' ? 'Portfolio' : 'External link')} <ExternalLink size={13}/></a>)}</div></div>}
             <div className="application-review-actions">
               {['submitted','viewed'].includes(application.status) && <button className="outline-button" disabled={updating} onClick={() => void changeStatus(application,'shortlisted')}>Shortlist</button>}
@@ -121,5 +122,10 @@ export default function ApplicationsDashboard({ userId, selectedApplicationId }:
           </div>}
         </article>)}</div>}
     </>}
+    {lightboxImage && <div className="application-image-lightbox" role="dialog" aria-modal="true" aria-label={lightboxImage.file_name} onClick={() => setLightboxImage(null)}>
+      <button type="button" className="application-image-lightbox-close" aria-label="Close image" onClick={() => setLightboxImage(null)}><X size={20}/></button>
+      <img src={lightboxImage.url} alt={lightboxImage.file_name} onClick={event => event.stopPropagation()}/>
+      <span>{lightboxImage.file_name}</span>
+    </div>}
   </section>
 }
