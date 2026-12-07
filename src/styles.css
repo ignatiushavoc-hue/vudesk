@@ -2053,3 +2053,74 @@ color:#b42318;
   .apply-image-picker { min-height:128px; }
   .apply-image-preview img { height:94px; }
 }
+
+
+/* Private application review dashboard. */
+.applications-page { display:grid; gap:22px; padding:28px 0 48px; }
+.applications-heading { display:flex; align-items:flex-end; justify-content:space-between; gap:18px; }
+.applications-heading h1 { margin:7px 0 5px; color:var(--text); font-size:clamp(25px,3vw,34px); letter-spacing:-.04em; }
+.applications-heading p { margin:0; color:var(--muted); font-size:12px; line-height:1.6; }
+.applications-refresh { display:inline-flex; align-items:center; gap:8px; min-height:38px; padding:0 13px; white-space:nowrap; }
+.applications-error { margin:0; }
+.applications-toolbar { display:flex; align-items:center; gap:12px; padding:13px 0; border-top:1px solid var(--line); border-bottom:1px solid var(--line); }
+.applications-toolbar label { color:var(--muted); font-size:11px; }
+.applications-toolbar select { min-width:0; max-width:min(420px,55vw); min-height:36px; padding:0 30px 0 10px; border:1px solid var(--line-strong); border-radius:8px; background:var(--panel); color:var(--text); font:inherit; font-size:11px; }
+.applications-toolbar > span { margin-left:auto; color:var(--muted); font-size:10px; white-space:nowrap; }
+.applications-empty { min-height:190px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:9px; padding:24px; border:1px solid var(--line); border-radius:16px; background:var(--panel); color:var(--muted); text-align:center; }
+.applications-empty svg { color:var(--accent); }
+.applications-empty strong { color:var(--text); font-size:13px; }
+.applications-empty span { font-size:11px; }
+.applications-list { display:grid; gap:10px; }
+.application-review-card { overflow:hidden; border:1px solid var(--line); border-radius:14px; background:var(--panel); }
+.application-review-card.selected { border-color:var(--accent-line); }
+.application-review-open { width:100%; min-height:76px; display:grid; grid-template-columns:minmax(170px,1.05fr) minmax(150px,1fr) auto 18px; align-items:center; gap:18px; padding:13px 16px; border:0; background:transparent; color:var(--text); text-align:left; cursor:pointer; }
+.application-review-person { min-width:0; display:flex; align-items:center; gap:11px; }
+.application-review-person > img,.application-review-person > span { width:38px; height:38px; flex:none; display:grid; place-items:center; overflow:hidden; border-radius:10px; background:var(--panel-raised); color:var(--soft); object-fit:cover; }
+.application-review-person > div,.application-review-job { min-width:0; display:grid; gap:4px; }
+.application-review-person strong,.application-review-job strong { overflow:hidden; color:var(--text); font-size:11px; font-weight:650; text-overflow:ellipsis; white-space:nowrap; }
+.application-review-person small,.application-review-job small { overflow:hidden; color:var(--muted); font-size:10px; text-overflow:ellipsis; white-space:nowrap; }
+.application-review-job strong { font-weight:550; }
+.application-status { justify-self:start; padding:6px 8px; border:1px solid var(--line); border-radius:7px; color:var(--soft); font-size:9px; white-space:nowrap; }
+.application-status.status-shortlisted,.application-status.status-awaiting_response { border-color:var(--accent-line); color:var(--accent-hover); background:var(--accent-wash); }
+.application-status.status-declined,.application-status.status-withdrawn { color:var(--muted); }
+.application-review-open > svg { color:var(--muted); }
+.application-review-detail { display:grid; gap:19px; padding:20px 18px 18px; border-top:1px solid var(--line); }
+.application-introduction { display:grid; gap:8px; }
+.application-introduction p { margin:0; color:var(--soft); font-size:12px; line-height:1.75; white-space:pre-wrap; overflow-wrap:anywhere; }
+.application-subsection { display:grid; gap:10px; }
+.application-subsection h3 { display:flex; align-items:center; gap:7px; margin:0; color:var(--text); font-size:11px; font-weight:650; }
+.application-subsection h3 svg { color:var(--accent); }
+.application-image-gallery { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:9px; }
+.application-image-gallery a { min-width:0; display:grid; gap:6px; color:var(--muted); text-decoration:none; font-size:9px; }
+.application-image-gallery img { display:block; width:100%; aspect-ratio:1; object-fit:cover; border:1px solid var(--line); border-radius:9px; background:var(--panel-raised); }
+.application-image-gallery a span { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.application-subsection > small { color:var(--muted); font-size:9px; }
+.application-link-list { display:flex; flex-wrap:wrap; gap:8px; }
+.application-link-list a { display:inline-flex; align-items:center; gap:7px; max-width:100%; padding:8px 10px; border:1px solid var(--line); border-radius:8px; color:var(--soft); font-size:10px; text-decoration:none; overflow-wrap:anywhere; }
+.application-link-list a:hover { border-color:var(--accent-line); color:var(--accent-hover); }
+.application-review-actions { display:flex; flex-wrap:wrap; gap:8px; padding-top:4px; }
+.application-review-actions button { min-height:36px; padding:0 13px; font-size:10px; }
+.application-decline { min-height:36px; padding:0 13px; border:1px solid var(--line-strong); border-radius:8px; background:transparent; color:var(--muted); font-size:10px; }
+.application-decline:hover { border-color:#b65a4d; color:#c66a5d; }
+.application-review-note { margin:0; color:var(--muted); font-size:9px; line-height:1.6; }
+@media(max-width:760px) {
+  .applications-page { padding-top:20px; gap:17px; }
+  .application-review-open { grid-template-columns:minmax(0,1fr) auto 16px; gap:10px; padding:12px; }
+  .application-review-job { display:none; }
+  .application-image-gallery { grid-template-columns:repeat(3,minmax(0,1fr)); }
+}
+@media(max-width:480px) {
+  .applications-heading { align-items:flex-start; }
+  .applications-heading h1 { font-size:26px; }
+  .applications-heading p { max-width:230px; }
+  .applications-refresh { min-height:34px; padding:0 9px; font-size:10px; }
+  .applications-toolbar { flex-wrap:wrap; gap:8px; }
+  .applications-toolbar label { width:100%; }
+  .applications-toolbar select { width:100%; max-width:none; }
+  .applications-toolbar > span { margin:0; }
+  .application-review-open { grid-template-columns:minmax(0,1fr) auto; }
+  .application-review-open > svg { display:none; }
+  .application-status { font-size:8px; }
+  .application-review-detail { padding:15px 12px; }
+  .application-image-gallery { grid-template-columns:repeat(2,minmax(0,1fr)); }
+}
