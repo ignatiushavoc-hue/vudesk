@@ -291,3 +291,199 @@ html::-webkit-scrollbar, body::-webkit-scrollbar, #root::-webkit-scrollbar,
 .skill-input-row input:focus { outline:none; border-color:#a44a54; }
 .skill-add-button { min-width:54px; padding:0 10px; border:1px solid #68404a; background:#302125; color:#e8c7cb; font-size:10px; cursor:pointer; }
 .skill-add-button:disabled { opacity:.45; cursor:not-allowed; }
+
+
+/* VUDesk visual hierarchy refresh — YT Jobs-inspired structure with orange brand accents. */
+:root {
+  color-scheme: dark;
+  --bg:#17191b;
+  --panel:#202326;
+  --panel-raised:#272b2e;
+  --panel-soft:#2d3032;
+  --line:#414649;
+  --line-strong:#555c60;
+  --text:#f4f1ec;
+  --soft:#d8d4ce;
+  --muted:#a5a19a;
+  --subtle:#817d77;
+  --accent:#ff6a00;
+  --accent-hover:#ff7a45;
+  --accent-wash:rgba(255,106,0,.12);
+  --accent-line:rgba(255,106,0,.55);
+}
+body,.site-shell,.site-loading { background:var(--bg); color:var(--text); }
+button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+.site-header { background:var(--panel); border-bottom:1px solid var(--line); }
+.wordmark-text,.wordmark { color:var(--text); }
+.wordmark-accent { color:var(--accent); }
+.main-nav button { color:var(--muted); }
+.main-nav button:hover,.main-nav button.active { color:var(--text); }
+.main-nav button.active:after { background:var(--accent); height:3px; }
+.post-button,.auth-submit { background:var(--accent); border:1px solid var(--accent); color:#fff; font-weight:700; }
+.post-button:hover,.auth-submit:hover { background:var(--accent-hover); border-color:var(--accent-hover); }
+.sign-in-button { color:var(--soft); }
+.account-button { background:var(--panel-raised); border-color:var(--line-strong); color:var(--text); }
+.account-menu { background:var(--panel-raised); border-color:var(--line-strong); color:var(--text); }
+.account-menu button { border-color:var(--line); color:var(--soft); }
+.page-intro h1 { color:var(--text); }
+.page-intro p,.how-intro p { color:var(--muted); }
+.overline,.auth-kicker { color:var(--accent); }
+.intro-stat strong { color:var(--text); }
+.intro-stat span,.results-heading span { color:var(--muted); }
+.search-panel { background:var(--panel); border:1px solid var(--line-strong); box-shadow:0 5px 18px rgba(0,0,0,.08); }
+.search-input-wrap { color:var(--muted); }
+.search-input-wrap input { color:var(--text); }
+.search-input-wrap input::placeholder { color:var(--subtle); }
+.filter-row label { color:var(--muted); }
+.themed-select-trigger,.filter-row select,.post-modal select { background-color:var(--panel-raised); border:1px solid var(--line-strong); color:var(--text); }
+.themed-select-trigger:hover,.themed-select-trigger.open { border-color:var(--accent); }
+.select-chevron,.select-chevron.expanded { color:var(--accent); }
+.themed-select-menu { background:var(--panel-raised); border-color:var(--line-strong); box-shadow:0 14px 32px rgba(0,0,0,.28); }
+.themed-select-option { color:var(--soft); }
+.themed-select-option:hover { background:var(--accent-wash); color:var(--text); }
+.themed-select-option.selected { background:var(--accent-wash); color:var(--accent); }
+.results-heading h2 { color:var(--text); }
+.text-link { color:var(--accent); }
+.text-link:hover { color:var(--accent-hover); }
+.job-list,.talent-list { border:0; display:grid; gap:10px; }
+.job-row {
+  min-height:96px;
+  padding:17px 18px;
+  background:var(--panel);
+  border:1px solid var(--line);
+  border-radius:5px;
+  grid-template-columns:minmax(0,1fr) 230px;
+  transition:border-color .16s ease,background .16s ease,transform .16s ease,box-shadow .16s ease;
+}
+.job-row:hover { background:var(--panel-raised); border-color:var(--accent-line); box-shadow:0 5px 18px rgba(0,0,0,.12); }
+.job-main { cursor:pointer; min-height:58px; display:flex; flex-direction:column; justify-content:center; }
+.job-title-line h3 { color:var(--text); font-size:15px; font-weight:700; transition:color .15s ease; }
+.job-main:hover .job-title-line h3 { color:var(--accent-hover); }
+.job-title-line:after { content:"View details  →"; color:var(--accent); font-size:10px; font-weight:600; margin-left:auto; opacity:0; transition:opacity .15s ease; }
+.job-main:hover .job-title-line:after { opacity:1; }
+.job-category { background:var(--accent-wash); border:1px solid var(--accent-line); color:var(--accent-hover); border-radius:3px; font-weight:600; }
+.job-meta { color:var(--muted); }
+.job-meta i { color:var(--subtle); }
+.job-side strong { color:var(--text); }
+.job-side>span { color:var(--muted); }
+.save-button { background:var(--panel-raised); border:1px solid var(--line-strong); color:var(--muted); border-radius:3px; }
+.save-button:hover,.save-button.saved { color:var(--accent); border-color:var(--accent); background:var(--accent-wash); }
+.empty-results { background:var(--panel); border:1px dashed var(--line-strong); border-radius:5px; color:var(--muted); }
+.empty-results strong { color:var(--text); }
+.pagination { color:var(--muted); }
+.pagination button { background:var(--panel); border:1px solid var(--line-strong); color:var(--text); border-radius:3px; }
+.pagination button:not(:disabled):hover { border-color:var(--accent); color:var(--accent); }
+.talent-row { min-height:105px; padding:15px 17px; background:var(--panel); border:1px solid var(--line); border-radius:5px; transition:border-color .16s ease,background .16s ease; }
+.talent-row:hover { background:var(--panel-raised); border-color:var(--accent-line); }
+.talent-avatar { background:var(--panel-soft); border:1px solid var(--line-strong); color:var(--soft); }
+.talent-info h3 { color:var(--text); }
+.talent-info h3 span,.talent-info p { color:var(--muted); }
+.skill-tags span { background:var(--panel-soft); border:1px solid var(--line); color:var(--soft); border-radius:3px; }
+.talent-status { color:var(--accent); font-weight:600; }
+.site-footer { border-color:var(--line); color:var(--subtle); }
+.detail-backdrop { background:rgba(8,10,11,.76); }
+.job-detail,.post-modal,.auth-panel { background:var(--panel); border:1px solid var(--line-strong); color:var(--text); box-shadow:0 20px 65px rgba(0,0,0,.28); }
+.detail-close { background:var(--panel-raised); border-color:var(--line-strong); color:var(--soft); }
+.detail-close:hover { border-color:var(--accent); color:var(--accent); }
+.job-detail h2,.post-modal h2,.how-intro h2 { color:var(--text); }
+.detail-poster,.detail-budget span { color:var(--muted); }
+.detail-budget { border-color:var(--line); color:var(--text); }
+.detail-copy,.detail-requirements p { color:var(--soft); }
+.detail-requirements h3 { color:var(--text); }
+.outline-button { background:var(--panel-raised); border:1px solid var(--line-strong); color:var(--text); border-radius:3px; }
+.outline-button:hover { border-color:var(--accent); color:var(--accent); }
+.detail-disclaimer { border-color:var(--line); color:var(--muted); }
+.post-modal label,.profile-editor label { color:var(--soft); }
+.post-modal input,.post-modal textarea,.auth-form input { background:var(--bg); border:1px solid var(--line-strong); color:var(--text); }
+.post-modal input:focus,.post-modal textarea:focus,.auth-form input:focus,.skill-input-row input:focus { border-color:var(--accent); }
+.post-modal input::placeholder,.post-modal textarea::placeholder,.auth-form input::placeholder { color:var(--subtle); }
+.optional,.profile-editor-note { color:var(--muted); }
+.post-modal-foot { border-color:var(--line); }
+.post-modal-foot p { color:var(--muted); }
+.form-error { color:#ff9b7a; }
+.skill-entry { background:var(--bg); border-color:var(--line-strong); border-radius:4px; }
+.skill-chip { background:var(--accent-wash); border-color:var(--accent-line); color:var(--accent-hover); border-radius:3px; }
+.skill-chip button { color:var(--accent-hover); }
+.skill-input-row input { background:var(--panel); border-color:var(--line-strong); color:var(--text); }
+.skill-add-button { background:var(--accent); border-color:var(--accent); color:#fff; border-radius:3px; }
+.auth-screen,.auth-loading { background:var(--bg); color:var(--text); }
+.auth-header { border-color:var(--line); }
+.auth-back { color:var(--muted); }
+.auth-back:hover { color:var(--text); }
+.auth-header-tagline { border-color:var(--line-strong); color:var(--muted); }
+.auth-intro h1,.auth-heading h2 { color:var(--text); }
+.auth-intro>p,.auth-heading p,.auth-switch { color:var(--muted); }
+.auth-panel { background:var(--panel); border-color:var(--line); }
+.auth-tabs { background:var(--bg); }
+.auth-tabs button { color:var(--muted); }
+.auth-tabs button.active { background:var(--accent); color:#fff; }
+.auth-form>label { color:var(--soft); }
+.auth-forgot,.auth-switch button { color:var(--accent); }
+.auth-alert.error { background:rgba(190,55,35,.12); border-color:rgba(255,120,80,.45); color:#ffad95; }
+.auth-alert.success { background:var(--panel-raised); border-color:var(--line-strong); color:var(--soft); }
+.how-steps { border-color:var(--line); }
+.how-steps article + article { border-color:var(--line); }
+.how-steps article>span { color:var(--accent); }
+.how-steps h3,.how-notice strong { color:var(--text); }
+.how-steps p,.how-notice p { color:var(--muted); }
+.how-notice { background:var(--panel); border-color:var(--line); border-radius:5px; }
+@media(max-width:760px) {
+  .job-row { grid-template-columns:minmax(0,1fr) 125px; padding:14px 12px; }
+  .job-title-line:after { display:none; }
+  .talent-row { padding:13px 11px; }
+}
+@media(max-width:420px) {
+  .job-row { grid-template-columns:minmax(0,1fr) 104px; padding:12px 9px; }
+  .job-title-line h3 { font-size:12px; }
+  .job-side strong { font-size:9px; }
+}
+
+/* Respect the device's appearance setting; no extra theme toggle is required. */
+@media(prefers-color-scheme:light) {
+  :root {
+    color-scheme:light;
+    --bg:#fafaf7;
+    --panel:#ffffff;
+    --panel-raised:#fff8f0;
+    --panel-soft:#f1eee8;
+    --line:#e4e0d8;
+    --line-strong:#d2ccc2;
+    --text:#2b2b2b;
+    --soft:#45413c;
+    --muted:#77736d;
+    --subtle:#918b83;
+    --accent:#ff6a00;
+    --accent-hover:#e85d00;
+    --accent-wash:rgba(255,106,0,.09);
+    --accent-line:rgba(232,93,0,.38);
+  }
+  .site-header { background:var(--panel); border-color:var(--line); }
+  .wordmark-text,.wordmark { color:var(--text); }
+  .main-nav button { color:var(--muted); }
+  .main-nav button:hover,.main-nav button.active { color:var(--text); }
+  .search-panel,.job-row,.talent-row,.empty-results,.how-notice,.auth-panel,.job-detail,.post-modal { background:var(--panel); border-color:var(--line); box-shadow:0 3px 12px rgba(40,32,20,.045); }
+  .job-row:hover,.talent-row:hover { background:var(--panel-raised); border-color:var(--accent-line); box-shadow:0 5px 16px rgba(40,32,20,.08); }
+  .job-title-line h3,.talent-info h3,.results-heading h2,.page-intro h1,.job-detail h2,.post-modal h2,.how-intro h2,.auth-intro h1,.auth-heading h2 { color:var(--text); }
+  .job-meta,.page-intro p,.how-intro p,.talent-info h3 span,.talent-info p,.intro-stat span,.results-heading span,.detail-poster,.detail-budget span,.detail-disclaimer,.post-modal-foot p,.auth-intro>p,.auth-heading p,.auth-switch { color:var(--muted); }
+  .job-side strong,.detail-budget { color:var(--text); }
+  .job-category,.skill-chip { background:var(--accent-wash); border-color:var(--accent-line); color:var(--accent-hover); }
+  .skill-tags span { background:var(--panel-soft); border-color:var(--line); color:var(--soft); }
+  .search-input-wrap input,.post-modal input,.post-modal textarea,.auth-form input,.skill-input-row input { color:var(--text); background:var(--bg); border-color:var(--line-strong); }
+  .themed-select-trigger,.filter-row select,.post-modal select,.themed-select-menu,.account-menu { background-color:var(--panel-raised); border-color:var(--line-strong); color:var(--text); }
+  .themed-select-option { color:var(--soft); }
+  .themed-select-option:hover,.themed-select-option.selected { background:var(--accent-wash); color:var(--accent-hover); }
+  .account-button,.save-button,.pagination button,.detail-close,.outline-button { background:var(--panel-raised); border-color:var(--line-strong); color:var(--soft); }
+  .auth-screen,.auth-loading { background:var(--bg); color:var(--text); }
+  .auth-tabs { background:var(--panel-soft); }
+  .auth-tabs button.active { background:var(--accent); color:#fff; }
+  .auth-form>label,.post-modal label,.profile-editor label { color:var(--soft); }
+  .auth-header { border-color:var(--line); }
+  .auth-header-tagline { border-color:var(--line-strong); color:var(--muted); }
+  .detail-copy,.detail-requirements p { color:var(--soft); }
+  .detail-backdrop { background:rgba(35,31,26,.48); }
+  .post-modal-foot,.detail-disclaimer { border-color:var(--line); }
+  .how-steps,.how-steps article + article { border-color:var(--line); }
+  .how-steps h3,.how-notice strong { color:var(--text); }
+  .how-steps p,.how-notice p { color:var(--muted); }
+  .auth-alert.success { background:var(--panel-soft); border-color:var(--line-strong); color:var(--soft); }
+}
