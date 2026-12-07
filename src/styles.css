@@ -1062,3 +1062,84 @@ a:focus:not(:focus-visible) {
     touch-action:none;
   }
 }
+
+
+/* Consistent rounded geometry across the interface, matching the profile editor. */
+:where(.site-header,.search-panel,.job-row,.talent-row,.empty-results,.how-notice,.auth-panel,.job-detail,.post-modal,.profile-editor,.account-menu,.mobile-drawer,.how-steps article,.themed-select-menu) {
+  border-radius:16px;
+}
+:where(input,textarea,select,.search-input-wrap,.themed-select-trigger,.mobile-filter-toggle,.mobile-menu-toggle,.account-button,.save-button,.pagination button,.detail-close,.outline-button,.post-button,.sign-in-button,.media-remove-button,.mobile-drawer nav button,.mobile-drawer-account) {
+  border-radius:12px;
+}
+:where(.job-category,.skill-chip,.skill-tags span) { border-radius:9px; }
+:where(.post-modal input,.post-modal textarea,.auth-form input,.profile-editor input:not([type="file"]),.profile-editor textarea) {
+  border-radius:12px;
+}
+
+/* Profile media is placed first and the preview itself is the upload control. */
+.profile-media-grid {
+  display:grid;
+  gap:16px;
+  margin-bottom:2px;
+}
+.profile-media-field { gap:7px; }
+.profile-media-control { align-items:center; gap:12px; }
+.profile-media-preview {
+  position:relative;
+  cursor:pointer;
+  border:1px dashed var(--line-strong);
+  background:var(--panel-raised);
+  color:var(--muted);
+  transition:border-color .16s ease, background .16s ease;
+}
+.profile-media-preview:hover {
+  border-color:var(--accent);
+  background:var(--accent-wash);
+}
+.profile-media-preview:focus-within {
+  outline:2px solid var(--accent);
+  outline-offset:3px;
+}
+.avatar-preview {
+  width:76px;
+  height:76px;
+  border-radius:16px;
+}
+.banner-preview {
+  width:min(100%,280px);
+  height:88px;
+  border-radius:14px;
+}
+.banner-preview .media-prompt {
+  padding:8px;
+  text-align:center;
+  line-height:1.4;
+}
+.media-prompt {
+  color:var(--muted);
+  font-size:10px;
+  font-weight:600;
+  pointer-events:none;
+}
+.media-file-input {
+  position:absolute!important;
+  inset:0;
+  width:100%!important;
+  height:100%!important;
+  opacity:0;
+  cursor:pointer;
+}
+.profile-media-actions {
+  display:flex;
+  flex-direction:column;
+  align-items:flex-start;
+  gap:6px;
+}
+.profile-media-help { flex-basis:auto; line-height:1.5; }
+.media-remove-button { border-radius:10px; }
+@media(max-width:520px) {
+  .profile-media-grid { gap:14px; }
+  .profile-media-control { align-items:center; flex-direction:row; }
+  .banner-control { align-items:flex-start; flex-direction:column; }
+  .banner-preview { width:100%; max-width:100%; height:100px; }
+}
