@@ -2366,3 +2366,16 @@ color:#b42318;
   margin-left:0;
   margin-right:0;
 }
+
+
+/* Match the mobile hamburger frame to the notification control. */
+@media(max-width:760px) {
+  .site-header .mobile-menu-toggle {
+    width:36px;
+    height:36px;
+    border:1px solid var(--line-strong);
+    border-radius:10px;
+    background:var(--panel-raised);
+    color:var(--text);
+  }
+}
