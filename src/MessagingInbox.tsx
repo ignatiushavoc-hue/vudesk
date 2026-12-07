@@ -306,7 +306,7 @@ export default function MessagingInbox({ userId, initialConversationId, onConver
               }}>
               {parent && <button type="button" className="message-reply-preview" onClick={() => jumpToMessage(parent.id)}><strong>{parent.sender_id === userId ? 'You' : other?.display_name || 'Member'}</strong><span>{parent.body || 'Attachment'}</span></button>}
               <p>{message.body}</p>
-              <div className="message-bubble-footer"><small>{new Date(message.created_at).toLocaleString([], { month:'short', day:'numeric', hour:'numeric', minute:'2-digit' })}</small><div className="message-actions"><button type="button" aria-label="Reply to message" title="Reply" onClick={() => setReplyingTo(message)}><Reply size={14}/></button>{message.sender_id === userId && <button type="button" aria-label="Delete message for everyone" title="Delete for everyone" onClick={() => void deleteMessage(message)}><Trash2 size={14}/></button>}</div></div>
+              <div className="message-bubble-footer"><small>{new Date(message.created_at).toLocaleString([], { month:'short', day:'numeric', hour:'numeric', minute:'2-digit' })}</small><div className="message-actions"><button type="button" aria-label="Reply to message" title="Reply" onClick={() => setReplyingTo(message)}><Reply size={14}/></button>{message.sender_id === userId && <button type="button" aria-label="Delete message" title="Delete message" onClick={() => void deleteMessage(message)}><Trash2 size={14}/></button>}</div></div>
             </div>
           }) : <div className="messages-empty">Start the conversation.</div>}</div>
           <form className="messages-composer" onSubmit={sendMessage}>{replyingTo && <div className="messages-replying-to"><div><strong>Replying to {replyingTo.sender_id === userId ? 'yourself' : other?.display_name || 'member'}</strong><span>{replyingTo.body}</span></div><button type="button" aria-label="Cancel reply" onClick={() => setReplyingTo(null)}><X size={16}/></button></div>}<div className="messages-composer-field"><textarea ref={composerRef} value={draft} onChange={event => {
@@ -327,10 +327,10 @@ export default function MessagingInbox({ userId, initialConversationId, onConver
       <section className="message-delete-dialog" role="dialog" aria-modal="true" aria-labelledby="message-delete-title" aria-describedby="message-delete-description">
         <div className="message-delete-icon"><Trash2 size={19}/></div>
         <h2 id="message-delete-title">Delete message?</h2>
-        <p id="message-delete-description">This message will be permanently removed from the conversation for everyone. This can’t be undone.</p>
+        <p id="message-delete-description">This message will be permanently removed from the conversation. This can’t be undone.</p>
         <div className="message-delete-actions">
           <button type="button" className="message-delete-cancel" onClick={() => setMessagePendingDelete(null)}>Cancel</button>
-          <button type="button" className="message-delete-confirm" onClick={() => void confirmDeleteMessage()}>Delete for everyone</button>
+          <button type="button" className="message-delete-confirm" onClick={() => void confirmDeleteMessage()}>Delete</button>
         </div>
       </section>
     </div>}
