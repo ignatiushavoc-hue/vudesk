@@ -330,9 +330,9 @@ export default function App() {
             return <article className="job-row" key={job.id}>
               <button className="job-main" onClick={() => setSelectedJob(job)}>
                 <div className="job-title-line"><h3>{job.title}</h3><span className="job-category">{categoryName(job.category)}</span></div>
-                <div className="job-meta"><span>{poster?.display_name || 'IMVU member'} <i>@{poster?.imvu_username || 'username'}</i></span><span><Clock3 size={13}/>{shortDate(job.published_at ?? job.created_at)}</span></div>
+                <div className="job-meta"><span className="job-author">{poster?.display_name || 'IMVU member'} <i>@{poster?.imvu_username || 'username'}</i></span><span className="job-date"><Clock3 size={13}/>{shortDate(job.published_at ?? job.created_at)}</span></div>
               </button>
-              <div className="job-side"><strong>{money(job)}</strong><span>{job.positions_count} {job.positions_count === 1 ? 'creator' : 'creators'} needed</span><span className="view-details">View details <ArrowUpRight size={13}/></span></div>
+              <div className="job-side"><strong className="job-budget">{money(job)}</strong><span className="job-secondary">{job.positions_count} {job.positions_count === 1 ? 'creator' : 'creators'} needed</span><span className="view-details job-details-link">View details <ArrowUpRight size={13}/></span></div>
             </article>
           })}</div>}
         {!loading && !error && filteredJobs.length > pageSize && <div className="pagination"><span>Page {pageNumber} of {totalPages}</span><div><button disabled={pageNumber === 1} onClick={() => setPageNumber(v => v - 1)}><ChevronLeft size={16}/></button><button disabled={pageNumber === totalPages} onClick={() => setPageNumber(v => v + 1)}><ChevronRight size={16}/></button></div></div>}
