@@ -880,3 +880,15 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-vis
     padding:14px;
   }
 }
+
+/* Give custom dropdown controls the same rounded treatment as the rest of the UI. */
+.themed-select-trigger {
+  border-radius:12px;
+}
+.themed-select-menu {
+  border-radius:12px;
+  overflow:hidden;
+}
+.themed-select-option {
+  border-radius:7px;
+}
