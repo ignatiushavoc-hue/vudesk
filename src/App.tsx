@@ -7,7 +7,7 @@ import { ArrowUpRight, Search, SlidersHorizontal, BriefcaseBusiness, Plus, X, Ch
 
 type Job = {
   id: string; poster_id: string; title: string; category: string; job_type: string
-  description: string; requirements: string | null; budget_type: string
+  description: string; requirements: string | null; skills: string[]; budget_type: string
   budget_min: number | null; budget_max: number | null; budget_currency: string | null
   positions_count: number; status: string; published_at: string | null; created_at: string
 }
@@ -103,7 +103,7 @@ export default function App() {
       if (!supabase) { setError('VUDesk is not connected to its database yet.'); setLoading(false); return }
       setLoading(true); setError('')
       const { data, error: queryError } = await supabase.from('jobs')
-        .select('id, poster_id, title, category, job_type, description, requirements, budget_type, budget_min, budget_max, budget_currency, positions_count, status, published_at, created_at')
+        .select('id, poster_id, title, category, job_type, description, requirements, skills, budget_type, budget_max, budget_currency, positions_count, status, published_at, created_at')
         .eq('status', 'open').order('created_at', { ascending: false }).limit(100)
       if (!alive) return
       if (queryError) { setError(queryError.message); setJobs([]); setProfiles([]); setLoading(false); return }
@@ -233,7 +233,8 @@ export default function App() {
         <p className="detail-poster">Posted by {profileMap.get(selectedJob.poster_id)?.display_name || 'IMVU member'} · @{profileMap.get(selectedJob.poster_id)?.imvu_username || 'username'}</p>
         <div className="detail-budget">{money(selectedJob)} <span>· {selectedJob.positions_count} {selectedJob.positions_count === 1 ? 'position' : 'positions'}</span></div>
         <div className="detail-copy">{selectedJob.description}</div>
-        {selectedJob.requirements && <div className="detail-requirements"><h3>Requirements</h3><p>{selectedJob.requirements}</p></div>}
+        {selectedJob.skills?.length > 0 && <div className="detail-requirements"><h3>Skills</h3><div className="skill-tags">{selectedJob.skills.map(skill => <span key={skill}>{skill}</span>)}</div></div>}
+        {selectedJob.requirements && <div className="detail-requirements"><h3>Additional requirements</h3><p>{selectedJob.requirements}</p></div>}
         <div className="detail-actions"><button className="post-button" onClick={() => { if (!session) openAuth(); else setApplyOpen(true) }}>Apply for this job <ArrowUpRight size={16}/></button><button className="outline-button" onClick={() => void toggleSave(selectedJob)}><Bookmark size={15}/> Save job</button></div>
         <p className="detail-disclaimer">VUDesk connects people. Discuss scope, payment and work independently, and verify who you are dealing with before sending money.</p>
       </section>
@@ -389,12 +390,22 @@ function ThemedSelect({ value, onChange, options }: { value: string; onChange: (
 }
 
 function PostJobModal({ onClose, onCreated, userId }: { onClose: () => void; onCreated: (job: Job) => void; userId: string }) {
-  const [form, setForm] = useState({ title: '', category: 'clothing_fashion', description: '', requirements: '', budget_type: 'not_specified', budget_min: '', budget_max: '', budget_currency: 'USD', positions_count: '1' })
+  const [form, setForm] = useState({ title: '', category: 'clothing_fashion', description: '', requirements: '', skills: [], budget_type: 'not_specified', budget_min: '', budget_max: '', budget_currency: 'USD', positions_count: '1' })
   const [busy, setBusy] = useState(false); const [error, setError] = useState('')
+  const [skillInput, setSkillInput] = useState('')
+  function addSkill() {
+    const skill = skillInput.trim().replace(/,$/, '')
+    if (!skill) return
+    if (form.skills.some(item => item.toLowerCase() === skill.toLowerCase())) { setSkillInput(''); return }
+    if (form.skills.length >= 20) { setError('You can add up to 20 skills.'); return }
+    setForm(current => ({ ...current, skills: [...current.skills, skill] }))
+    setSkillInput(''); setError('')
+  }
+  function removeSkill(skill: string) { setForm(current => ({ ...current, skills: current.skills.filter(item => item !== skill) })) }
   async function submit(e: FormEvent) {
     e.preventDefault(); if (!supabase) return
     setBusy(true); setError('')
-    const payload = { poster_id: userId, title: form.title.trim(), category: form.category, job_type: 'one_off', description: form.description.trim(), requirements: form.requirements.trim() || null, budget_type: form.budget_type, budget_min: ['fixed','range'].includes(form.budget_type) ? Number(form.budget_min) : null, budget_max: form.budget_type === 'range' ? Number(form.budget_max) : null, budget_currency: ['fixed','range'].includes(form.budget_type) ? form.budget_currency : null, positions_count: Number(form.positions_count), status: 'open' }
+    const payload = { poster_id: userId, title: form.title.trim(), category: form.category, job_type: 'one_off', description: form.description.trim(), requirements: form.requirements.trim() || null, skills: form.skills, budget_type: form.budget_type, budget_min: ['fixed','range'].includes(form.budget_type) ? Number(form.budget_min) : null, budget_max: form.budget_type === 'range' ? Number(form.budget_max) : null, budget_currency: ['fixed','range'].includes(form.budget_type) ? form.budget_currency : null, positions_count: Number(form.positions_count), status: 'open' }
     const { data, error: insertError } = await supabase.from('jobs').insert(payload).select('id, poster_id, title, category, job_type, description, requirements, budget_type, budget_min, budget_max, budget_currency, positions_count, status, published_at, created_at').single()
     if (insertError) { setError(insertError.message); setBusy(false); return }
     onCreated(data as Job)
@@ -406,7 +417,8 @@ function PostJobModal({ onClose, onCreated, userId }: { onClose: () => void; onC
       <label>Job title<input value={form.title} onChange={e => set('title',e.target.value)} required minLength={3} maxLength={120} placeholder="e.g. Custom streetwear texture artist"/></label>
       <label>Category<ThemedSelect value={form.category} onChange={v => set("category",v)} options={categories.slice(1).map(([value,label]) => ({value,label}))}/></label>
       <label>Description<textarea value={form.description} onChange={e => set('description',e.target.value)} required minLength={30} maxLength={10000} rows={5} placeholder="Describe the work and what you need."/></label>
-      <label>Requirements <span className="optional">Optional</span><textarea value={form.requirements} onChange={e => set('requirements',e.target.value)} rows={3} maxLength={5000} placeholder="Skills, experience or deliverables expected."/></label>
+      <label>Skills <span className="optional">Optional · Press Enter to add, up to 20</span><div className="skill-entry"><div className="skill-chip-list">{form.skills.map(skill => <span className="skill-chip" key={skill}>{skill}<button type="button" onClick={() => removeSkill(skill)} aria-label={'Remove ' + skill}><X size={12}/></button></span>)}</div><div className="skill-input-row"><input value={skillInput} onChange={e => setSkillInput(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); addSkill() } }} placeholder="e.g. Blender, texturing, Photoshop" maxLength={40}/><button type="button" className="skill-add-button" onClick={addSkill} disabled={!skillInput.trim() || form.skills.length >= 20}>Add</button></div></div></label>
+      <label>Additional requirements <span className="optional">Optional</span><textarea value={form.requirements} onChange={e => set('requirements',e.target.value)} rows={3} maxLength={5000} placeholder="Experience level, deliverables, deadlines or other expectations."/></label>
       <div className="form-two"><label>Budget type<ThemedSelect value={form.budget_type} onChange={v => set("budget_type",v)} options={[{value:"not_specified",label:"Not specified"},{value:"negotiable",label:"Negotiable"},{value:"fixed",label:"Fixed amount"},{value:"range",label:"Range"}]}/></label><label>Creators needed<input type="number" min="1" max="100" value={form.positions_count} onChange={e => set('positions_count',e.target.value)} required/></label></div>
       {['fixed','range'].includes(form.budget_type) && <div className="form-two"><label>{form.budget_type === 'range' ? 'Minimum' : 'Amount'}<input type="number" min="0" step="0.01" value={form.budget_min} onChange={e => set('budget_min',e.target.value)} required/></label>{form.budget_type === 'range' && <label>Maximum<input type="number" min="0" step="0.01" value={form.budget_max} onChange={e => set('budget_max',e.target.value)} required/></label>}<label>Currency<ThemedSelect value={form.budget_currency} onChange={v => set("budget_currency",v)} options={["USD","NGN","EUR","GBP","CAD","AUD","ZAR","IMVU_CREDITS"].map(v => ({value:v,label:v === "IMVU_CREDITS" ? "IMVU Credits" : v}))}/></label></div>}
       {error && <p className="form-error">{error}</p>}
