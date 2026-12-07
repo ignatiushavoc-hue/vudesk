@@ -2350,3 +2350,19 @@ color:#b42318;
     align-self:center;
   }
 }
+
+
+/* Separate the desktop job action from its budget details. */
+@media (min-width:761px) {
+  .job-side .job-details-link {
+    padding-left:14px;
+    margin-left:4px;
+    border-left:1px solid var(--line-strong);
+  }
+}
+
+/* The results heading and listing cards share the same outer container edge. */
+.jobs-results-section .results-heading {
+  margin-left:0;
+  margin-right:0;
+}
