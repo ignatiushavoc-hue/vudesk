@@ -1185,3 +1185,16 @@ a:focus:not(:focus-visible) {
     height:16px;
   }
 }
+
+/* Desktop job listing radius system: only visible surfaces receive corner radii. */
+@media (min-width:761px) {
+  .job-row {
+    border-radius:28px;
+  }
+  .job-category {
+    border-radius:12px;
+  }
+  .job-side .save-button {
+    border-radius:8px;
+  }
+}
