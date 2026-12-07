@@ -94,7 +94,6 @@ export default function App() {
   const [selectedJob, setSelectedJob] = useState<Job | null>(null)
   const [profileMenu, setProfileMenu] = useState(false)
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
-  const [headerHidden, setHeaderHidden] = useState(false)
   const [profileEditOpen, setProfileEditOpen] = useState(false)
   const [postOpen, setPostOpen] = useState(false)
   const [applyOpen, setApplyOpen] = useState(false)
@@ -121,83 +120,6 @@ export default function App() {
       window.removeEventListener('hashchange', syncPageFromUrl)
     }
   }, [page])
-
-  // Hide the navigation while scrolling down; reveal it as soon as the user scrolls up.
-  useEffect(() => {
-    const overlaysOpen = Boolean(selectedJob || profileEditOpen || postOpen || applyOpen || mobileMenuOpen)
-    if (overlaysOpen) {
-      setHeaderHidden(false)
-      return
-    }
-
-    // Read the active document scroll position across mobile browsers/WebViews.
-    const readScrollY = () => Math.max(
-      window.scrollY || 0,
-      document.scrollingElement?.scrollTop || 0,
-      document.documentElement.scrollTop || 0,
-      document.body.scrollTop || 0
-    )
-    let lastY = readScrollY()
-    let lastTouchY: number | null = null
-
-    const revealHeader = () => setHeaderHidden(false)
-    const hideHeader = () => setHeaderHidden(true)
-
-    const handleScroll = () => {
-      const currentY = readScrollY()
-      const delta = currentY - lastY
-      if (currentY <= 24) {
-        revealHeader()
-      } else if (delta > 2) {
-        hideHeader()
-      } else if (delta < -2) {
-        revealHeader()
-      }
-      lastY = currentY
-    }
-
-    // Touch direction is a reliable fallback on Android browsers/WebViews
-    // that report scroll events inconsistently during finger-driven scrolling.
-    const handleTouchStart = (event: TouchEvent) => {
-      lastTouchY = event.touches[0]?.clientY ?? null
-      lastY = readScrollY()
-    }
-    const handleTouchMove = (event: TouchEvent) => {
-      const touchY = event.touches[0]?.clientY
-      if (touchY == null || lastTouchY == null) return
-
-      const delta = touchY - lastTouchY
-      const currentY = readScrollY()
-      if (currentY <= 24) {
-        revealHeader()
-      } else if (delta > 5) {
-        // Finger moves down, so the page is moving back up.
-        revealHeader()
-      } else if (delta < -5) {
-        hideHeader()
-      }
-
-      lastTouchY = touchY
-      lastY = currentY
-    }
-    const handleTouchEnd = () => {
-      lastTouchY = null
-      lastY = readScrollY()
-    }
-
-    window.addEventListener('scroll', handleScroll, { passive: true })
-    document.addEventListener('scroll', handleScroll, { passive: true, capture: true })
-    window.addEventListener('touchstart', handleTouchStart, { passive: true })
-    window.addEventListener('touchmove', handleTouchMove, { passive: true })
-    window.addEventListener('touchend', handleTouchEnd, { passive: true })
-    return () => {
-      window.removeEventListener('scroll', handleScroll)
-      document.removeEventListener('scroll', handleScroll, true)
-      window.removeEventListener('touchstart', handleTouchStart)
-      window.removeEventListener('touchmove', handleTouchMove)
-      window.removeEventListener('touchend', handleTouchEnd)
-    }
-  }, [selectedJob, profileEditOpen, postOpen, applyOpen, mobileMenuOpen])
 
   // Lock the document behind every modal while preserving the page's scroll position.
   useEffect(() => {
@@ -302,7 +224,7 @@ export default function App() {
   if (authOpen) return <AuthScreen onAuthenticated={() => setAuthOpen(false)} initialMode={authMode} onBack={() => setAuthOpen(false)} />
 
   return <div className="site-shell">
-    <header className={`site-header${headerHidden ? ' is-hidden' : ''}`}>
+    <header className="site-header">
       <a className="wordmark" href="#" aria-label="VUDesk home" onClick={e => { e.preventDefault(); setPage('jobs'); setSearch('') }}><img className="wordmark-dark" src="/assets/image and text colour logo.png" alt="VUDesk" /><span className="wordmark-light" aria-hidden="true"><img src="/assets/image colour logo.png" alt="" /><span>Desk</span></span></a>
       <nav className="main-nav" aria-label="Main navigation">
         <button className={page === 'jobs' ? 'active' : ''} onClick={() => { setPage('jobs'); setPageNumber(1) }}>Find Jobs</button>
