@@ -230,7 +230,7 @@ export default function App() {
       <nav className="main-nav" aria-label="Main navigation">
         <button className={page === 'jobs' ? 'active' : ''} onClick={() => { setPage('jobs'); setPageNumber(1) }}>Find Jobs</button>
         <button className={page === 'talent' ? 'active' : ''} onClick={() => { setPage('talent'); setPageNumber(1) }}>Talent</button>
-        <button className={page === 'how' ? 'active' : ''} onClick={() => setPage('how')}>How It Works</button>
+        <button className={page === 'how' ? 'active' : ''} onClick={() => setPage('how')}>Using VUDesk</button>
       </nav>
       <div className="header-actions">
         <button className="post-button" onClick={() => session ? setPostOpen(true) : openAuth()}><Plus size={16}/> Post a Job</button>
