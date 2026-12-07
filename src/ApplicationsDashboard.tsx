@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { supabase } from './lib/supabase'
-import { ArrowLeft, ArrowRight, ArrowUpRight, BriefcaseBusiness, ExternalLink, Image as ImageIcon, RefreshCw, X } from 'lucide-react'
+import { ArrowLeft, ArrowRight, ArrowUpRight, BriefcaseBusiness, ExternalLink, Image as ImageIcon, RefreshCw, X, ChevronRight } from 'lucide-react'
 
 type PostedJob = { id: string; title: string; category: string; status: string; created_at: string }
 type Application = { id: string; job_id: string; applicant_id: string; introduction: string; status: string; created_at: string }
@@ -15,6 +15,20 @@ const statusLabels: Record<string, string> = {
   declined: 'Declined', withdrawn: 'Withdrawn',
 }
 const dateLabel = (value: string) => new Date(value).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' })
+
+function ListingFilter({ value, onChange, jobs }: { value: string; onChange: (value: string) => void; jobs: PostedJob[] }) {
+  const [open, setOpen] = useState(false)
+  const options = [{ value: 'all', label: 'All your listings' }, ...jobs.map(job => ({ value: job.id, label: job.title }))]
+  const selected = options.find(option => option.value === value)?.label ?? 'All your listings'
+  return <div className="themed-select applications-listing-filter">
+    <button type="button" className={open ? 'themed-select-trigger open' : 'themed-select-trigger'} aria-haspopup="listbox" aria-expanded={open} onClick={() => setOpen(current => !current)}>
+      <span>{selected}</span><ChevronRight size={14} className={open ? 'select-chevron expanded' : 'select-chevron'}/>
+    </button>
+    {open && <><button type="button" className="select-dismiss" aria-label="Close listing options" onClick={() => setOpen(false)}/><div className="themed-select-menu" role="listbox" aria-label="Filter by listing">
+      {options.map(option => <button type="button" role="option" aria-selected={option.value === value} className={option.value === value ? 'themed-select-option selected' : 'themed-select-option'} key={option.value} onClick={() => { onChange(option.value); setOpen(false) }}>{option.label}</button>)}
+    </div></>}
+  </div>
+}
 
 export default function ApplicationsDashboard({ userId, selectedApplicationId }: { userId: string; selectedApplicationId?: string | null }) {
   const [items, setItems] = useState<ReviewItem[]>([])
@@ -119,7 +133,7 @@ export default function ApplicationsDashboard({ userId, selectedApplicationId }:
     </div>
     {error && <p className="form-error applications-error">{error}</p>}
     {busy ? <div className="empty-results">Loading applications…</div> : jobs.length === 0 ? <div className="applications-empty"><BriefcaseBusiness size={25}/><strong>You haven't posted a job yet.</strong><span>Applications to your listings will appear here.</span></div> : <>
-      <div className="applications-toolbar"><label htmlFor="applications-job-filter">Filter by listing</label><select id="applications-job-filter" value={filter} onChange={event => setFilter(event.target.value)}><option value="all">All your listings</option>{jobs.map(job => <option value={job.id} key={job.id}>{job.title}</option>)}</select><span>{filtered.length} {filtered.length === 1 ? 'application' : 'applications'}</span></div>
+      <div className="applications-toolbar"><label htmlFor="applications-job-filter">Filter by listing</label><ListingFilter value={filter} onChange={setFilter} jobs={jobs}/><span>{filtered.length} {filtered.length === 1 ? 'application' : 'applications'}</span></div>
       {filtered.length === 0 ? <div className="applications-empty"><BriefcaseBusiness size={25}/><strong>No applications yet.</strong><span>When someone applies to one of your listings, you'll see it here.</span></div> :
         <div className="applications-list">{filtered.map(application => <article className={selectedId === application.id ? 'application-review-card selected' : 'application-review-card'} key={application.id}>
           <button className="application-review-open" onClick={() => void openApplication(application)}>
