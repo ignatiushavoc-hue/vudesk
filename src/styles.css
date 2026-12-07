@@ -1453,3 +1453,26 @@ select,
   transform: translateY(-50%);
   pointer-events: none;
 }
+
+
+/* Availability is a standard profile form field, matching name and bio inputs. */
+.profile-editor .profile-availability-control {
+  display: block;
+}
+.profile-editor .profile-availability-control .themed-select {
+  width: 100%;
+  min-width: 0;
+}
+.profile-editor .profile-availability-control .themed-select-trigger {
+  min-height: 38px;
+  padding: 0 11px;
+  background: var(--bg);
+  border: 1px solid var(--line-strong);
+  border-radius: 8px;
+  color: var(--text);
+  font-size: 11px;
+}
+.profile-editor .profile-availability-control .themed-select-trigger:hover,
+.profile-editor .profile-availability-control .themed-select-trigger.open {
+  border-color: var(--accent);
+}
