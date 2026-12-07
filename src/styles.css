@@ -2444,3 +2444,37 @@ color:#b42318;
   .messages-empty { padding:24px 16px; }
   .messages-thread-empty { padding:24px 18px; }
 }
+
+
+/* Messaging composer: matching send control, fixed-width auto-growing text field. */
+.messages-composer {
+  align-items:stretch;
+}
+.messages-composer textarea {
+  min-height:42px;
+  height:42px;
+  max-height:140px;
+  resize:none;
+  overflow-y:auto;
+  line-height:1.45;
+  padding:11px 12px;
+}
+.messages-composer .messages-send-button {
+  flex:0 0 42px;
+  width:42px;
+  min-width:42px;
+  min-height:42px;
+  height:auto;
+  align-self:stretch;
+  padding:0;
+  display:grid;
+  place-items:center;
+}
+@media(max-width:760px) {
+  .messages-composer .messages-send-button {
+    flex-basis:42px;
+    width:42px;
+    min-width:42px;
+    padding:0;
+  }
+}
