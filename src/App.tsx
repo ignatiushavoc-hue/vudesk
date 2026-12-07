@@ -94,6 +94,7 @@ export default function App() {
   const [selectedJob, setSelectedJob] = useState<Job | null>(null)
   const [profileMenu, setProfileMenu] = useState(false)
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
+  const [headerHidden, setHeaderHidden] = useState(false)
   const [profileEditOpen, setProfileEditOpen] = useState(false)
   const [postOpen, setPostOpen] = useState(false)
   const [applyOpen, setApplyOpen] = useState(false)
@@ -120,6 +121,32 @@ export default function App() {
       window.removeEventListener('hashchange', syncPageFromUrl)
     }
   }, [page])
+
+  // Hide the navigation while scrolling down; reveal it as soon as the user scrolls up.
+  useEffect(() => {
+    const overlaysOpen = Boolean(selectedJob || profileEditOpen || postOpen || applyOpen || mobileMenuOpen)
+    if (overlaysOpen) {
+      setHeaderHidden(false)
+      return
+    }
+
+    let lastY = window.scrollY
+    const handleScroll = () => {
+      const currentY = Math.max(0, window.scrollY)
+      const delta = currentY - lastY
+      if (currentY <= 24) {
+        setHeaderHidden(false)
+      } else if (delta > 6) {
+        setHeaderHidden(true)
+      } else if (delta < -6) {
+        setHeaderHidden(false)
+      }
+      lastY = currentY
+    }
+
+    window.addEventListener('scroll', handleScroll, { passive: true })
+    return () => window.removeEventListener('scroll', handleScroll)
+  }, [selectedJob, profileEditOpen, postOpen, applyOpen, mobileMenuOpen])
 
   // Lock the document behind every modal while preserving the page's scroll position.
   useEffect(() => {
@@ -224,7 +251,7 @@ export default function App() {
   if (authOpen) return <AuthScreen onAuthenticated={() => setAuthOpen(false)} initialMode={authMode} onBack={() => setAuthOpen(false)} />
 
   return <div className="site-shell">
-    <header className="site-header">
+    <header className={`site-header${headerHidden ? ' is-hidden' : ''}`}>
       <a className="wordmark" href="#" aria-label="VUDesk home" onClick={e => { e.preventDefault(); setPage('jobs'); setSearch('') }}><img className="wordmark-dark" src="/assets/image and text colour logo.png" alt="VUDesk" /><span className="wordmark-light" aria-hidden="true"><img src="/assets/image colour logo.png" alt="" /><span>Desk</span></span></a>
       <nav className="main-nav" aria-label="Main navigation">
         <button className={page === 'jobs' ? 'active' : ''} onClick={() => { setPage('jobs'); setPageNumber(1) }}>Find Jobs</button>
