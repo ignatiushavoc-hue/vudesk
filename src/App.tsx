@@ -426,7 +426,7 @@ function ProfileEditorModal({ userId, onClose, onSaved }: { userId: string; onCl
             <span className="profile-media-label">Profile picture</span>
             <div className="profile-media-control">
               <label className="profile-media-preview avatar-preview" aria-label="Tap to add or change profile picture">
-                {form.avatar_url ? <img src={form.avatar_url} alt="Profile preview"/> : <><UserRound size={25}/><span className="media-prompt">Tap to add</span></>}
+                {form.avatar_url ? <img src={form.avatar_url} alt="Profile preview"/> : <span className="media-prompt">Tap to add</span>}
                 <input className="media-file-input" type="file" accept="image/jpeg,image/png,image/webp,image/gif" disabled={uploading !== null} onChange={event => { void uploadProfileImage('avatar', event.target.files?.[0]); event.currentTarget.value = '' }}/>
               </label>
               <div className="profile-media-actions">
