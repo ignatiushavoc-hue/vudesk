@@ -2864,13 +2864,13 @@ color:#b42318;
   border-color:var(--accent);
 }
 .message-delete-confirm {
-  border-color:#a33b3b !important;
-  background:#a33b3b;
+  border-color:var(--accent);
+  background:var(--accent);
   color:#fff;
 }
 .message-delete-confirm:hover {
-  border-color:#bd4848 !important;
-  background:#bd4848;
+  border-color:var(--accent-hover);
+  background:var(--accent-hover);
 }
 @media(max-width:480px) {
   .message-delete-dialog { padding:20px; }
