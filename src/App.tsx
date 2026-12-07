@@ -28,7 +28,7 @@ const currencySymbol = (value: string | null) => {
   const raw = (value ?? '').trim()
   const key = raw.toLowerCase().replace(/[^a-z0-9]/g, '')
   const symbols: Record<string, string> = {
-    usd: '
+    usd: '$', us: '$', dollar: '$', dollars: '$', usdollar: '$', usdollars: '$',
     ngn: '₦', naira: '₦', nairas: '₦', nigerian naira: '₦', nigeriannaira: '₦',
     eur: '€', euro: '€', euros: '€',
     gbp: '£', pound: '£', pounds: '£', britishpound: '£', poundsterling: '£',
