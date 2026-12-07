@@ -247,7 +247,7 @@ export default function App() {
         <nav aria-label="Mobile navigation">
           <button className={page === 'jobs' ? 'active' : ''} onClick={() => { setPage('jobs'); setPageNumber(1); setMobileMenuOpen(false) }}>Find Jobs <ArrowUpRight size={16}/></button>
           <button className={page === 'talent' ? 'active' : ''} onClick={() => { setPage('talent'); setPageNumber(1); setMobileMenuOpen(false) }}>Explore Talent <ArrowUpRight size={16}/></button>
-          <button className={page === 'how' ? 'active' : ''} onClick={() => { setPage('how'); setMobileMenuOpen(false) }}>How It Works <ArrowUpRight size={16}/></button>
+          <button className={page === 'how' ? 'active' : ''} onClick={() => { setPage('how'); setMobileMenuOpen(false) }}>Using VUDesk <ArrowUpRight size={16}/></button>
         </nav>
         <div className="mobile-drawer-footer">
           <button className="post-button" onClick={() => { setMobileMenuOpen(false); session ? setPostOpen(true) : openAuth() }}><Plus size={16}/> Post a Job</button>
