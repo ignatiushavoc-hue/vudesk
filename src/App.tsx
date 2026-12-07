@@ -603,33 +603,78 @@ function PostJobModal({ onClose, onCreated, userId }: { onClose: () => void; onC
 
 function ApplyModal({ job, userId, onClose, onSubmitted }: { job: Job; userId: string; onClose: () => void; onSubmitted: () => void }) {
   const [introduction, setIntroduction] = useState('')
-  const [availability, setAvailability] = useState('')
+  const [links, setLinks] = useState([{ label: '', url: '' }])
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
+  const [submitted, setSubmitted] = useState(false)
+  const [submitNotice, setSubmitNotice] = useState('')
+  function updateLink(index: number, field: 'label' | 'url', value: string) {
+    setLinks(current => current.map((link, i) => i === index ? { ...link, [field]: value } : link))
+  }
   async function submit(event: FormEvent) {
     event.preventDefault()
     if (job.poster_id === userId) { setError('You cannot apply to your own job listing.'); return }
-    if (!supabase) return
+    if (!supabase) { setError('Database connection is unavailable.'); return }
+    const attachedLinks = links
+      .map(link => ({ label: link.label.trim(), url: link.url.trim() }))
+      .filter(link => link.url)
+    const invalidLink = attachedLinks.find(link => {
+      try { const parsed = new URL(link.url); return !['http:', 'https:'].includes(parsed.protocol) }
+      catch { return true }
+    })
+    if (invalidLink) { setError('Enter a valid website link beginning with https:// or http://.'); return }
     setBusy(true); setError('')
-    const { error: submitError } = await supabase.from('job_applications').insert({
+    const { data: application, error: submitError } = await supabase.from('job_applications').insert({
       job_id: job.id,
       applicant_id: userId,
       introduction: introduction.trim(),
-      availability_date: availability || null,
-    })
-    if (submitError) { setError(submitError.message); setBusy(false); return }
-    onSubmitted()
+    }).select('id').single()
+    if (submitError || !application) { setError(submitError?.message ?? 'Your application could not be submitted.'); setBusy(false); return }
+    if (attachedLinks.length) {
+      const { error: linksError } = await supabase.from('job_application_links').insert(
+        attachedLinks.map(link => ({
+          application_id: application.id,
+          link_type: /portfolio|work|gallery/i.test(link.label) ? 'portfolio' : 'external',
+          label: link.label || null,
+          url: link.url,
+        }))
+      )
+      if (linksError) setSubmitNotice('Your application was submitted, but we could not attach the links. You can share them with the poster later if you connect.')
+    }
+    setSubmitted(true)
+    setBusy(false)
   }
   return <div className="detail-backdrop" onMouseDown={event => { if (event.target === event.currentTarget) onClose() }}>
-    <section className="post-modal apply-modal" role="dialog" aria-modal="true">
-      <div className="modal-top"><div><div className="overline">JOB APPLICATION</div><h2>{job.title}</h2></div><button className="detail-close" onClick={onClose}><X size={18}/></button></div>
-      <p className="apply-hint">Introduce yourself and explain why you're a good fit. Your VUDesk profile will be included automatically.</p>
-      <form onSubmit={submit}>
-        <label>Introduction <span className="optional">50–1,000 characters</span><textarea value={introduction} onChange={event => setIntroduction(event.target.value)} minLength={50} maxLength={1000} rows={7} required placeholder="Tell the poster about your relevant experience, skills and approach."/></label>
-        <label>Availability / possible start date <span className="optional">Optional</span><input type="date" value={availability} onChange={event => setAvailability(event.target.value)}/></label>
-        {error && <p className="form-error">{error}</p>}
-        <div className="post-modal-foot"><p>Only you and the job poster can see your application.</p><button className="post-button" disabled={busy || introduction.trim().length < 50}>{busy ? 'Submitting…' : 'Submit application'} <ArrowUpRight size={16}/></button></div>
-      </form>
+    <section className="post-modal apply-modal" role="dialog" aria-modal="true" aria-labelledby="apply-title">
+      {submitted ? <div className="apply-success">
+        <div className="apply-success-mark"><ArrowUpRight size={22}/></div>
+        <div className="overline">APPLICATION SENT</div>
+        <h2 id="apply-title">You're on the list.</h2>
+        <p>Your application for <strong>{job.title}</strong> has been sent to the job poster. If they're interested, you'll be able to connect and discuss the project together.</p>
+        {submitNotice && <p className="apply-partial-notice">{submitNotice}</p>}
+        <button className="post-button" onClick={onSubmitted}>Done <ArrowUpRight size={16}/></button>
+      </div> : <>
+        <div className="modal-top"><div><div className="overline">JOB APPLICATION</div><h2 id="apply-title">{job.title}</h2></div><button className="detail-close" onClick={onClose}><X size={18}/></button></div>
+        <p className="apply-hint">Make your case for this project. Your VUDesk profile is included automatically, so focus on the experience and work that make you a good fit.</p>
+        <form onSubmit={submit}>
+          <div className="apply-section-heading"><span>01</span><div><strong>Your message</strong><small>Tell the poster why you're right for this job.</small></div></div>
+          <label>Cover letter <span className="optional">50–1,000 characters</span><textarea className="apply-cover-letter" value={introduction} onChange={event => setIntroduction(event.target.value)} minLength={50} maxLength={1000} rows={7} required placeholder="Hi! I'm interested in this project because… Share relevant experience, skills and how you'd approach the work."/></label>
+          <div className="apply-section-heading"><span>02</span><div><strong>Relevant work</strong><small>Optional · Add up to 3 links that support your application.</small></div></div>
+          <div className="apply-links">
+            {links.map((link, index) => <div className="apply-link-row" key={index}>
+              <div className="apply-link-fields">
+                <input aria-label={`Link ${index + 1} label`} value={link.label} onChange={event => updateLink(index, 'label', event.target.value)} maxLength={120} placeholder="Label (e.g. Clothing portfolio)"/>
+                <input aria-label={`Link ${index + 1} URL`} value={link.url} onChange={event => updateLink(index, 'url', event.target.value)} type="url" placeholder="https://"/>
+              </div>
+              {links.length > 1 && <button className="apply-remove-link" type="button" aria-label="Remove link" onClick={() => setLinks(current => current.filter((_, i) => i !== index))}><X size={15}/></button>}
+            </div>)}
+            {links.length < 3 && <button className="apply-add-link" type="button" onClick={() => setLinks(current => [...current, { label: '', url: '' }])}><Plus size={15}/> Add another link</button>}
+          </div>
+          <div className="apply-timing-note"><strong>Discuss the timeline later.</strong><span>Start dates, deadlines and availability are best agreed directly between you and the job poster if they want to move forward.</span></div>
+          {error && <p className="form-error">{error}</p>}
+          <div className="post-modal-foot"><p>Your application and attached links are visible only to you and the job poster.</p><button className="post-button" disabled={busy || introduction.trim().length < 50}>{busy ? 'Submitting…' : 'Send application'} <ArrowUpRight size={16}/></button></div>
+        </form>
+      </>}
     </section>
   </div>
 }
