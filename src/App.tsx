@@ -29,7 +29,7 @@ const currencySymbol = (value: string | null) => {
   const key = raw.toLowerCase().replace(/[^a-z0-9]/g, '')
   const symbols: Record<string, string> = {
     usd: '$', us: '$', dollar: '$', dollars: '$', usdollar: '$', usdollars: '$',
-    ngn: '₦', naira: '₦', nairas: '₦', nigerian naira: '₦', nigeriannaira: '₦',
+    ngn: '₦', naira: '₦', nairas: '₦', nigeriannaira: '₦',
     eur: '€', euro: '€', euros: '€',
     gbp: '£', pound: '£', pounds: '£', britishpound: '£', poundsterling: '£',
     cad: 'C$', canadadollar: 'C$', canadiandollar: 'C$', canadiandollars: 'C$',
@@ -50,6 +50,7 @@ const currencySymbol = (value: string | null) => {
   return raw || ''
 }
 const formatAmount = (value: number | null) => {
+  if (value == null) return null
   const amount = Number(value)
   if (!Number.isFinite(amount)) return null
   return new Intl.NumberFormat(undefined, { maximumFractionDigits: 2 }).format(amount)
