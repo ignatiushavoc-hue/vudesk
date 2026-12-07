@@ -283,14 +283,14 @@ export default function App() {
       </nav>
       <div className="header-actions">
         <button className="post-button" onClick={() => session ? setPostOpen(true) : openAuth()}><Plus size={16}/> Post a Job</button>
-        {session ? <div className="account-wrap">
-          <button className="account-button" onClick={() => setProfileMenu(v => !v)} aria-label="Account menu"><UserRound size={17}/></button>
-          {profileMenu && <div className="account-menu"><span>{session.user.email}</span><button onClick={() => { setPage('applications'); setProfileMenu(false) }}><BriefcaseBusiness size={15}/> Applications</button><button onClick={() => { setProfileEditOpen(true); setProfileMenu(false) }}><UserRound size={15}/> Edit profile</button><button onClick={() => { setSettingsOpen(true); setProfileMenu(false) }}><Settings size={15}/> Settings</button><button onClick={() => { void supabase?.auth.signOut(); setProfileMenu(false) }}><LogOut size={15}/> Sign out</button></div>}
-        </div> : <button className="sign-in-button" onClick={() => openAuth('login')}>Sign in</button>}
         {session && <div className="notification-wrap">
           <button className="notification-button" type="button" aria-label="Notifications" aria-expanded={notificationsOpen} onClick={() => setNotificationsOpen(open => !open)}><Bell size={18}/>{notifications.some(item => !item.read_at) && <span className="notification-dot"/>}</button>
           {notificationsOpen && <div className="notification-menu"><div className="notification-menu-heading">Notifications</div>{notifications.length ? notifications.slice(0,12).map(item => <button className={item.read_at ? 'notification-item' : 'notification-item unread'} key={item.id} onClick={() => void openNotification(item)}><strong>{item.title}</strong><span>{item.body}</span><small>{new Date(item.created_at).toLocaleString()}</small></button>) : <p className="notification-empty">You're all caught up.</p>}</div>}
         </div>}
+        {session ? <div className="account-wrap">
+          <button className="account-button" onClick={() => setProfileMenu(v => !v)} aria-label="Account menu"><UserRound size={17}/></button>
+          {profileMenu && <div className="account-menu"><span>{session.user.email}</span><button onClick={() => { setPage('applications'); setProfileMenu(false) }}><BriefcaseBusiness size={15}/> Applications</button><button onClick={() => { setProfileEditOpen(true); setProfileMenu(false) }}><UserRound size={15}/> Edit profile</button><button onClick={() => { setSettingsOpen(true); setProfileMenu(false) }}><Settings size={15}/> Settings</button><button onClick={() => { void supabase?.auth.signOut(); setProfileMenu(false) }}><LogOut size={15}/> Sign out</button></div>}
+        </div> : <button className="sign-in-button" onClick={() => openAuth('login')}>Sign in</button>}
         <button className="mobile-menu-toggle" type="button" aria-label="Open navigation menu" aria-expanded={mobileMenuOpen} onClick={() => setMobileMenuOpen(true)}><Menu size={21}/></button>
       </div>
     </header>
