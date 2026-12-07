@@ -1289,3 +1289,8 @@ select,
     font-size:10px;
   }
 }
+@media(max-width:420px) {
+  .post-modal-foot > .post-button {
+    width:100%;
+  }
+}
