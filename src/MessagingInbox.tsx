@@ -47,6 +47,8 @@ export default function MessagingInbox({ userId, initialConversationId, onConver
   const [draft, setDraft] = useState('')
   const composerRef = useRef<HTMLTextAreaElement | null>(null)
   const historyRef = useRef<HTMLDivElement | null>(null)
+  const historyAtBottomRef = useRef(true)
+  const previousSelectedIdRef = useRef<string | null>(null)
   const channelRef = useRef<any>(null)
   const typingSendTimer = useRef<ReturnType<typeof window.setTimeout> | null>(null)
   const typingReceiveTimer = useRef<ReturnType<typeof window.setTimeout> | null>(null)
@@ -204,7 +206,12 @@ export default function MessagingInbox({ userId, initialConversationId, onConver
 
   useEffect(() => {
     const history = historyRef.current
-    if (history) history.scrollTop = history.scrollHeight
+    const conversationChanged = previousSelectedIdRef.current !== selectedId
+    previousSelectedIdRef.current = selectedId
+    if (history && (conversationChanged || historyAtBottomRef.current)) {
+      history.scrollTop = history.scrollHeight
+      historyAtBottomRef.current = true
+    }
   }, [messages, selectedId])
 
   async function sendMessage(event: React.FormEvent) {
@@ -248,7 +255,10 @@ export default function MessagingInbox({ userId, initialConversationId, onConver
       <section className={selectedId ? 'messages-thread selected' : 'messages-thread'}>
         {selected ? <>
           <header className="messages-thread-header"><button className="messages-back" onClick={() => setSelectedId(null)} aria-label="Back to inbox"><ArrowLeft size={18}/></button>{other?.avatar_url ? <img src={other.avatar_url} alt=""/> : <span className="message-avatar">{(other?.display_name || 'U').slice(0,1).toUpperCase()}</span>}<div><strong>{other?.display_name || 'VUDesk member'}</strong><small>@{other?.imvu_username || 'username'}</small>{otherIsTyping && <small className="messages-typing-indicator">Typing…</small>}</div></header>
-          <div className="messages-history" ref={historyRef}>{messages.length ? messages.map(message => <div key={message.id} className={message.sender_id === userId ? 'message-bubble mine' : 'message-bubble'}><p>{message.body}</p><small>{new Date(message.created_at).toLocaleString([], { month:'short', day:'numeric', hour:'numeric', minute:'2-digit' })}</small></div>) : <div className="messages-empty">Start the conversation.</div>}</div>
+          <div className="messages-history" ref={historyRef} onScroll={event => {
+            const element = event.currentTarget
+            historyAtBottomRef.current = element.scrollHeight - element.scrollTop - element.clientHeight < 80
+          }}>{messages.length ? messages.map(message => <div key={message.id} className={message.sender_id === userId ? 'message-bubble mine' : 'message-bubble'}><p>{message.body}</p><small>{new Date(message.created_at).toLocaleString([], { month:'short', day:'numeric', hour:'numeric', minute:'2-digit' })}</small></div>) : <div className="messages-empty">Start the conversation.</div>}</div>
           <form className="messages-composer" onSubmit={sendMessage}><div className="messages-composer-field"><textarea ref={composerRef} value={draft} onChange={event => {
             const value = event.target.value
             setDraft(value)
