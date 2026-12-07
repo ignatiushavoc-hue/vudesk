@@ -1360,3 +1360,6 @@ select,
   border-radius:16px;
   overflow:hidden;
 }
+
+/* Keep the profile bio field aligned with the 8px form-control radius. */
+.profile-editor textarea { border-radius:8px; }
