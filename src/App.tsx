@@ -4,8 +4,9 @@ import type { Session } from '@supabase/supabase-js'
 import AuthScreen from './AuthScreen'
 import LoadingSplash from './LoadingSplash'
 import ApplicationsDashboard from './ApplicationsDashboard'
+import MessagingInbox from './MessagingInbox'
 import { supabase } from './lib/supabase'
-import { ArrowUpRight, Search, SlidersHorizontal, BriefcaseBusiness, Plus, X, ChevronLeft, ChevronRight, Clock3, LogOut, UserRound, Menu, Settings, Bell } from 'lucide-react'
+import { ArrowUpRight, Search, SlidersHorizontal, BriefcaseBusiness, Plus, X, ChevronLeft, ChevronRight, Clock3, LogOut, UserRound, Menu, Settings, Bell, MessageCircle } from 'lucide-react'
 
 type Job = {
   id: string; poster_id: string; title: string; category: string; job_type: string
@@ -80,9 +81,9 @@ export default function App() {
   const [checking, setChecking] = useState(true)
   const [authOpen, setAuthOpen] = useState(false)
   const [authMode, setAuthMode] = useState<'login' | 'signup'>('signup')
-  const [page, setPage] = useState<'jobs' | 'talent' | 'how' | 'applications'>(() => {
+  const [page, setPage] = useState<'jobs' | 'talent' | 'how' | 'applications' | 'messages'>(() => {
     const route = window.location.hash.replace(/^#/, '')
-    return route === 'talent' || route === 'how' || route === 'applications' ? route : 'jobs'
+    return route === 'talent' || route === 'how' || route === 'applications' || route === 'messages' ? route : 'jobs'
   })
   const [jobs, setJobs] = useState<Job[]>([])
   const [profiles, setProfiles] = useState<Profile[]>([])
@@ -108,6 +109,7 @@ export default function App() {
   const [notifications, setNotifications] = useState<Array<{id:string; title:string; body:string; notification_type:string; data:Record<string, unknown>; read_at:string|null; created_at:string}>>([])
   const [notificationsOpen, setNotificationsOpen] = useState(false)
   const [activeApplicationId, setActiveApplicationId] = useState<string | null>(null)
+  const [activeConversationId, setActiveConversationId] = useState<string | null>(null)
   const pageSize = 10
 
   // Dismiss notifications on outside interaction, but keep them open while their own list scrolls.
@@ -146,7 +148,7 @@ export default function App() {
     }
     const syncPageFromUrl = () => {
       const nextRoute = window.location.hash.replace(/^#/, '')
-      if (nextRoute === 'jobs' || nextRoute === 'talent' || nextRoute === 'how' || (nextRoute === 'applications' && session)) {
+      if (nextRoute === 'jobs' || nextRoute === 'talent' || nextRoute === 'how' || ((nextRoute === 'applications' || nextRoute === 'messages') && session)) {
         setPage(current => current === nextRoute ? current : nextRoute)
       }
     }
@@ -283,7 +285,8 @@ export default function App() {
       if (!readError) setNotifications(current => current.map(item => item.id === notification.id ? { ...item, read_at: readAt } : item))
     }
     setNotificationsOpen(false)
-    if (notification.data?.application_id) { setActiveApplicationId(String(notification.data.application_id)); setPage('applications') }
+    if (notification.data?.conversation_id) { setActiveConversationId(String(notification.data.conversation_id)); setPage('messages') }
+    else if (notification.data?.application_id) { setActiveApplicationId(String(notification.data.application_id)); setPage('applications') }
     else if (notification.data?.job_id) setPage('jobs')
   }
   const profileMap = useMemo(() => new Map(profiles.map(profile => [profile.id, profile])), [profiles])
@@ -314,7 +317,7 @@ export default function App() {
         <button className={page === 'jobs' ? 'active' : ''} onClick={() => { setPage('jobs'); setPageNumber(1) }}>Find Jobs</button>
         <button className={page === 'talent' ? 'active' : ''} onClick={() => { setPage('talent'); setPageNumber(1) }}>Find Creators</button>
         <button className={page === 'how' ? 'active' : ''} onClick={() => setPage('how')}>Using VUDesk</button>
-        {session && <button className={page === 'applications' ? 'active' : ''} onClick={() => setPage('applications')}>Applications</button>}
+        {session && <><button className={page === 'applications' ? 'active' : ''} onClick={() => setPage('applications')}>Applications</button><button className={page === 'messages' ? 'active' : ''} onClick={() => setPage('messages')}>Messages</button></>}
       </nav>
       <div className="header-actions">
         <button className="post-button" onClick={() => session ? setPostOpen(true) : openAuth()}><Plus size={16}/> Post a Job</button>
@@ -324,7 +327,7 @@ export default function App() {
         </div>}
         {session ? <div className="account-wrap">
           <button className="account-button" onClick={() => setProfileMenu(v => !v)} aria-label="Account menu"><UserRound size={17}/></button>
-          {profileMenu && <div className="account-menu"><span>{session.user.email}</span><button onClick={() => { setPage('applications'); setProfileMenu(false) }}><BriefcaseBusiness size={15}/> Applications</button><button onClick={() => { setProfileEditOpen(true); setProfileMenu(false) }}><UserRound size={15}/> Edit profile</button><button onClick={() => { setSettingsOpen(true); setProfileMenu(false) }}><Settings size={15}/> Settings</button><button onClick={() => { void supabase?.auth.signOut(); setProfileMenu(false) }}><LogOut size={15}/> Sign out</button></div>}
+          {profileMenu && <div className="account-menu"><span>{session.user.email}</span><button onClick={() => { setPage('applications'); setProfileMenu(false) }}><BriefcaseBusiness size={15}/> Applications</button><button onClick={() => { setPage('messages'); setProfileMenu(false) }}><MessageCircle size={15}/> Messages</button><button onClick={() => { setProfileEditOpen(true); setProfileMenu(false) }}><UserRound size={15}/> Edit profile</button><button onClick={() => { setSettingsOpen(true); setProfileMenu(false) }}><Settings size={15}/> Settings</button><button onClick={() => { void supabase?.auth.signOut(); setProfileMenu(false) }}><LogOut size={15}/> Sign out</button></div>}
         </div> : <button className="sign-in-button" onClick={() => openAuth('login')}>Sign in</button>}
         <button className="mobile-menu-toggle" type="button" aria-label="Open navigation menu" aria-expanded={mobileMenuOpen} onClick={() => setMobileMenuOpen(true)}><Menu size={21}/></button>
       </div>
@@ -339,12 +342,12 @@ export default function App() {
         </nav>
         <div className="mobile-drawer-footer">
           <button className="post-button" onClick={() => { setMobileMenuOpen(false); session ? setPostOpen(true) : openAuth() }}><Plus size={16}/> Post a Job</button>
-          {session ? <><button className="mobile-drawer-account" onClick={() => { setMobileMenuOpen(false); setPage('applications') }}><BriefcaseBusiness size={16}/> Applications</button><button className="mobile-drawer-account" onClick={() => { setMobileMenuOpen(false); setProfileEditOpen(true) }}><UserRound size={16}/> Edit profile</button><button className="mobile-drawer-account" onClick={() => { setMobileMenuOpen(false); setSettingsOpen(true) }}><Settings size={16}/> Settings</button></> : <button className="mobile-drawer-account" onClick={() => { setMobileMenuOpen(false); openAuth('login') }}>Sign in</button>}
+          {session ? <><button className="mobile-drawer-account" onClick={() => { setMobileMenuOpen(false); setPage('applications') }}><BriefcaseBusiness size={16}/> Applications</button><button className="mobile-drawer-account" onClick={() => { setMobileMenuOpen(false); setPage('messages') }}><MessageCircle size={16}/> Messages</button><button className="mobile-drawer-account" onClick={() => { setMobileMenuOpen(false); setProfileEditOpen(true) }}><UserRound size={16}/> Edit profile</button><button className="mobile-drawer-account" onClick={() => { setMobileMenuOpen(false); setSettingsOpen(true) }}><Settings size={16}/> Settings</button></> : <button className="mobile-drawer-account" onClick={() => { setMobileMenuOpen(false); openAuth('login') }}>Sign in</button>}
         </div>
       </aside>
     </div>}
     <main className="site-main">
-      {page !== 'how' && page !== 'applications' && <section className="page-intro">
+      {page !== 'how' && page !== 'applications' && page !== 'messages' && <section className="page-intro">
         <div><div className="overline">THE IMVU CREATIVE JOB BOARD</div>
           <h1>{page === 'jobs' ? 'Find your next opportunity.' : 'Find the right creative.'}</h1>
           <p>{page === 'jobs' ? 'Discover creative opportunities from across the IMVU community.' : 'Discover IMVU creators, explore their work and find the right person for your project.'}</p>
@@ -352,7 +355,7 @@ export default function App() {
         <div className="intro-stat"><strong>{page === 'jobs' ? filteredJobs.length : talent.length}</strong><span>{page === 'jobs' ? 'open opportunities' : 'public profiles'}</span></div>
       </section>}
 
-      {page !== 'how' && page !== 'applications' && <section className="search-panel">
+      {page !== 'how' && page !== 'applications' && page !== 'messages' && <section className="search-panel">
         <div className="search-input-wrap"><Search size={18}/><input value={search} onChange={e => { setSearch(e.target.value); setPageNumber(1) }} placeholder={page === 'jobs' ? 'Search jobs, skills or keywords' : 'Search names, usernames or skills'} /></div>
         {page === 'jobs' && <>
           <button className="mobile-filter-toggle" type="button" aria-expanded={mobileFiltersOpen} onClick={() => setMobileFiltersOpen(open => !open)}>
@@ -365,7 +368,7 @@ export default function App() {
         </>}
       </section>}
 
-      {page === 'how' ? <section className="how-page">
+      {page === 'messages' && session ? <MessagingInbox userId={session.user.id} initialConversationId={activeConversationId} onConversationOpened={() => setActiveConversationId(null)}/> : page === 'how' ? <section className="how-page">
         <div className="how-intro"><span className="overline">HOW VUDESK WORKS</span><h2>From opportunity to introduction.</h2><p>VUDesk helps IMVU community members find creative work and discover people to work with. The actual project agreement stays between you and the other person.</p></div>
         <div className="how-steps">
           <article><span>01</span><h3>Discover opportunities</h3><p>Browse public job listings, search by creative category and find work that matches your skills.</p></article>
