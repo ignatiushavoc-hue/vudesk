@@ -19,6 +19,8 @@ export default function MessagingInbox({ userId, initialConversationId, onConver
   const [conversations, setConversations] = useState<Conversation[]>([])
   const [profiles, setProfiles] = useState<Profile[]>([])
   const [messages, setMessages] = useState<Message[]>([])
+  const [latestMessages, setLatestMessages] = useState<Record<string, Message>>({})
+  const [unreadConversationIds, setUnreadConversationIds] = useState<string[]>([])
   const [selectedId, setSelectedId] = useState<string | null>(initialConversationId ?? null)
   const [draft, setDraft] = useState('')
   const composerRef = useRef<HTMLTextAreaElement | null>(null)
@@ -43,6 +45,25 @@ export default function MessagingInbox({ userId, initialConversationId, onConver
     if (loadError) { setError('Your inbox could not be loaded.'); setBusy(false); return }
     const rows = (data ?? []) as Conversation[]
     setConversations(rows)
+    const conversationIds = rows.map(row => row.id)
+    if (conversationIds.length) {
+      const [latestResults, unreadResult] = await Promise.all([
+        Promise.all(conversationIds.map(id => supabase.from('conversation_messages')
+          .select('id,conversation_id,sender_id,body,read_at,created_at')
+          .eq('conversation_id', id).order('created_at', { ascending: false }).limit(1).maybeSingle())),
+        supabase.from('conversation_messages').select('conversation_id')
+          .in('conversation_id', conversationIds).neq('sender_id', userId).is('read_at', null),
+      ])
+      const latest: Record<string, Message> = {}
+      latestResults.forEach(result => {
+        if (result.data) latest[result.data.conversation_id] = result.data as Message
+      })
+      setLatestMessages(latest)
+      setUnreadConversationIds([...new Set((unreadResult.data ?? []).map(row => row.conversation_id as string))])
+    } else {
+      setLatestMessages({})
+      setUnreadConversationIds([])
+    }
     const ids = [...new Set(rows.flatMap(row => [row.participant_one, row.participant_two]))]
     if (ids.length) {
       const { data: profileRows } = await supabase.from('profiles')
@@ -66,6 +87,7 @@ export default function MessagingInbox({ userId, initialConversationId, onConver
       const readAt = new Date().toISOString()
       await supabase.from('conversation_messages').update({ read_at: readAt }).in('id', unreadIds)
       setMessages(current => current.map(message => unreadIds.includes(message.id) ? { ...message, read_at: readAt } : message))
+      void loadInbox()
     }
   }
 
@@ -128,9 +150,11 @@ export default function MessagingInbox({ userId, initialConversationId, onConver
             const personId = conversation.participant_one === userId ? conversation.participant_two : conversation.participant_one
             const person = profiles.find(profile => profile.id === personId)
             const active = conversation.id === selectedId
-            return <button key={conversation.id} className={active ? 'message-conversation active' : 'message-conversation'} onClick={() => { setSelectedId(conversation.id); onConversationOpened?.() }}>
+            const latest = latestMessages[conversation.id]
+            const unread = unreadConversationIds.includes(conversation.id)
+            return <button key={conversation.id} className={`message-conversation${active ? ' active' : ''}${unread ? ' unread' : ''}`} onClick={() => { setSelectedId(conversation.id); onConversationOpened?.() }}>
               {person?.avatar_url ? <img src={person.avatar_url} alt=""/> : <span className="message-avatar">{(person?.display_name || 'U').slice(0,1).toUpperCase()}</span>}
-              <span className="message-conversation-copy"><strong>{person?.display_name || 'VUDesk member'}</strong><small>@{person?.imvu_username || 'username'}</small><small>{conversation.last_message_at ? new Date(conversation.last_message_at).toLocaleDateString() : 'New conversation'}</small></span>
+              <span className="message-conversation-copy"><span className="message-conversation-top"><strong>{person?.display_name || 'VUDesk member'}</strong><small>{latest ? new Date(latest.created_at).toLocaleDateString() : ''}</small></span><small className="message-conversation-preview">{latest ? `${latest.sender_id === userId ? 'You: ' : ''}${latest.body}` : `@${person?.imvu_username || 'username'}`}</small></span>{unread && <span className="message-unread-dot" aria-label="Unread messages"/>}
             </button>
           })}
       </aside>
