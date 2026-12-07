@@ -279,8 +279,17 @@ export default function App() {
       if (alive && !unreadError) setUnreadMessageCount(count ?? 0)
     }
     void loadUnreadMessages()
+    const channel = supabase!
+      .channel(`unread-messages-${session.user.id}`)
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'conversation_messages' }, () => { void loadUnreadMessages() })
+      .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'conversation_messages' }, () => { void loadUnreadMessages() })
+      .subscribe()
     const interval = window.setInterval(() => { void loadUnreadMessages() }, 10000)
-    return () => { alive = false; window.clearInterval(interval) }
+    return () => {
+      alive = false
+      window.clearInterval(interval)
+      void supabase!.removeChannel(channel)
+    }
   }, [session, page])
 
   useEffect(() => {
