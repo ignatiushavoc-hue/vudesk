@@ -44,7 +44,6 @@ export default function App() {
   const [error, setError] = useState('')
   const [search, setSearch] = useState('')
   const [category, setCategory] = useState('all')
-  const [jobType, setJobType] = useState('all')
   const [sort, setSort] = useState('newest')
   const [selectedJob, setSelectedJob] = useState<Job | null>(null)
   const [profileMenu, setProfileMenu] = useState(false)
@@ -132,9 +131,9 @@ export default function App() {
     return jobs.filter(job => {
       const profile = profileMap.get(job.poster_id)
       const matchesTerm = !term || [job.title, job.description, categoryName(job.category), profile?.display_name, profile?.imvu_username].some(v => (v ?? '').toLowerCase().includes(term))
-      return matchesTerm && (category === 'all' || job.category === category) && (jobType === 'all' || job.job_type === jobType)
+      return matchesTerm && (category === 'all' || job.category === category)
     }).sort((a, b) => sort === 'oldest' ? a.created_at.localeCompare(b.created_at) : b.created_at.localeCompare(a.created_at))
-  }, [jobs, profileMap, search, category, jobType, sort])
+  }, [jobs, profileMap, search, category, sort])
   const talent = useMemo(() => {
     const term = search.trim().toLowerCase()
     return profiles.filter(profile => profile.profile_visibility === 'public' &&
@@ -187,7 +186,6 @@ export default function App() {
         <div className="search-input-wrap"><Search size={18}/><input value={search} onChange={e => { setSearch(e.target.value); setPageNumber(1) }} placeholder={page === 'jobs' ? 'Search jobs, skills or keywords' : 'Search names, usernames or skills'} /></div>
         {page === 'jobs' && <div className="filter-row">
           <label><SlidersHorizontal size={15}/><ThemedSelect value={category} onChange={value => { setCategory(value); setPageNumber(1) }} options={categories.map(([value, label]) => ({ value, label }))}/></label>
-          <label><ThemedSelect value={jobType} onChange={value => { setJobType(value); setPageNumber(1) }} options={[{value:"all",label:"Any job type"},{value:"one_off",label:"One-off"},{value:"ongoing",label:"Ongoing"}]}/></label>
           <label><ThemedSelect value={sort} onChange={setSort} options={[{value:"newest",label:"Newest first"},{value:"oldest",label:"Oldest first"}]}/></label>
         </div>}
       </section>}
@@ -202,14 +200,14 @@ export default function App() {
         <div className="how-notice"><strong>Important</strong><p>VUDesk is a discovery and introduction platform. It does not process payments, hold funds, supervise work or guarantee another member. Verify who you are dealing with before sharing money or sensitive information.</p></div>
         <div className="how-cta"><button className="post-button" onClick={() => setPage('jobs')}>Browse jobs <ArrowUpRight size={16}/></button><button className="outline-button" onClick={() => setPage('talent')}>Explore talent</button></div>
       </section> : page === 'jobs' ? <section className="results-section">
-        <div className="results-heading"><div><h2>Featured job postings</h2><span>{filteredJobs.length} {filteredJobs.length === 1 ? 'listing' : 'listings'}</span></div><button className="text-link" onClick={() => { setSearch(''); setCategory('all'); setJobType('all'); setSort('newest') }}>Clear filters</button></div>
+        <div className="results-heading"><div><h2>Featured job postings</h2><span>{filteredJobs.length} {filteredJobs.length === 1 ? 'listing' : 'listings'}</span></div><button className="text-link" onClick={() => { setSearch(''); setCategory('all'); setSort('newest') }}>Clear filters</button></div>
         {loading ? <div className="empty-results">Loading opportunities…</div> : error ? <div className="empty-results error-state">{error}</div> : visibleJobs.length === 0 ? <div className="empty-results"><BriefcaseBusiness size={24}/><strong>No opportunities found</strong><span>Try changing your search or filters.</span></div> :
           <div className="job-list">{visibleJobs.map(job => {
             const poster = profileMap.get(job.poster_id)
             return <article className="job-row" key={job.id}>
               <button className="job-main" onClick={() => setSelectedJob(job)}>
                 <div className="job-title-line"><h3>{job.title}</h3><span className="job-category">{categoryName(job.category)}</span></div>
-                <div className="job-meta"><span>{poster?.display_name || 'IMVU member'} <i>@{poster?.imvu_username || 'username'}</i></span><span>{job.job_type === 'one_off' ? 'One-off project' : 'Ongoing work'}</span><span><Clock3 size={13}/>{shortDate(job.published_at ?? job.created_at)}</span></div>
+                <div className="job-meta"><span>{poster?.display_name || 'IMVU member'} <i>@{poster?.imvu_username || 'username'}</i></span><span><Clock3 size={13}/>{shortDate(job.published_at ?? job.created_at)}</span></div>
               </button>
               <div className="job-side"><strong>{money(job)}</strong><span>{job.positions_count} {job.positions_count === 1 ? 'creator' : 'creators'} needed</span><button className={saved.includes(job.id) ? 'save-button saved' : 'save-button'} onClick={() => void toggleSave(job)} aria-label="Save job"><Bookmark size={16}/></button></div>
             </article>
@@ -230,7 +228,7 @@ export default function App() {
     {selectedJob && <div className="detail-backdrop" onMouseDown={e => { if (e.target === e.currentTarget) setSelectedJob(null) }}>
       <section className="job-detail" role="dialog" aria-modal="true">
         <button className="detail-close" onClick={() => setSelectedJob(null)} aria-label="Close"><X size={18}/></button>
-        <div className="overline">{categoryName(selectedJob.category)} · {selectedJob.job_type === 'one_off' ? 'ONE-OFF PROJECT' : 'ONGOING WORK'}</div>
+        <div className="overline">{categoryName(selectedJob.category)}</div>
         <h2>{selectedJob.title}</h2>
         <p className="detail-poster">Posted by {profileMap.get(selectedJob.poster_id)?.display_name || 'IMVU member'} · @{profileMap.get(selectedJob.poster_id)?.imvu_username || 'username'}</p>
         <div className="detail-budget">{money(selectedJob)} <span>· {selectedJob.positions_count} {selectedJob.positions_count === 1 ? 'position' : 'positions'}</span></div>
@@ -391,12 +389,12 @@ function ThemedSelect({ value, onChange, options }: { value: string; onChange: (
 }
 
 function PostJobModal({ onClose, onCreated, userId }: { onClose: () => void; onCreated: (job: Job) => void; userId: string }) {
-  const [form, setForm] = useState({ title: '', category: 'clothing_fashion', job_type: 'one_off', description: '', requirements: '', budget_type: 'not_specified', budget_min: '', budget_max: '', budget_currency: 'USD', positions_count: '1' })
+  const [form, setForm] = useState({ title: '', category: 'clothing_fashion', description: '', requirements: '', budget_type: 'not_specified', budget_min: '', budget_max: '', budget_currency: 'USD', positions_count: '1' })
   const [busy, setBusy] = useState(false); const [error, setError] = useState('')
   async function submit(e: FormEvent) {
     e.preventDefault(); if (!supabase) return
     setBusy(true); setError('')
-    const payload = { poster_id: userId, title: form.title.trim(), category: form.category, job_type: form.job_type, description: form.description.trim(), requirements: form.requirements.trim() || null, budget_type: form.budget_type, budget_min: ['fixed','range'].includes(form.budget_type) ? Number(form.budget_min) : null, budget_max: form.budget_type === 'range' ? Number(form.budget_max) : null, budget_currency: ['fixed','range'].includes(form.budget_type) ? form.budget_currency : null, positions_count: Number(form.positions_count), status: 'open' }
+    const payload = { poster_id: userId, title: form.title.trim(), category: form.category, job_type: 'one_off', description: form.description.trim(), requirements: form.requirements.trim() || null, budget_type: form.budget_type, budget_min: ['fixed','range'].includes(form.budget_type) ? Number(form.budget_min) : null, budget_max: form.budget_type === 'range' ? Number(form.budget_max) : null, budget_currency: ['fixed','range'].includes(form.budget_type) ? form.budget_currency : null, positions_count: Number(form.positions_count), status: 'open' }
     const { data, error: insertError } = await supabase.from('jobs').insert(payload).select('id, poster_id, title, category, job_type, description, requirements, budget_type, budget_min, budget_max, budget_currency, positions_count, status, published_at, created_at').single()
     if (insertError) { setError(insertError.message); setBusy(false); return }
     onCreated(data as Job)
@@ -406,7 +404,7 @@ function PostJobModal({ onClose, onCreated, userId }: { onClose: () => void; onC
     <div className="modal-top"><div><div className="overline">CREATE A LISTING</div><h2>Post a job</h2></div><button className="detail-close" onClick={onClose}><X size={18}/></button></div>
     <form onSubmit={submit}>
       <label>Job title<input value={form.title} onChange={e => set('title',e.target.value)} required minLength={3} maxLength={120} placeholder="e.g. Custom streetwear texture artist"/></label>
-      <div className="form-two"><label>Category<ThemedSelect value={form.category} onChange={v => set("category",v)} options={categories.slice(1).map(([value,label]) => ({value,label}))}/></label><label>Type<ThemedSelect value={form.job_type} onChange={v => set("job_type",v)} options={[{value:"one_off",label:"One-off project"},{value:"ongoing",label:"Ongoing work"}]}/></label></div>
+      <label>Category<ThemedSelect value={form.category} onChange={v => set("category",v)} options={categories.slice(1).map(([value,label]) => ({value,label}))}/></label>
       <label>Description<textarea value={form.description} onChange={e => set('description',e.target.value)} required minLength={30} maxLength={10000} rows={5} placeholder="Describe the work and what you need."/></label>
       <label>Requirements <span className="optional">Optional</span><textarea value={form.requirements} onChange={e => set('requirements',e.target.value)} rows={3} maxLength={5000} placeholder="Skills, experience or deliverables expected."/></label>
       <div className="form-two"><label>Budget type<ThemedSelect value={form.budget_type} onChange={v => set("budget_type",v)} options={[{value:"not_specified",label:"Not specified"},{value:"negotiable",label:"Negotiable"},{value:"fixed",label:"Fixed amount"},{value:"range",label:"Range"}]}/></label><label>Creators needed<input type="number" min="1" max="100" value={form.positions_count} onChange={e => set('positions_count',e.target.value)} required/></label></div>
