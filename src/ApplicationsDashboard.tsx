@@ -73,6 +73,20 @@ export default function ApplicationsDashboard({ userId, selectedApplicationId }:
   useEffect(() => { void load() }, [userId])
   useEffect(() => { if (selectedApplicationId) setSelectedId(selectedApplicationId) }, [selectedApplicationId])
 
+  useEffect(() => {
+    if (!lightboxImage) return
+    const previousOverflow = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setLightboxImage(null)
+    }
+    window.addEventListener('keydown', handleKeyDown)
+    return () => {
+      document.body.style.overflow = previousOverflow
+      window.removeEventListener('keydown', handleKeyDown)
+    }
+  }, [lightboxImage])
+
   const filtered = useMemo(() => filter === 'all' ? items : items.filter(item => item.job_id === filter), [items, filter])
 
   async function changeStatus(application: ReviewItem, status: string) {
@@ -111,7 +125,7 @@ export default function ApplicationsDashboard({ userId, selectedApplicationId }:
           </button>
           {selectedId === application.id && <div className="application-review-detail">
             <div className="application-introduction"><span className="overline">INTRODUCTION</span><p>{application.introduction}</p></div>
-            {application.images.length > 0 && <div className="application-subsection"><h3><ImageIcon size={15}/> Work samples</h3><div className="application-image-gallery">{application.images.map(image => <button type="button" className="application-image-preview" key={image.id} onClick={() => setLightboxImage({ url: image.url, file_name: image.file_name })}><img src={image.url} alt={image.file_name}/><span>{image.file_name}</span></button>)}</div><small>Private images · temporary access links</small></div>}
+            {application.images.length > 0 && <div className="application-subsection"><h3><ImageIcon size={15}/> Work samples</h3><div className="application-image-gallery">{application.images.map(image => <button type="button" className="application-image-preview" key={image.id} onClick={() => setLightboxImage({ url: image.url, file_name: image.file_name })}><img src={image.url} alt="Work sample"/></button>)}</div><small>Private images · temporary access links</small></div>}
             {application.links.length > 0 && <div className="application-subsection"><h3>Portfolio & external links</h3><div className="application-link-list">{application.links.map(link => <a href={link.url} target="_blank" rel="noreferrer" key={link.id}>{link.label || (link.link_type === 'portfolio' ? 'Portfolio' : 'External link')} <ExternalLink size={13}/></a>)}</div></div>}
             <div className="application-review-actions">
               {['submitted','viewed'].includes(application.status) && <button className="outline-button" disabled={updating} onClick={() => void changeStatus(application,'shortlisted')}>Shortlist</button>}
@@ -122,10 +136,9 @@ export default function ApplicationsDashboard({ userId, selectedApplicationId }:
           </div>}
         </article>)}</div>}
     </>}
-    {lightboxImage && <div className="application-image-lightbox" role="dialog" aria-modal="true" aria-label={lightboxImage.file_name} onClick={() => setLightboxImage(null)}>
+    {lightboxImage && <div className="application-image-lightbox" role="dialog" aria-modal="true" aria-label="Work sample preview" onClick={() => setLightboxImage(null)}>
       <button type="button" className="application-image-lightbox-close" aria-label="Close image" onClick={() => setLightboxImage(null)}><X size={20}/></button>
-      <img src={lightboxImage.url} alt={lightboxImage.file_name} onClick={event => event.stopPropagation()}/>
-      <span>{lightboxImage.file_name}</span>
+      <img src={lightboxImage.url} alt="Work sample" onClick={event => event.stopPropagation()}/>
     </div>}
   </section>
 }
