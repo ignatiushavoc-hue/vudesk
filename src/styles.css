@@ -2278,3 +2278,75 @@ color:#b42318;
   outline-offset:2px;
 }
 
+
+
+/* Job listing alignment and compact spacing corrections. */
+@media (min-width:761px) {
+  .job-row {
+    grid-template-columns:minmax(0,1fr) 230px;
+    border-radius:14px;
+  }
+  .job-side {
+    min-width:0;
+    display:grid;
+    grid-template-columns:minmax(0,1fr) auto;
+    grid-template-rows:auto auto;
+    gap:5px 10px;
+    align-items:center;
+    align-content:center;
+    justify-items:stretch;
+    text-align:right;
+  }
+  .job-side .job-budget {
+    grid-column:1;
+    grid-row:1;
+    font-size:11px;
+    font-weight:600;
+  }
+  .job-side .job-secondary {
+    grid-column:1;
+    grid-row:2;
+    font-size:9px;
+    opacity:.7;
+  }
+  .job-side .job-details-link {
+    grid-column:2;
+    grid-row:1 / 3;
+    justify-self:end;
+    align-self:center;
+    margin:0;
+    font-size:10px;
+    font-weight:700;
+    white-space:nowrap;
+  }
+}
+.jobs-results-section .results-heading > div {
+  gap:10px;
+}
+.jobs-results-section .text-link {
+  text-underline-offset:3px;
+}
+.job-meta {
+  column-gap:17px;
+}
+.job-meta .job-date {
+  display:inline-flex;
+  align-items:center;
+  gap:5px;
+}
+@media (max-width:760px) {
+  .job-row { border-radius:14px; }
+  .job-meta { column-gap:12px; }
+  .job-side {
+    grid-template-columns:minmax(0,1fr) auto;
+    grid-template-rows:auto auto;
+  }
+  .job-side .job-budget { grid-column:1; grid-row:1; }
+  .job-side .job-secondary { grid-column:1; grid-row:2; }
+  .job-side .job-details-link {
+    grid-column:2;
+    grid-row:1;
+    justify-self:end;
+    align-self:center;
+  }
+}
