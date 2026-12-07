@@ -5,7 +5,7 @@ import AuthScreen from './AuthScreen'
 import LoadingSplash from './LoadingSplash'
 import ApplicationsDashboard from './ApplicationsDashboard'
 import { supabase } from './lib/supabase'
-import { ArrowUpRight, Search, SlidersHorizontal, BriefcaseBusiness, Plus, X, ChevronLeft, ChevronRight, Clock3, Bookmark, LogOut, UserRound, Menu, Settings, Bell } from 'lucide-react'
+import { ArrowUpRight, Search, SlidersHorizontal, BriefcaseBusiness, Plus, X, ChevronLeft, ChevronRight, Clock3, LogOut, UserRound, Menu, Settings, Bell } from 'lucide-react'
 
 type Job = {
   id: string; poster_id: string; title: string; category: string; job_type: string
