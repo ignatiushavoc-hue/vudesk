@@ -1376,3 +1376,12 @@ select,
     max-width: none;
   }
 }
+
+
+/* Presence indicator displayed on talent avatars. */
+.talent-avatar { position: relative; overflow: visible; }
+.talent-avatar img { border-radius: inherit; }
+.availability-indicator { position: absolute; right: -3px; bottom: -3px; width: 14px; height: 14px; border: 3px solid var(--panel, #191a1d); border-radius: 50%; background: #22c55e; z-index: 1; }
+.availability-limited .availability-indicator { background: #eab308; }
+.availability-unavailable .availability-indicator { background: #ef4444; }
+.profile-availability-note { color: var(--muted, #888); font-size: 10px; font-weight: 400; line-height: 1.5; }
