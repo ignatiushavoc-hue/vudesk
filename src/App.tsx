@@ -333,7 +333,9 @@ export default function App() {
 
 
 function ProfileEditorModal({ userId, onClose, onSaved }: { userId: string; onClose: () => void; onSaved: (profile: Profile) => void }) {
-  const [form, setForm] = useState({ display_name: '', imvu_username: '', avatar_url: '', banner_url: '', bio: '', specialties: '', services: '', availability: 'available', profile_visibility: 'public' })
+  const [form, setForm] = useState<{ display_name: string; imvu_username: string; avatar_url: string; banner_url: string; bio: string; specialties: string[]; services: string[]; availability: string; profile_visibility: string }>({ display_name: '', imvu_username: '', avatar_url: '', banner_url: '', bio: '', specialties: [], services: [], availability: 'available', profile_visibility: 'public' })
+  const [specialtyInput, setSpecialtyInput] = useState('')
+  const [serviceInput, setServiceInput] = useState('')
   const [busy, setBusy] = useState(true)
   const [saving, setSaving] = useState(false)
   const [uploading, setUploading] = useState<'avatar' | 'banner' | null>(null)
@@ -351,7 +353,7 @@ function ProfileEditorModal({ userId, onClose, onSaved }: { userId: string; onCl
       else setForm({
         display_name: data.display_name ?? '', imvu_username: data.imvu_username ?? '',
         avatar_url: data.avatar_url ?? '', banner_url: data.banner_url ?? '', bio: data.bio ?? '',
-        specialties: (data.specialties ?? []).join(', '), services: (data.services ?? []).join(', '),
+        specialties: data.specialties ?? [], services: data.services ?? [],
         availability: data.availability ?? 'available', profile_visibility: data.profile_visibility ?? 'public',
       })
       setBusy(false)
@@ -360,7 +362,22 @@ function ProfileEditorModal({ userId, onClose, onSaved }: { userId: string; onCl
     return () => { alive = false }
   }, [userId])
 
-  const set = (key: keyof typeof form, value: string) => setForm(current => ({ ...current, [key]: value }))
+  const set = (key: 'display_name' | 'imvu_username' | 'avatar_url' | 'banner_url' | 'bio' | 'availability' | 'profile_visibility', value: string) => setForm(current => ({ ...current, [key]: value }))
+  function addProfileTag(field: 'specialties' | 'services') {
+    const value = (field === 'specialties' ? specialtyInput : serviceInput).trim().replace(/,$/, '')
+    if (!value) return
+    if (form[field].some(item => item.toLowerCase() === value.toLowerCase())) {
+      field === 'specialties' ? setSpecialtyInput('') : setServiceInput('')
+      return
+    }
+    if (form[field].length >= 20) { setError(`You can add up to 20 ${field}.`); return }
+    setForm(current => ({ ...current, [field]: [...current[field], value] }))
+    field === 'specialties' ? setSpecialtyInput('') : setServiceInput('')
+    setError('')
+  }
+  function removeProfileTag(field: 'specialties' | 'services', value: string) {
+    setForm(current => ({ ...current, [field]: current[field].filter(item => item !== value) }))
+  }
 
   async function uploadProfileImage(kind: 'avatar' | 'banner', file?: File) {
     if (!file || !supabase) return
@@ -402,11 +419,10 @@ function ProfileEditorModal({ userId, onClose, onSaved }: { userId: string; onCl
     event.preventDefault()
     if (!supabase) return
     setSaving(true); setError('')
-    const list = (value: string) => [...new Set(value.split(',').map(item => item.trim()).filter(Boolean))].slice(0, 20)
     const payload = {
       display_name: form.display_name.trim(), imvu_username: form.imvu_username.trim(),
       avatar_url: form.avatar_url.trim() || null, banner_url: form.banner_url.trim() || null,
-      bio: form.bio.trim() || null, specialties: list(form.specialties), services: list(form.services),
+      bio: form.bio.trim() || null, specialties: form.specialties, services: form.services,
       availability: form.availability, profile_visibility: form.profile_visibility,
     }
     const { data, error: saveError } = await supabase.from('profiles').update(payload)
@@ -456,8 +472,8 @@ function ProfileEditorModal({ userId, onClose, onSaved }: { userId: string; onCl
           <label>IMVU username<input value={form.imvu_username} onChange={event => set('imvu_username', event.target.value)} required maxLength={30}/></label>
         </div>
         <label>Bio <span className="optional">Up to 500 characters</span><textarea value={form.bio} onChange={event => set('bio', event.target.value)} rows={4} maxLength={500} placeholder="Introduce yourself and the work you do."/></label>
-        <label>Specialties <span className="optional">Separate with commas, up to 20</span><input value={form.specialties} onChange={event => set('specialties', event.target.value)} placeholder="Clothing textures, room design, graphics"/></label>
-        <label>Services <span className="optional">Separate with commas, up to 20</span><input value={form.services} onChange={event => set('services', event.target.value)} placeholder="Custom outfits, product previews, commissions"/></label>
+        <label>Specialties <span className="optional">Optional · Press Enter to add, up to 20</span><div className="skill-entry"><div className="skill-chip-list">{form.specialties.map(item => <span className="skill-chip" key={item}>{item}<button type="button" onClick={() => removeProfileTag('specialties', item)} aria-label={'Remove ' + item}><X size={12}/></button></span>)}</div><div className="skill-input-row"><input value={specialtyInput} onChange={event => setSpecialtyInput(event.target.value)} onKeyDown={event => { if (event.key === 'Enter') { event.preventDefault(); addProfileTag('specialties') } }} enterKeyHint="enter" autoComplete="off" placeholder="e.g. Clothing textures, room design" maxLength={40}/></div></div></label>
+        <label>Services <span className="optional">Optional · Press Enter to add, up to 20</span><div className="skill-entry"><div className="skill-chip-list">{form.services.map(item => <span className="skill-chip" key={item}>{item}<button type="button" onClick={() => removeProfileTag('services', item)} aria-label={'Remove ' + item}><X size={12}/></button></span>)}</div><div className="skill-input-row"><input value={serviceInput} onChange={event => setServiceInput(event.target.value)} onKeyDown={event => { if (event.key === 'Enter') { event.preventDefault(); addProfileTag('services') } }} enterKeyHint="enter" autoComplete="off" placeholder="e.g. Custom outfits, product previews" maxLength={40}/></div></div></label>
         <div className="form-two">
           <label>Availability<ThemedSelect value={form.availability} onChange={value => set('availability', value)} options={[{value:'available',label:'Available'},{value:'limited',label:'Limited availability'},{value:'unavailable',label:'Unavailable'}]}/></label>
           <label>Profile visibility<ThemedSelect value={form.profile_visibility} onChange={value => set('profile_visibility', value)} options={[{value:'public',label:'Public in talent directory'},{value:'hidden',label:'Hidden from directory'}]}/></label>
