@@ -497,10 +497,10 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-vis
 .job-side { grid-template-columns:minmax(0,1fr) auto; }
 .job-side .view-details { grid-column:1; grid-row:3; }
 .job-side .save-button { grid-column:2; grid-row:1 / 4; align-self:center; border-radius:9px; }
-.search-panel,.talent-row,.empty-results,.how-notice { border-radius:14px; }
+.search-panel,.talent-row,.empty-results,.how-notice { border-radius:16px; }
 .job-category,.skill-tags span,.skill-chip { border-radius:999px; }
 .save-button,.pagination button,.outline-button,.account-button,.themed-select-trigger,.post-button,.sign-in-button { border-radius:9px; }
-.job-detail,.post-modal,.auth-panel { border-radius:18px; }
+.job-detail,.post-modal,.auth-panel { border-radius:22px; }
 .skill-entry { border-radius:12px; }
 .skill-chip button { border-radius:50%; }
 @media(max-width:760px) {
@@ -514,7 +514,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-vis
 
 /* Job row layout: keep the detail action anchored to the right, below budget metadata. */
 .job-row {
-  border-radius:16px;
+  border-radius:18px;
   padding:20px 22px;
   grid-template-columns:minmax(0,1fr) minmax(190px,230px);
   align-items:center;
@@ -571,4 +571,9 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-vis
   .job-side { gap:5px; }
   .job-side strong { font-size:11px; }
   .job-side .view-details { font-size:9px; }
+}
+
+@media(min-width:761px) {
+  .job-row { grid-template-columns:minmax(0,1fr) 230px; }
+  .job-side .view-details { align-self:flex-end; }
 }
