@@ -2278,18 +2278,3 @@ color:#b42318;
   outline-offset:2px;
 }
 
-
-/* Job listing cards: size to their content with consistent inner spacing. */
-.job-row {
-  min-height:0;
-  padding:16px;
-  align-items:center;
-  gap:16px;
-}
-.job-main { min-height:0; }
-@media(max-width:760px) {
-  .job-row { padding:14px; gap:12px; }
-}
-@media(max-width:420px) {
-  .job-row { padding:12px; gap:10px; }
-}
