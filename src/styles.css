@@ -938,3 +938,74 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-vis
     min-height:42px;
   }
 }
+
+
+/* Mobile-only collapsible job filters; desktop keeps filters permanently visible. */
+.mobile-filter-toggle {
+  display:none;
+}
+@media(max-width:760px) {
+  .search-panel {
+    display:grid;
+    grid-template-columns:minmax(0,1fr) auto;
+    align-items:center;
+    gap:9px;
+    padding:10px;
+  }
+  .search-input-wrap {
+    min-width:0;
+    grid-column:1 / -1;
+    width:100%;
+  }
+  .mobile-filter-toggle {
+    grid-column:1 / -1;
+    min-height:38px;
+    width:100%;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    gap:8px;
+    padding:0 12px;
+    border:1px solid var(--line-strong);
+    border-radius:11px;
+    background:var(--panel-raised);
+    color:var(--text);
+    font-size:11px;
+    font-weight:600;
+  }
+  .mobile-filter-toggle:active,
+  .mobile-filter-toggle[aria-expanded="true"] {
+    border-color:var(--accent-line);
+    background:var(--accent-wash);
+    color:var(--accent);
+  }
+  .filter-row {
+    display:none;
+    grid-column:1 / -1;
+    width:100%;
+    grid-template-columns:minmax(0,1fr) minmax(0,1fr);
+    gap:8px;
+    padding-top:2px;
+  }
+  .filter-row.mobile-filters-open {
+    display:grid;
+  }
+  .filter-row label {
+    min-width:0;
+    width:100%;
+    gap:6px;
+  }
+  .filter-row label:first-child {
+    grid-column:auto;
+  }
+  .filter-row label > .themed-select,
+  .filter-row label .themed-select {
+    width:100%;
+    min-width:0;
+  }
+  .filter-row .themed-select-trigger {
+    min-height:40px;
+    padding:0 9px;
+    font-size:10px;
+  }
+}
