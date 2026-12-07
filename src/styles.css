@@ -2582,6 +2582,10 @@ color:#b42318;
   font-size:11px;
   line-height:1.4;
 }
+.message-conversation-copy .message-conversation-preview.is-typing {
+  color:var(--accent);
+  font-weight:700;
+}
 
 
 /* Keep unread inbox timestamps on the same accent as their unread marker. */
