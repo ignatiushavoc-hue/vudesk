@@ -1494,3 +1494,30 @@ select,
     gap:8px;
   }
 }
+
+
+/* Keep the Discover creators heading on one line on narrow screens. */
+@media (max-width:760px) {
+  .talent-preview-section .results-heading {
+    gap:12px;
+    align-items:center;
+  }
+  .talent-preview-section .results-heading > div {
+    min-width:0;
+    display:flex;
+    flex-direction:column;
+    align-items:flex-start;
+    gap:4px;
+  }
+  .talent-preview-section .results-heading h2,
+  .talent-preview-section .results-heading span,
+  .talent-preview-section .results-heading .text-link {
+    white-space:nowrap;
+  }
+  .talent-preview-section .results-heading h2 {
+    font-size:15px;
+  }
+  .talent-preview-section .results-heading .text-link {
+    flex:none;
+  }
+}
