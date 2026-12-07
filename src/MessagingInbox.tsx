@@ -46,6 +46,7 @@ export default function MessagingInbox({ userId, initialConversationId, onConver
   const [selectedId, setSelectedId] = useState<string | null>(initialConversationId ?? null)
   const [draft, setDraft] = useState('')
   const [replyingTo, setReplyingTo] = useState<Message | null>(null)
+  const [messagePendingDelete, setMessagePendingDelete] = useState<Message | null>(null)
   const messageRefs = useRef<Record<string, HTMLDivElement | null>>({})
   const touchStartRef = useRef<{ x: number; y: number } | null>(null)
   const composerRef = useRef<HTMLTextAreaElement | null>(null)
@@ -219,7 +220,13 @@ export default function MessagingInbox({ userId, initialConversationId, onConver
 
   async function deleteMessage(message: Message) {
     if (!supabase || message.sender_id !== userId) return
-    if (!window.confirm('Delete this message for everyone? This cannot be undone.')) return
+    setMessagePendingDelete(message)
+  }
+
+  async function confirmDeleteMessage() {
+    const message = messagePendingDelete
+    if (!supabase || !message || message.sender_id !== userId) return
+    setMessagePendingDelete(null)
     setError('')
     const { error: deleteError } = await supabase.from('conversation_messages').delete().eq('id', message.id)
     if (deleteError) {
@@ -316,5 +323,16 @@ export default function MessagingInbox({ userId, initialConversationId, onConver
         </> : <div className="messages-thread-empty"><MessageCircle size={28}/><strong>Select a conversation</strong><span>Your messages will appear here.</span></div>}
       </section>
     </div>
+    {messagePendingDelete && <div className="message-delete-backdrop" onMouseDown={event => { if (event.target === event.currentTarget) setMessagePendingDelete(null) }}>
+      <section className="message-delete-dialog" role="dialog" aria-modal="true" aria-labelledby="message-delete-title" aria-describedby="message-delete-description">
+        <div className="message-delete-icon"><Trash2 size={19}/></div>
+        <h2 id="message-delete-title">Delete message?</h2>
+        <p id="message-delete-description">This message will be permanently removed from the conversation for everyone. This can’t be undone.</p>
+        <div className="message-delete-actions">
+          <button type="button" className="message-delete-cancel" onClick={() => setMessagePendingDelete(null)}>Cancel</button>
+          <button type="button" className="message-delete-confirm" onClick={() => void confirmDeleteMessage()}>Delete for everyone</button>
+        </div>
+      </section>
+    </div>}
   </section>
 }
