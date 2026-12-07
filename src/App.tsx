@@ -79,7 +79,10 @@ export default function App() {
   const [checking, setChecking] = useState(true)
   const [authOpen, setAuthOpen] = useState(false)
   const [authMode, setAuthMode] = useState<'login' | 'signup'>('signup')
-  const [page, setPage] = useState<'jobs' | 'talent' | 'how'>('jobs')
+  const [page, setPage] = useState<'jobs' | 'talent' | 'how'>(() => {
+    const route = window.location.hash.replace(/^#/, '')
+    return route === 'talent' || route === 'how' ? route : 'jobs'
+  })
   const [jobs, setJobs] = useState<Job[]>([])
   const [profiles, setProfiles] = useState<Profile[]>([])
   const [loading, setLoading] = useState(true)
@@ -97,6 +100,26 @@ export default function App() {
   const [pageNumber, setPageNumber] = useState(1)
   const [saved, setSaved] = useState<string[]>([])
   const pageSize = 10
+
+  // Keep the selected public section in the URL so reloads and browser history restore it.
+  useEffect(() => {
+    const route = page
+    if (window.location.hash !== `#${route}`) {
+      window.history.replaceState(null, '', `#${route}`)
+    }
+    const syncPageFromUrl = () => {
+      const nextRoute = window.location.hash.replace(/^#/, '')
+      if (nextRoute === 'jobs' || nextRoute === 'talent' || nextRoute === 'how') {
+        setPage(current => current === nextRoute ? current : nextRoute)
+      }
+    }
+    window.addEventListener('popstate', syncPageFromUrl)
+    window.addEventListener('hashchange', syncPageFromUrl)
+    return () => {
+      window.removeEventListener('popstate', syncPageFromUrl)
+      window.removeEventListener('hashchange', syncPageFromUrl)
+    }
+  }, [page])
 
   // Lock the document behind every modal while preserving the page's scroll position.
   useEffect(() => {
