@@ -1933,15 +1933,29 @@ color:#b42318;
 .settings-theme-field .optional { font-size:10px; font-weight:400; }
 
 
-/* Use the supplied complete light-mode wordmark asset. */
+/* Both theme wordmarks share the exact same display box and vertical alignment. */
+.site-header .wordmark .wordmark-dark,
 .site-header .wordmark .wordmark-light-asset,
-.auth-header .auth-logo-light-asset { display:none; width:154px; height:auto; max-height:44px; object-fit:contain; object-position:left center; }
+.auth-header .auth-logo-dark,
+.auth-header .auth-logo-light-asset {
+  width:154px;
+  height:44px;
+  max-height:none;
+  object-fit:contain;
+  object-position:left center;
+  vertical-align:middle;
+}
+.site-header .wordmark .wordmark-light-asset,
+.auth-header .auth-logo-light-asset { display:none; }
 :root[data-theme="light"] .site-header .wordmark .wordmark-light-asset,
 :root[data-theme="light"] .auth-header .auth-logo-light-asset { display:block; }
 @media(max-width:760px) {
+  .site-header .wordmark .wordmark-dark,
   .site-header .wordmark .wordmark-light-asset,
-  .auth-header .auth-logo-light-asset { width:132px; max-height:38px; }
+  .auth-header .auth-logo-dark,
+  .auth-header .auth-logo-light-asset { width:132px; height:38px; }
 }
 @media(max-width:520px) {
-  .auth-header .auth-logo-light-asset { width:112px; max-height:34px; }
+  .auth-header .auth-logo-dark,
+  .auth-header .auth-logo-light-asset { width:112px; height:34px; }
 }
