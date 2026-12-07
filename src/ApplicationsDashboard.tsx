@@ -40,10 +40,11 @@ export default function ApplicationsDashboard({ userId, selectedApplicationId }:
   const [updating, setUpdating] = useState(false)
   const [lightboxImages, setLightboxImages] = useState<{ id: string; url: string; file_name: string }[]>([])
   const [lightboxIndex, setLightboxIndex] = useState(0)
+  const [lightboxMotion, setLightboxMotion] = useState<'next' | 'previous'>('next')
   const touchStartX = useRef<number | null>(null)
   const lightboxImage = lightboxImages[lightboxIndex] ?? null
   const closeLightbox = () => { setLightboxImages([]); setLightboxIndex(0) }
-  const moveLightbox = (direction: number) => setLightboxIndex(index => Math.max(0, Math.min(lightboxImages.length - 1, index + direction)))
+  const moveLightbox = (direction: number) => { setLightboxMotion(direction > 0 ? 'next' : 'previous'); setLightboxIndex(index => Math.max(0, Math.min(lightboxImages.length - 1, index + direction))) }
 
   async function load() {
     if (!supabase) { setError('Database connection is unavailable.'); setBusy(false); return }
@@ -146,7 +147,7 @@ export default function ApplicationsDashboard({ userId, selectedApplicationId }:
           </button>
           {selectedId === application.id && <div className="application-review-detail">
             <div className="application-introduction"><span className="overline">INTRODUCTION</span><p>{application.introduction}</p></div>
-            {application.images.length > 0 && <div className="application-subsection"><h3><ImageIcon size={15}/> Work samples</h3><div className="application-image-gallery">{application.images.map(image => <button type="button" className="application-image-preview" key={image.id} onClick={() => { setLightboxImages(application.images); setLightboxIndex(application.images.findIndex(item => item.id === image.id)) }}><img src={image.url} alt="Work sample"/></button>)}</div><small>Private images · temporary access links</small></div>}
+            {application.images.length > 0 && <div className="application-subsection"><h3><ImageIcon size={15}/> Work samples</h3><div className="application-image-gallery">{application.images.map(image => <button type="button" className="application-image-preview" key={image.id} onClick={() => { setLightboxImages(application.images); setLightboxIndex(application.images.findIndex(item => item.id === image.id)); setLightboxMotion('next') }}><img src={image.url} alt="Work sample"/></button>)}</div><small>Private images · temporary access links</small></div>}
             {application.links.length > 0 && <div className="application-subsection"><h3>Portfolio & external links</h3><div className="application-link-list">{application.links.map(link => <a href={link.url} target="_blank" rel="noreferrer" key={link.id}>{link.label || (link.link_type === 'portfolio' ? 'Portfolio' : 'External link')} <ExternalLink size={13}/></a>)}</div></div>}
             <div className="application-review-actions">
               {['submitted','viewed'].includes(application.status) && <button className="outline-button" disabled={updating} onClick={() => void changeStatus(application,'shortlisted')}>Shortlist</button>}
@@ -161,7 +162,7 @@ export default function ApplicationsDashboard({ userId, selectedApplicationId }:
       <button type="button" className="application-image-lightbox-close" aria-label="Close image" onClick={event => { event.stopPropagation(); closeLightbox() }}><X size={20}/></button>
       {lightboxIndex > 0 && <button type="button" className="application-image-lightbox-nav previous" aria-label="Previous image" onClick={event => { event.stopPropagation(); moveLightbox(-1) }}><ArrowLeft size={20}/></button>}
       {lightboxIndex < lightboxImages.length - 1 && <button type="button" className="application-image-lightbox-nav next" aria-label="Next image" onClick={event => { event.stopPropagation(); moveLightbox(1) }}><ArrowRight size={20}/></button>}
-      <img src={lightboxImage.url} alt="Work sample" onClick={event => event.stopPropagation()}/>
+      <img key={lightboxImage.id} className={`application-lightbox-image slide-${lightboxMotion}`} src={lightboxImage.url} alt="Work sample" onClick={event => event.stopPropagation()}/>
     </div>}
   </section>
 }
