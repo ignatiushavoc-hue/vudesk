@@ -1254,3 +1254,38 @@ a:focus:not(:focus-visible) {
   .auth-header .auth-logo-light { width:112px; height:34px; font-size:18px; }
   .auth-header .auth-logo-light img { width:34px; }
 }
+
+/* 8pt geometry rule: form controls use consistent 8px corner radii. */
+input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
+textarea,
+select,
+.themed-select-trigger,
+.search-input-wrap {
+  border-radius:8px;
+}
+
+/* Publish action matches the Post a Job control's height and inner sizing,
+   while keeping its natural content width instead of stretching full-width. */
+.post-modal-foot > .post-button {
+  height:38px;
+  min-height:38px;
+  padding:0 14px;
+  gap:8px;
+  font-size:12px;
+  line-height:1;
+  border-radius:8px;
+  flex:0 0 auto;
+  width:auto;
+}
+.post-modal-foot > .post-button svg {
+  width:16px;
+  height:16px;
+}
+@media(max-width:760px) {
+  .post-modal-foot > .post-button {
+    height:34px;
+    min-height:34px;
+    padding:0 10px;
+    font-size:10px;
+  }
+}
