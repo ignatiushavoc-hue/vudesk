@@ -110,6 +110,34 @@ export default function App() {
   const [activeApplicationId, setActiveApplicationId] = useState<string | null>(null)
   const pageSize = 10
 
+  // Dismiss notifications on outside interaction, but keep them open while their own list scrolls.
+  useEffect(() => {
+    if (!notificationsOpen) return
+    const handlePointerDown = (event: PointerEvent) => {
+      const target = event.target
+      if (target instanceof Element && !target.closest('.notification-wrap')) {
+        setNotificationsOpen(false)
+      }
+    }
+    const handleScroll = (event: Event) => {
+      const target = event.target
+      const menu = document.querySelector('.notification-menu')
+      if (menu && target instanceof Node && menu.contains(target)) return
+      setNotificationsOpen(false)
+    }
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setNotificationsOpen(false)
+    }
+    document.addEventListener('pointerdown', handlePointerDown)
+    document.addEventListener('scroll', handleScroll, true)
+    document.addEventListener('keydown', handleKeyDown)
+    return () => {
+      document.removeEventListener('pointerdown', handlePointerDown)
+      document.removeEventListener('scroll', handleScroll, true)
+      document.removeEventListener('keydown', handleKeyDown)
+    }
+  }, [notificationsOpen])
+
   // Keep the selected public section in the URL so reloads and browser history restore it.
   useEffect(() => {
     const route = page
