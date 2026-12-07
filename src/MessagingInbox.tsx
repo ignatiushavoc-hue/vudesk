@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { ArrowLeft, MessageCircle, Send, RefreshCw } from 'lucide-react'
 import { supabase } from './lib/supabase'
 
@@ -21,6 +21,7 @@ export default function MessagingInbox({ userId, initialConversationId, onConver
   const [messages, setMessages] = useState<Message[]>([])
   const [selectedId, setSelectedId] = useState<string | null>(initialConversationId ?? null)
   const [draft, setDraft] = useState('')
+  const composerRef = useRef<HTMLTextAreaElement | null>(null)
   const [busy, setBusy] = useState(true)
   const [sending, setSending] = useState(false)
   const [error, setError] = useState('')
@@ -87,7 +88,7 @@ export default function MessagingInbox({ userId, initialConversationId, onConver
       conversation_id: selectedId, sender_id: userId, body,
     }).select('id,conversation_id,sender_id,body,read_at,created_at').single()
     if (sendError || !sentMessage) setError('Your message could not be sent. Please try again.')
-    else { setMessages(current => [...current.filter(message => message.id !== sentMessage.id), sentMessage as Message].sort((a,b) => a.created_at.localeCompare(b.created_at))); setDraft(''); await loadInbox() }
+    else { setMessages(current => [...current.filter(message => message.id !== sentMessage.id), sentMessage as Message].sort((a,b) => a.created_at.localeCompare(b.created_at))); setDraft(''); if (composerRef.current) composerRef.current.style.height = '42px'; await loadInbox() }
     setSending(false)
   }
 
@@ -112,7 +113,7 @@ export default function MessagingInbox({ userId, initialConversationId, onConver
         {selected ? <>
           <header className="messages-thread-header"><button className="messages-back" onClick={() => setSelectedId(null)} aria-label="Back to inbox"><ArrowLeft size={18}/></button>{other?.avatar_url ? <img src={other.avatar_url} alt=""/> : <span className="message-avatar">{(other?.display_name || 'U').slice(0,1).toUpperCase()}</span>}<div><strong>{other?.display_name || 'VUDesk member'}</strong><small>@{other?.imvu_username || 'username'}</small></div></header>
           <div className="messages-history">{messages.length ? messages.map(message => <div key={message.id} className={message.sender_id === userId ? 'message-bubble mine' : 'message-bubble'}><p>{message.body}</p><small>{new Date(message.created_at).toLocaleString([], { month:'short', day:'numeric', hour:'numeric', minute:'2-digit' })}</small></div>) : <div className="messages-empty">Start the conversation.</div>}</div>
-          <form className="messages-composer" onSubmit={sendMessage}><textarea value={draft} onChange={event => { setDraft(event.target.value); event.currentTarget.style.height = "auto"; event.currentTarget.style.height = `${Math.min(event.currentTarget.scrollHeight, 140)}px` }} onKeyDown={event => { if (event.key === "Enter" && !event.shiftKey) { event.preventDefault(); event.currentTarget.form?.requestSubmit() } }} placeholder="Write a message…" maxLength={5000} rows={1} aria-label="Write a message"/><button className="post-button messages-send-button" type="submit" aria-label="Send message" title="Send message" disabled={!draft.trim() || sending}><Send size={17}/></button></form>
+          <form className="messages-composer" onSubmit={sendMessage}><textarea ref={composerRef} value={draft} onChange={event => { setDraft(event.target.value); event.currentTarget.style.height = "auto"; event.currentTarget.style.height = `${Math.min(event.currentTarget.scrollHeight, 140)}px` }} onKeyDown={event => { if (event.key === "Enter" && !event.shiftKey) { event.preventDefault(); event.currentTarget.form?.requestSubmit() } }} placeholder="Write a message…" maxLength={5000} rows={1} aria-label="Write a message"/><button className="post-button messages-send-button" type="submit" aria-label="Send message" title="Send message" disabled={!draft.trim() || sending}><Send size={17}/></button></form>
         </> : <div className="messages-thread-empty"><MessageCircle size={28}/><strong>Select a conversation</strong><span>Your messages will appear here.</span></div>}
       </section>
     </div>
