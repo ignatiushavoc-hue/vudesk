@@ -1521,3 +1521,29 @@ select,
     flex:none;
   }
 }
+
+/* Match Current opportunities subtitle placement to Discover creators on mobile. */
+@media (max-width:760px) {
+  .jobs-results-section .results-heading {
+    gap:12px;
+    align-items:center;
+  }
+  .jobs-results-section .results-heading > div {
+    min-width:0;
+    display:flex;
+    flex-direction:column;
+    align-items:flex-start;
+    gap:4px;
+  }
+  .jobs-results-section .results-heading h2,
+  .jobs-results-section .results-heading span,
+  .jobs-results-section .results-heading .text-link {
+    white-space:nowrap;
+  }
+  .jobs-results-section .results-heading h2 {
+    font-size:15px;
+  }
+  .jobs-results-section .results-heading .text-link {
+    flex:none;
+  }
+}
