@@ -109,6 +109,7 @@ export default function App() {
   const [pageNumber, setPageNumber] = useState(1)
   const [notifications, setNotifications] = useState<Array<{id:string; title:string; body:string; notification_type:string; data:Record<string, unknown>; read_at:string|null; created_at:string}>>([])
   const [notificationsOpen, setNotificationsOpen] = useState(false)
+  const [unreadMessageCount, setUnreadMessageCount] = useState(0)
   const [activeApplicationId, setActiveApplicationId] = useState<string | null>(null)
   const [activeConversationId, setActiveConversationId] = useState<string | null>(null)
   const pageSize = 10
@@ -267,6 +268,22 @@ export default function App() {
   }, [selectedJob?.id, selectedJob?.poster_id, session?.user.id])
 
   useEffect(() => {
+    if (!session || !supabase) { setUnreadMessageCount(0); return }
+    let alive = true
+    const loadUnreadMessages = async () => {
+      const { count, error: unreadError } = await supabase!
+        .from('conversation_messages')
+        .select('id', { count: 'exact', head: true })
+        .neq('sender_id', session.user.id)
+        .is('read_at', null)
+      if (alive && !unreadError) setUnreadMessageCount(count ?? 0)
+    }
+    void loadUnreadMessages()
+    const interval = window.setInterval(() => { void loadUnreadMessages() }, 10000)
+    return () => { alive = false; window.clearInterval(interval) }
+  }, [session, page])
+
+  useEffect(() => {
     if (!session || !supabase) { setNotifications([]); return }
     let alive = true
     const loadNotifications = async () => {
@@ -320,7 +337,7 @@ export default function App() {
         <button className={page === 'jobs' ? 'active' : ''} onClick={() => { setPage('jobs'); setPageNumber(1) }}>Find Jobs</button>
         <button className={page === 'talent' ? 'active' : ''} onClick={() => { setPage('talent'); setPageNumber(1) }}>Find Creators</button>
         <button className={page === 'how' ? 'active' : ''} onClick={() => setPage('how')}>Using VUDesk</button>
-        {session && <><button className={page === 'applications' ? 'active' : ''} onClick={() => setPage('applications')}>Applications</button><button className={page === 'messages' ? 'active' : ''} onClick={() => setPage('messages')}>Messages</button></>}
+        {session && <><button className={page === 'applications' ? 'active' : ''} onClick={() => setPage('applications')}>Applications</button><button className={page === 'messages' ? 'active' : ''} onClick={() => setPage('messages')}>Messages{unreadMessageCount > 0 && <span className="messages-unread-dot" aria-label="Unread messages"/>}</button></>}
       </nav>
       <div className="header-actions">
         <button className="post-button" onClick={() => session ? setPostOpen(true) : openAuth()}><Plus size={16}/> Post a Job</button>
@@ -344,7 +361,7 @@ export default function App() {
           <button className={page === 'how' ? 'active' : ''} onClick={() => { setPage('how'); setMobileMenuOpen(false) }}>Using VUDesk <ArrowUpRight size={16}/></button>
           {session && <>
             <button className={page === 'applications' ? 'active' : ''} onClick={() => { setPage('applications'); setMobileMenuOpen(false) }}>Applications <ArrowUpRight size={16}/></button>
-            <button className={page === 'messages' ? 'active' : ''} onClick={() => { setPage('messages'); setMobileMenuOpen(false) }}>Messages <ArrowUpRight size={16}/></button>
+            <button className={page === 'messages' ? 'active' : ''} onClick={() => { setPage('messages'); setMobileMenuOpen(false) }}>Messages <span className="mobile-nav-message-status">{unreadMessageCount > 0 && <span className="messages-unread-dot" aria-label="Unread messages"/>}<ArrowUpRight size={16}/></span></button>
           </>}
         </nav>
         <div className="mobile-drawer-footer">
