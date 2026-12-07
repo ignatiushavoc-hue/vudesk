@@ -212,6 +212,7 @@ export default function App() {
           <button className="account-button" onClick={() => setProfileMenu(v => !v)} aria-label="Account menu"><UserRound size={17}/></button>
           {profileMenu && <div className="account-menu"><span>{session.user.email}</span><button onClick={() => { setProfileEditOpen(true); setProfileMenu(false) }}><UserRound size={15}/> Edit profile</button><button onClick={() => { void supabase?.auth.signOut(); setProfileMenu(false) }}><LogOut size={15}/> Sign out</button></div>}
         </div> : <button className="sign-in-button" onClick={() => openAuth('login')}>Sign in</button>}
+        <button className="mobile-menu-toggle" type="button" aria-label="Open navigation menu" aria-expanded={mobileMenuOpen} onClick={() => setMobileMenuOpen(true)}><Menu size={21}/></button>
       </div>
     </header>
     {mobileMenuOpen && <div className="mobile-drawer-backdrop" onClick={() => setMobileMenuOpen(false)}>
@@ -228,8 +229,6 @@ export default function App() {
         </div>
       </aside>
     </div>}
-    <button className="mobile-menu-toggle" type="button" aria-label="Open navigation menu" aria-expanded={mobileMenuOpen} onClick={() => setMobileMenuOpen(true)}><Menu size={21}/></button>
-
     <main className="site-main">
       <section className="page-intro">
         <div><div className="overline">THE IMVU CREATIVE JOB BOARD</div>
