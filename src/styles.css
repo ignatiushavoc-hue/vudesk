@@ -1254,20 +1254,3 @@ a:focus:not(:focus-visible) {
   .auth-header .auth-logo-light { width:112px; height:34px; font-size:18px; }
   .auth-header .auth-logo-light img { width:34px; }
 }
-
-/* The explicit Add control is mobile-only; desktop keeps Enter-to-add. */
-.skill-input-row .skill-add-button { display:none; }
-@media(max-width:760px) {
-  .skill-input-row .skill-add-button {
-    display:inline-flex;
-    align-items:center;
-    justify-content:center;
-    min-width:58px;
-    height:42px;
-    padding:0 14px;
-    border-radius:8px;
-    font-size:12px;
-    font-weight:600;
-  }
-  .skill-input-row input { height:42px; min-width:0; font-size:16px; }
-}
