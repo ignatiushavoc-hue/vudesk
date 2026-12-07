@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { ArrowLeft, MessageCircle, Send } from 'lucide-react'
+import { ArrowLeft, MessageCircle, Reply, Send, Trash2, X } from 'lucide-react'
 import { supabase } from './lib/supabase'
 
 type Conversation = {
@@ -9,7 +9,7 @@ type Conversation = {
   last_message_at: string | null
 }
 type Profile = { id: string; display_name: string | null; imvu_username: string | null; avatar_url: string | null }
-type Message = { id: string; conversation_id: string; sender_id: string; body: string; read_at: string | null; created_at: string }
+type Message = { id: string; conversation_id: string; sender_id: string; body: string; read_at: string | null; created_at: string; reply_to_message_id: string | null }
 
 function formatInboxTime(timestamp: string) {
   const date = new Date(timestamp)
@@ -45,6 +45,9 @@ export default function MessagingInbox({ userId, initialConversationId, onConver
   const [unreadConversationIds, setUnreadConversationIds] = useState<string[]>([])
   const [selectedId, setSelectedId] = useState<string | null>(initialConversationId ?? null)
   const [draft, setDraft] = useState('')
+  const [replyingTo, setReplyingTo] = useState<Message | null>(null)
+  const messageRefs = useRef<Record<string, HTMLDivElement | null>>({})
+  const touchStartRef = useRef<{ x: number; y: number } | null>(null)
   const composerRef = useRef<HTMLTextAreaElement | null>(null)
   const historyRef = useRef<HTMLDivElement | null>(null)
   const historyAtBottomRef = useRef(true)
@@ -85,7 +88,7 @@ export default function MessagingInbox({ userId, initialConversationId, onConver
     if (conversationIds.length) {
       const [latestResults, unreadResult] = await Promise.all([
         Promise.all(conversationIds.map(id => client.from('conversation_messages')
-          .select('id,conversation_id,sender_id,body,read_at,created_at')
+          .select('id,conversation_id,sender_id,body,read_at,created_at,reply_to_message_id')
           .eq('conversation_id', id).order('created_at', { ascending: false }).limit(1).maybeSingle())),
         client.from('conversation_messages').select('conversation_id')
           .in('conversation_id', conversationIds).neq('sender_id', userId).is('read_at', null),
@@ -113,7 +116,7 @@ export default function MessagingInbox({ userId, initialConversationId, onConver
   async function loadMessages(conversationId: string) {
     if (!supabase) return
     const { data, error: messageError } = await supabase.from('conversation_messages')
-      .select('id,conversation_id,sender_id,body,read_at,created_at')
+      .select('id,conversation_id,sender_id,body,read_at,created_at,reply_to_message_id')
       .eq('conversation_id', conversationId).order('created_at', { ascending: false }).limit(200)
     if (messageError) { setError('Messages could not be loaded.'); return }
     const rows = ((data ?? []) as Message[]).reverse()
@@ -214,18 +217,42 @@ export default function MessagingInbox({ userId, initialConversationId, onConver
     }
   }, [messages, selectedId])
 
+  async function deleteMessage(message: Message) {
+    if (!supabase || message.sender_id !== userId) return
+    if (!window.confirm('Delete this message for everyone? This cannot be undone.')) return
+    setError('')
+    const { error: deleteError } = await supabase.from('conversation_messages').delete().eq('id', message.id)
+    if (deleteError) {
+      setError('This message could not be deleted. Please try again.')
+      return
+    }
+    setMessages(current => current.filter(item => item.id !== message.id && item.reply_to_message_id !== message.id))
+    if (replyingTo?.id === message.id) setReplyingTo(null)
+    await loadMessages(message.conversation_id)
+    await loadInbox()
+  }
+
+  function jumpToMessage(messageId: string) {
+    const target = messageRefs.current[messageId]
+    if (!target) return
+    target.scrollIntoView({ behavior: 'smooth', block: 'center' })
+    target.classList.add('message-bubble-highlight')
+    window.setTimeout(() => target.classList.remove('message-bubble-highlight'), 1100)
+  }
+
   async function sendMessage(event: React.FormEvent) {
     event.preventDefault()
     const body = draft.trim()
     if (!supabase || !selectedId || !body || sending) return
     setSending(true); setError('')
     const { data: sentMessage, error: sendError } = await supabase.from('conversation_messages').insert({
-      conversation_id: selectedId, sender_id: userId, body,
-    }).select('id,conversation_id,sender_id,body,read_at,created_at').single()
+      conversation_id: selectedId, sender_id: userId, body, reply_to_message_id: replyingTo?.id ?? null,
+    }).select('id,conversation_id,sender_id,body,read_at,created_at,reply_to_message_id').single()
     if (sendError || !sentMessage) setError('Your message could not be sent. Please try again.')
     else {
       setMessages(current => [...current.filter(message => message.id !== sentMessage.id), sentMessage as Message].sort((a,b) => a.created_at.localeCompare(b.created_at)))
       setDraft('')
+      setReplyingTo(null)
       if (composerRef.current) composerRef.current.style.height = '42px'
       if (typingSendTimer.current) window.clearTimeout(typingSendTimer.current)
       broadcastTyping(false)
@@ -258,8 +285,24 @@ export default function MessagingInbox({ userId, initialConversationId, onConver
           <div className="messages-history" ref={historyRef} onScroll={event => {
             const element = event.currentTarget
             historyAtBottomRef.current = element.scrollHeight - element.scrollTop - element.clientHeight < 80
-          }}>{messages.length ? messages.map(message => <div key={message.id} className={message.sender_id === userId ? 'message-bubble mine' : 'message-bubble'}><p>{message.body}</p><small>{new Date(message.created_at).toLocaleString([], { month:'short', day:'numeric', hour:'numeric', minute:'2-digit' })}</small></div>) : <div className="messages-empty">Start the conversation.</div>}</div>
-          <form className="messages-composer" onSubmit={sendMessage}><div className="messages-composer-field"><textarea ref={composerRef} value={draft} onChange={event => {
+          }}>{messages.length ? messages.map(message => {
+            const parent = message.reply_to_message_id ? messages.find(item => item.id === message.reply_to_message_id) : null
+            return <div key={message.id} ref={node => { messageRefs.current[message.id] = node }} className={message.sender_id === userId ? 'message-bubble mine' : 'message-bubble'}
+              onTouchStart={event => { const touch = event.touches[0]; touchStartRef.current = { x: touch.clientX, y: touch.clientY } }}
+              onTouchEnd={event => {
+                if (!touchStartRef.current) return
+                const touch = event.changedTouches[0]
+                const dx = touch.clientX - touchStartRef.current.x
+                const dy = touch.clientY - touchStartRef.current.y
+                if (dx > 64 && Math.abs(dx) > Math.abs(dy) * 1.35) setReplyingTo(message)
+                touchStartRef.current = null
+              }}>
+              {parent && <button type="button" className="message-reply-preview" onClick={() => jumpToMessage(parent.id)}><strong>{parent.sender_id === userId ? 'You' : other?.display_name || 'Member'}</strong><span>{parent.body || 'Attachment'}</span></button>}
+              <p>{message.body}</p>
+              <div className="message-bubble-footer"><small>{new Date(message.created_at).toLocaleString([], { month:'short', day:'numeric', hour:'numeric', minute:'2-digit' })}</small><div className="message-actions"><button type="button" aria-label="Reply to message" title="Reply" onClick={() => setReplyingTo(message)}><Reply size={14}/></button>{message.sender_id === userId && <button type="button" aria-label="Delete message for everyone" title="Delete for everyone" onClick={() => void deleteMessage(message)}><Trash2 size={14}/></button>}</div></div>
+            </div>
+          }) : <div className="messages-empty">Start the conversation.</div>}</div>
+          <form className="messages-composer" onSubmit={sendMessage}>{replyingTo && <div className="messages-replying-to"><div><strong>Replying to {replyingTo.sender_id === userId ? 'yourself' : other?.display_name || 'member'}</strong><span>{replyingTo.body}</span></div><button type="button" aria-label="Cancel reply" onClick={() => setReplyingTo(null)}><X size={16}/></button></div>}<div className="messages-composer-field"><textarea ref={composerRef} value={draft} onChange={event => {
             const value = event.target.value
             setDraft(value)
             event.currentTarget.style.height = '42px'
