@@ -24,13 +24,53 @@ const categories = [
 ]
 const categoryName = (key: string) => categories.find(([value]) => value === key)?.[1] ?? 'Other'
 const shortDate = (value: string | null) => value ? new Date(value).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) : 'Recently'
+const currencySymbol = (value: string | null) => {
+  const raw = (value ?? '').trim()
+  const key = raw.toLowerCase().replace(/[^a-z0-9]/g, '')
+  const symbols: Record<string, string> = {
+    usd: '$', us: '$', dollar: '$', dollars: '$', us dollar: '$', usdollar: '$', usdollars: '$',
+    ngn: '₦', naira: '₦', nairas: '₦', nigerian naira: '₦', nigeriannaira: '₦',
+    eur: '€', euro: '€', euros: '€',
+    gbp: '£', pound: '£', pounds: '£', britishpound: '£', poundsterling: '£',
+    cad: 'C$', canadadollar: 'C$', canadiandollar: 'C$', canadiandollars: 'C$',
+    aud: 'A$', australiandollar: 'A$', australiandollars: 'A$',
+    zar: 'R', rand: 'R', southafricanrand: 'R',
+    inr: '₹', rupee: '₹', rupees: '₹', indianrupee: '₹',
+    jpy: '¥', yen: '¥', japanese yen: '¥', japaneseyen: '¥',
+    cny: '¥', yuan: '¥', chinese yuan: '¥', chineseyuan: '¥',
+    kes: 'KSh', kenyan shilling: 'KSh', kenyanshilling: 'KSh',
+    ghs: '₵', cedi: '₵', ghanaian cedi: '₵', ghanaiancedi: '₵',
+    brl: 'R$', real: 'R$', brazilianreal: 'R$',
+    chf: 'CHF', swissfranc: 'CHF',
+    mxn: 'MX$', mexicanpeso: 'MX$',
+    imvucredits: 'IMVU Credits', imvucredit: 'IMVU Credits',
+  }
+  if (symbols[key]) return symbols[key]
+  if (raw === '$' || raw === '₦' || raw === '€' || raw === '£' || raw === '₹' || raw === '¥' || raw === '₵') return raw
+  return raw || ''
+}
+const formatAmount = (value: number | null) => {
+  const amount = Number(value)
+  if (!Number.isFinite(amount)) return null
+  return new Intl.NumberFormat(undefined, { maximumFractionDigits: 2 }).format(amount)
+}
 const money = (job: Job) => {
   if (job.budget_type === 'negotiable') return 'Negotiable'
   if (job.budget_type === 'not_specified') return 'Budget not specified'
-  const rawCurrency = (job.budget_currency ?? '').trim()
-  const currencyKey = rawCurrency.toUpperCase().replace(/[ ._-]/g, '')
-  const symbols: Record<string, string> = {
-    USD: '
+  const symbol = currencySymbol(job.budget_currency)
+  const minimum = formatAmount(job.budget_min)
+  const maximum = formatAmount(job.budget_max)
+  if (job.budget_type === 'range') {
+    if (!minimum && !maximum) return 'Budget not specified'
+    const suffix = symbol === 'IMVU Credits' ? ' Credits' : ''
+    const prefix = symbol && symbol !== 'IMVU Credits' ? symbol : ''
+    return minimum && maximum
+      ? `${prefix}${minimum} – ${prefix}${maximum}${suffix}`
+      : `${prefix}${minimum || maximum}${suffix}`
+  }
+  if (!minimum) return 'Budget not specified'
+  return symbol === 'IMVU Credits' ? `${minimum} IMVU Credits` : `${symbol}${minimum}`
+}
 
 export default function App() {
   const [session, setSession] = useState<Session | null>(null)
