@@ -3,6 +3,7 @@ import type { FormEvent } from 'react'
 import type { Session } from '@supabase/supabase-js'
 import AuthScreen from './AuthScreen'
 import LoadingSplash from './LoadingSplash'
+import ApplicationsDashboard from './ApplicationsDashboard'
 import { supabase } from './lib/supabase'
 import { ArrowUpRight, Search, SlidersHorizontal, BriefcaseBusiness, Plus, X, ChevronLeft, ChevronRight, Clock3, Bookmark, LogOut, UserRound, Menu, Settings } from 'lucide-react'
 
@@ -79,9 +80,9 @@ export default function App() {
   const [checking, setChecking] = useState(true)
   const [authOpen, setAuthOpen] = useState(false)
   const [authMode, setAuthMode] = useState<'login' | 'signup'>('signup')
-  const [page, setPage] = useState<'jobs' | 'talent' | 'how'>(() => {
+  const [page, setPage] = useState<'jobs' | 'talent' | 'how' | 'applications'>(() => {
     const route = window.location.hash.replace(/^#/, '')
-    return route === 'talent' || route === 'how' ? route : 'jobs'
+    return route === 'talent' || route === 'how' || route === 'applications' ? route : 'jobs'
   })
   const [jobs, setJobs] = useState<Job[]>([])
   const [profiles, setProfiles] = useState<Profile[]>([])
@@ -114,7 +115,7 @@ export default function App() {
     }
     const syncPageFromUrl = () => {
       const nextRoute = window.location.hash.replace(/^#/, '')
-      if (nextRoute === 'jobs' || nextRoute === 'talent' || nextRoute === 'how') {
+      if (nextRoute === 'jobs' || nextRoute === 'talent' || nextRoute === 'how' || (nextRoute === 'applications' && session)) {
         setPage(current => current === nextRoute ? current : nextRoute)
       }
     }
@@ -124,7 +125,7 @@ export default function App() {
       window.removeEventListener('popstate', syncPageFromUrl)
       window.removeEventListener('hashchange', syncPageFromUrl)
     }
-  }, [page])
+  }, [page, session])
 
   // Apply the saved appearance preference; System follows the device setting.
   useEffect(() => {
@@ -255,7 +256,7 @@ export default function App() {
         <button className="post-button" onClick={() => session ? setPostOpen(true) : openAuth()}><Plus size={16}/> Post a Job</button>
         {session ? <div className="account-wrap">
           <button className="account-button" onClick={() => setProfileMenu(v => !v)} aria-label="Account menu"><UserRound size={17}/></button>
-          {profileMenu && <div className="account-menu"><span>{session.user.email}</span><button onClick={() => { setProfileEditOpen(true); setProfileMenu(false) }}><UserRound size={15}/> Edit profile</button><button onClick={() => { setSettingsOpen(true); setProfileMenu(false) }}><Settings size={15}/> Settings</button><button onClick={() => { void supabase?.auth.signOut(); setProfileMenu(false) }}><LogOut size={15}/> Sign out</button></div>}
+          {profileMenu && <div className="account-menu"><span>{session.user.email}</span><button onClick={() => { setPage('applications'); setProfileMenu(false) }}><BriefcaseBusiness size={15}/> Applications</button><button onClick={() => { setProfileEditOpen(true); setProfileMenu(false) }}><UserRound size={15}/> Edit profile</button><button onClick={() => { setSettingsOpen(true); setProfileMenu(false) }}><Settings size={15}/> Settings</button><button onClick={() => { void supabase?.auth.signOut(); setProfileMenu(false) }}><LogOut size={15}/> Sign out</button></div>}
         </div> : <button className="sign-in-button" onClick={() => openAuth('login')}>Sign in</button>}
         <button className="mobile-menu-toggle" type="button" aria-label="Open navigation menu" aria-expanded={mobileMenuOpen} onClick={() => setMobileMenuOpen(true)}><Menu size={21}/></button>
       </div>
@@ -270,12 +271,12 @@ export default function App() {
         </nav>
         <div className="mobile-drawer-footer">
           <button className="post-button" onClick={() => { setMobileMenuOpen(false); session ? setPostOpen(true) : openAuth() }}><Plus size={16}/> Post a Job</button>
-          {session ? <><button className="mobile-drawer-account" onClick={() => { setMobileMenuOpen(false); setProfileEditOpen(true) }}><UserRound size={16}/> Edit profile</button><button className="mobile-drawer-account" onClick={() => { setMobileMenuOpen(false); setSettingsOpen(true) }}><Settings size={16}/> Settings</button></> : <button className="mobile-drawer-account" onClick={() => { setMobileMenuOpen(false); openAuth('login') }}>Sign in</button>}
+          {session ? <><button className="mobile-drawer-account" onClick={() => { setMobileMenuOpen(false); setPage('applications') }}><BriefcaseBusiness size={16}/> Applications</button><button className="mobile-drawer-account" onClick={() => { setMobileMenuOpen(false); setProfileEditOpen(true) }}><UserRound size={16}/> Edit profile</button><button className="mobile-drawer-account" onClick={() => { setMobileMenuOpen(false); setSettingsOpen(true) }}><Settings size={16}/> Settings</button></> : <button className="mobile-drawer-account" onClick={() => { setMobileMenuOpen(false); openAuth('login') }}>Sign in</button>}
         </div>
       </aside>
     </div>}
     <main className="site-main">
-      {page !== 'how' && <section className="page-intro">
+      {page !== 'how' && page !== 'applications' && <section className="page-intro">
         <div><div className="overline">THE IMVU CREATIVE JOB BOARD</div>
           <h1>{page === 'jobs' ? 'Find your next opportunity.' : 'Find the right creative.'}</h1>
           <p>{page === 'jobs' ? 'Discover creative opportunities from across the IMVU community.' : 'Discover IMVU creators, explore their work and find the right person for your project.'}</p>
@@ -283,7 +284,7 @@ export default function App() {
         <div className="intro-stat"><strong>{page === 'jobs' ? filteredJobs.length : talent.length}</strong><span>{page === 'jobs' ? 'open opportunities' : 'public profiles'}</span></div>
       </section>}
 
-      {page !== 'how' && <section className="search-panel">
+      {page !== 'how' && page !== 'applications' && <section className="search-panel">
         <div className="search-input-wrap"><Search size={18}/><input value={search} onChange={e => { setSearch(e.target.value); setPageNumber(1) }} placeholder={page === 'jobs' ? 'Search jobs, skills or keywords' : 'Search names, usernames or skills'} /></div>
         {page === 'jobs' && <>
           <button className="mobile-filter-toggle" type="button" aria-expanded={mobileFiltersOpen} onClick={() => setMobileFiltersOpen(open => !open)}>
@@ -305,7 +306,7 @@ export default function App() {
         </div>
         <div className="how-notice"><strong>Important</strong><p>VUDesk is a discovery and introduction platform. It does not process payments, hold funds, supervise work or guarantee another member. Verify who you are dealing with before sharing money or sensitive information.</p></div>
         <div className="how-cta"><button className="post-button" onClick={() => setPage('jobs')}>Browse jobs <ArrowUpRight size={16}/></button><button className="outline-button" onClick={() => setPage('talent')}>Find creators</button></div>
-      </section> : page === 'jobs' ? <section className="results-section jobs-results-section">
+      </section> : page === 'applications' && session ? <ApplicationsDashboard userId={session.user.id}/> : page === 'jobs' ? <section className="results-section jobs-results-section">
         <div className="results-heading"><div><h2>Current opportunities</h2><span>{filteredJobs.length} {filteredJobs.length === 1 ? 'listing' : 'listings'}</span></div><button className="text-link" onClick={() => { setSearch(''); setCategory('all'); setSort('newest') }}>Clear filters</button></div>
         {loading ? <div className="empty-results">Loading opportunities…</div> : error ? <div className="empty-results error-state">{error}</div> : visibleJobs.length === 0 ? <div className="empty-results"><BriefcaseBusiness size={24}/><strong>No opportunities found</strong><span>Try changing your search or filters.</span></div> :
           <div className="job-list">{visibleJobs.map(job => {
