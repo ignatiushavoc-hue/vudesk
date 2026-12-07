@@ -255,13 +255,13 @@ export default function App() {
       </aside>
     </div>}
     <main className="site-main">
-      <section className="page-intro">
+      {page !== 'how' && <section className="page-intro">
         <div><div className="overline">THE IMVU CREATIVE JOB BOARD</div>
-          <h1>{page === 'jobs' ? 'Find your next opportunity.' : page === 'talent' ? 'Find the right creative.' : 'A better way to find creative work.'}</h1>
-          <p>{page === 'jobs' ? 'Discover creative opportunities from across the IMVU community.' : page === 'talent' ? 'Discover IMVU creators, explore their work and find the right person for your project.' : 'VUDesk brings IMVU clients and creative talent together through clear job listings and direct introductions.'}</p>
+          <h1>{page === 'jobs' ? 'Find your next opportunity.' : 'Find the right creative.'}</h1>
+          <p>{page === 'jobs' ? 'Discover creative opportunities from across the IMVU community.' : 'Discover IMVU creators, explore their work and find the right person for your project.'}</p>
         </div>
-        <div className="intro-stat"><strong>{page === 'jobs' ? filteredJobs.length : page === 'talent' ? talent.length : '3'}</strong><span>{page === 'jobs' ? 'open opportunities' : page === 'talent' ? 'public profiles' : 'simple steps'}</span></div>
-      </section>
+        <div className="intro-stat"><strong>{page === 'jobs' ? filteredJobs.length : talent.length}</strong><span>{page === 'jobs' ? 'open opportunities' : 'public profiles'}</span></div>
+      </section>}
 
       {page !== 'how' && <section className="search-panel">
         <div className="search-input-wrap"><Search size={18}/><input value={search} onChange={e => { setSearch(e.target.value); setPageNumber(1) }} placeholder={page === 'jobs' ? 'Search jobs, skills or keywords' : 'Search names, usernames or skills'} /></div>
