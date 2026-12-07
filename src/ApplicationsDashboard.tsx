@@ -1,0 +1,120 @@
+import { useEffect, useMemo, useState } from 'react'
+import { supabase } from './lib/supabase'
+import { ArrowUpRight, BriefcaseBusiness, ExternalLink, Image as ImageIcon, RefreshCw } from 'lucide-react'
+
+type PostedJob = { id: string; title: string; category: string; status: string; created_at: string }
+type Application = { id: string; job_id: string; applicant_id: string; introduction: string; status: string; created_at: string }
+type Applicant = { id: string; display_name: string | null; imvu_username: string | null; avatar_url: string | null }
+type LinkRow = { id: string; application_id: string; link_type: string; url: string; label: string | null }
+type MediaRow = { id: string; application_id: string; file_name: string; storage_path: string }
+type ReviewItem = Application & { applicant: Applicant | null; job: PostedJob; links: LinkRow[]; images: { id: string; file_name: string; url: string }[] }
+
+const statusLabels: Record<string, string> = {
+  submitted: 'Submitted', viewed: 'Viewed', shortlisted: 'Shortlisted',
+  awaiting_response: 'Awaiting response', connected: 'Connected',
+  declined: 'Declined', withdrawn: 'Withdrawn',
+}
+const dateLabel = (value: string) => new Date(value).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' })
+
+export default function ApplicationsDashboard({ userId }: { userId: string }) {
+  const [items, setItems] = useState<ReviewItem[]>([])
+  const [jobs, setJobs] = useState<PostedJob[]>([])
+  const [filter, setFilter] = useState('all')
+  const [selectedId, setSelectedId] = useState<string | null>(null)
+  const [busy, setBusy] = useState(true)
+  const [error, setError] = useState('')
+  const [updating, setUpdating] = useState(false)
+
+  async function load() {
+    if (!supabase) { setError('Database connection is unavailable.'); setBusy(false); return }
+    setBusy(true); setError('')
+    const { data: jobRows, error: jobError } = await supabase.from('jobs')
+      .select('id,title,category,status,created_at').eq('poster_id', userId).order('created_at', { ascending: false })
+    if (jobError) { setError(jobError.message); setBusy(false); return }
+    const postedJobs = (jobRows ?? []) as PostedJob[]
+    setJobs(postedJobs)
+    if (!postedJobs.length) { setItems([]); setBusy(false); return }
+    const jobIds = postedJobs.map(job => job.id)
+    const { data: applicationRows, error: applicationError } = await supabase.from('job_applications')
+      .select('id,job_id,applicant_id,introduction,status,created_at').in('job_id', jobIds).order('created_at', { ascending: false })
+    if (applicationError) { setError(applicationError.message); setBusy(false); return }
+    const applications = (applicationRows ?? []) as Application[]
+    if (!applications.length) { setItems([]); setBusy(false); return }
+    const applicationIds = applications.map(application => application.id)
+    const applicantIds = [...new Set(applications.map(application => application.applicant_id))]
+    const [{ data: people }, { data: linkRows }, { data: mediaRows }] = await Promise.all([
+      supabase.from('profiles').select('id,display_name,imvu_username,avatar_url').in('id', applicantIds),
+      supabase.from('job_application_links').select('id,application_id,link_type,url,label').in('application_id', applicationIds),
+      supabase.from('job_application_media').select('id,application_id,file_name,storage_path').in('application_id', applicationIds),
+    ])
+    const signedMedia = await Promise.all(((mediaRows ?? []) as MediaRow[]).map(async media => {
+      const { data } = await supabase!.storage.from('application-media').createSignedUrl(media.storage_path, 3600)
+      return { id: media.id, application_id: media.application_id, file_name: media.file_name, url: data?.signedUrl ?? '' }
+    }))
+    const peopleById = new Map(((people ?? []) as Applicant[]).map(person => [person.id, person]))
+    const jobsById = new Map(postedJobs.map(job => [job.id, job]))
+    const linksByApplication = new Map<string, LinkRow[]>()
+    ;((linkRows ?? []) as LinkRow[]).forEach(link => linksByApplication.set(link.application_id, [...(linksByApplication.get(link.application_id) ?? []), link]))
+    const mediaByApplication = new Map<string, { id: string; file_name: string; url: string }[]>()
+    signedMedia.forEach(media => mediaByApplication.set(media.application_id, [...(mediaByApplication.get(media.application_id) ?? []), media]))
+    setItems(applications.flatMap(application => {
+      const job = jobsById.get(application.job_id)
+      return job ? [{ ...application, job, applicant: peopleById.get(application.applicant_id) ?? null, links: linksByApplication.get(application.id) ?? [], images: (mediaByApplication.get(application.id) ?? []).filter(image => image.url) }] : []
+    }))
+    setBusy(false)
+  }
+
+  useEffect(() => { void load() }, [userId])
+
+  const filtered = useMemo(() => filter === 'all' ? items : items.filter(item => item.job_id === filter), [items, filter])
+  const selected = items.find(item => item.id === selectedId) ?? null
+
+  async function changeStatus(application: ReviewItem, status: string) {
+    if (!supabase || updating) return
+    setUpdating(true); setError('')
+    const { error: updateError } = await supabase.from('job_applications').update({ status }).eq('id', application.id)
+    if (updateError) setError(updateError.message)
+    else setItems(current => current.map(item => item.id === application.id ? { ...item, status } : item))
+    setUpdating(false)
+  }
+
+  async function openApplication(application: ReviewItem) {
+    setSelectedId(application.id)
+    if (application.status !== 'submitted' || !supabase) return
+    const { error: updateError } = await supabase.from('job_applications').update({ status: 'viewed' }).eq('id', application.id)
+    if (!updateError) setItems(current => current.map(item => item.id === application.id ? { ...item, status: 'viewed' } : item))
+  }
+
+  return <section className="applications-page">
+    <div className="applications-heading">
+      <div><span className="overline">YOUR JOB LISTINGS</span><h1>Applications</h1><p>Review the people who have applied to your jobs.</p></div>
+      <button className="outline-button applications-refresh" onClick={() => void load()} disabled={busy}><RefreshCw size={15}/> Refresh</button>
+    </div>
+    {error && <p className="form-error applications-error">{error}</p>}
+    {busy ? <div className="empty-results">Loading applications…</div> : jobs.length === 0 ? <div className="applications-empty"><BriefcaseBusiness size={25}/><strong>You haven't posted a job yet.</strong><span>Applications to your listings will appear here.</span></div> : <>
+      <div className="applications-toolbar"><label htmlFor="applications-job-filter">Filter by listing</label><select id="applications-job-filter" value={filter} onChange={event => setFilter(event.target.value)}><option value="all">All your listings</option>{jobs.map(job => <option value={job.id} key={job.id}>{job.title}</option>)}</select><span>{filtered.length} {filtered.length === 1 ? 'application' : 'applications'}</span></div>
+      {filtered.length === 0 ? <div className="applications-empty"><BriefcaseBusiness size={25}/><strong>No applications yet.</strong><span>When someone applies to one of your listings, you'll see it here.</span></div> :
+        <div className="applications-list">{filtered.map(application => <article className={selectedId === application.id ? 'application-review-card selected' : 'application-review-card'} key={application.id}>
+          <button className="application-review-open" onClick={() => void openApplication(application)}>
+            <div className="application-review-person">{application.applicant?.avatar_url ? <img src={application.applicant.avatar_url} alt=""/> : <span>{(application.applicant?.display_name || 'U').slice(0,1).toUpperCase()}</span>}
+              <div><strong>{application.applicant?.display_name || 'IMVU member'}</strong><small>@{application.applicant?.imvu_username || 'username'}</small></div>
+            </div>
+            <div className="application-review-job"><strong>{application.job.title}</strong><small>{dateLabel(application.created_at)}</small></div>
+            <span className={'application-status status-' + application.status}>{statusLabels[application.status] ?? application.status}</span>
+            <ArrowUpRight size={16}/>
+          </button>
+          {selectedId === application.id && <div className="application-review-detail">
+            <div className="application-introduction"><span className="overline">INTRODUCTION</span><p>{application.introduction}</p></div>
+            {application.images.length > 0 && <div className="application-subsection"><h3><ImageIcon size={15}/> Work samples</h3><div className="application-image-gallery">{application.images.map(image => <a href={image.url} target="_blank" rel="noreferrer" key={image.id}><img src={image.url} alt={image.file_name}/><span>{image.file_name}</span></a>)}</div><small>Private images · temporary access links</small></div>}
+            {application.links.length > 0 && <div className="application-subsection"><h3>Portfolio & external links</h3><div className="application-link-list">{application.links.map(link => <a href={link.url} target="_blank" rel="noreferrer" key={link.id}>{link.label || (link.link_type === 'portfolio' ? 'Portfolio' : 'External link')} <ExternalLink size={13}/></a>)}</div></div>}
+            <div className="application-review-actions">
+              {['submitted','viewed'].includes(application.status) && <button className="outline-button" disabled={updating} onClick={() => void changeStatus(application,'shortlisted')}>Shortlist</button>}
+              {['submitted','viewed','shortlisted'].includes(application.status) && <button className="post-button" disabled={updating} onClick={() => void changeStatus(application,'awaiting_response')}>Mark interested</button>}
+              {['submitted','viewed','shortlisted','awaiting_response'].includes(application.status) && <button className="application-decline" disabled={updating} onClick={() => void changeStatus(application,'declined')}>Decline</button>}
+            </div>
+            <p className="application-review-note">VUDesk only introduces you. Discuss scope, timing and payment directly, and verify details independently.</p>
+          </div>}
+        </article>)}</div>}
+    </>}
+  </section>
+}
