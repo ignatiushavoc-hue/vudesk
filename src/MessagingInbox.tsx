@@ -50,6 +50,9 @@ export default function MessagingInbox({ userId, initialConversationId, onConver
   const typingSendTimer = useRef<ReturnType<typeof window.setTimeout> | null>(null)
   const typingReceiveTimer = useRef<ReturnType<typeof window.setTimeout> | null>(null)
   const [otherIsTyping, setOtherIsTyping] = useState(false)
+  const [typingConversations, setTypingConversations] = useState<Record<string, boolean>>({})
+  const typingChannelsRef = useRef<Record<string, any>>({})
+  const typingTimersRef = useRef<Record<string, ReturnType<typeof window.setTimeout>>>({})
   const [busy, setBusy] = useState(true)
   const [sending, setSending] = useState(false)
   const [error, setError] = useState('')
@@ -57,6 +60,13 @@ export default function MessagingInbox({ userId, initialConversationId, onConver
   const otherId = selected ? (selected.participant_one === userId ? selected.participant_two : selected.participant_one) : null
   const other = profiles.find(profile => profile.id === otherId)
   const orderedConversations = useMemo(() => conversations, [conversations])
+  const conversationIdsKey = conversations.map(item => item.id).join('|')
+
+  function broadcastTyping(isTyping: boolean) {
+    const payload = { userId, isTyping }
+    void channelRef.current?.send({ type: 'broadcast', event: 'typing', payload })
+    if (selectedId) void typingChannelsRef.current[selectedId]?.send({ type: 'broadcast', event: 'typing', payload })
+  }
 
   async function loadInbox() {
     const client = supabase
@@ -132,6 +142,39 @@ export default function MessagingInbox({ userId, initialConversationId, onConver
     }
   }, [userId])
   useEffect(() => {
+    const ids = conversationIdsKey ? conversationIdsKey.split('|') : []
+    const channels: any[] = []
+    let alive = true
+    ids.forEach(conversationId => {
+      const channel = supabase?.channel(`inbox-typing-${conversationId}`)
+        .on('broadcast', { event: 'typing' }, ({ payload }) => {
+          if (!alive || payload?.userId === userId) return
+          const isTyping = Boolean(payload?.isTyping)
+          setTypingConversations(current => ({ ...current, [conversationId]: isTyping }))
+          if (typingTimersRef.current[conversationId]) window.clearTimeout(typingTimersRef.current[conversationId])
+          if (isTyping) {
+            typingTimersRef.current[conversationId] = window.setTimeout(() => {
+              setTypingConversations(current => ({ ...current, [conversationId]: false }))
+            }, 2200)
+          }
+        })
+        .subscribe()
+      if (channel) {
+        typingChannelsRef.current[conversationId] = channel
+        channels.push(channel)
+      }
+    })
+    return () => {
+      alive = false
+      channels.forEach(channel => { void supabase?.removeChannel(channel) })
+      ids.forEach(conversationId => {
+        if (typingTimersRef.current[conversationId]) window.clearTimeout(typingTimersRef.current[conversationId])
+        delete typingTimersRef.current[conversationId]
+        delete typingChannelsRef.current[conversationId]
+      })
+    }
+  }, [conversationIdsKey, userId])
+  useEffect(() => {
     if (!selectedId) { setMessages([]); return }
     void loadMessages(selectedId)
     setOtherIsTyping(false)
@@ -172,7 +215,7 @@ export default function MessagingInbox({ userId, initialConversationId, onConver
       setDraft('')
       if (composerRef.current) composerRef.current.style.height = '42px'
       if (typingSendTimer.current) window.clearTimeout(typingSendTimer.current)
-      void channelRef.current?.send({ type: 'broadcast', event: 'typing', payload: { userId, isTyping: false } })
+      broadcastTyping(false)
       await loadInbox()
     }
     setSending(false)
@@ -192,7 +235,7 @@ export default function MessagingInbox({ userId, initialConversationId, onConver
             const unread = unreadConversationIds.includes(conversation.id)
             return <button key={conversation.id} className={`message-conversation${active ? ' active' : ''}${unread ? ' unread' : ''}`} onClick={() => { setSelectedId(conversation.id); onConversationOpened?.() }}>
               {person?.avatar_url ? <img src={person.avatar_url} alt=""/> : <span className="message-avatar">{(person?.display_name || 'U').slice(0,1).toUpperCase()}</span>}
-              <span className="message-conversation-copy"><span className="message-conversation-top"><strong>{person?.display_name || 'VUDesk member'}</strong><small className="message-conversation-time">{latest ? formatInboxTime(latest.created_at) : ''}</small></span><small className="message-conversation-preview">{latest ? `${latest.sender_id === userId ? 'You: ' : ''}${latest.body}` : `@${person?.imvu_username || 'username'}`}</small></span>
+              <span className="message-conversation-copy"><span className="message-conversation-top"><strong>{person?.display_name || 'VUDesk member'}</strong><small className="message-conversation-time">{typingConversations[conversation.id] ? '' : latest ? formatInboxTime(latest.created_at) : ''}</small></span><small className={`message-conversation-preview${typingConversations[conversation.id] ? ' is-typing' : ''}`}>{typingConversations[conversation.id] ? 'Typing…' : latest ? `${latest.sender_id === userId ? 'You: ' : ''}${latest.body}` : `@${person?.imvu_username || 'username'}`}</small></span>
             </button>
           })}
       </aside>
@@ -205,10 +248,10 @@ export default function MessagingInbox({ userId, initialConversationId, onConver
             setDraft(value)
             event.currentTarget.style.height = '42px'
             event.currentTarget.style.height = `${Math.min(event.currentTarget.scrollHeight, 140)}px`
-            void channelRef.current?.send({ type: 'broadcast', event: 'typing', payload: { userId, isTyping: Boolean(value.trim()) } })
+            broadcastTyping(Boolean(value.trim()))
             if (typingSendTimer.current) window.clearTimeout(typingSendTimer.current)
             if (value.trim()) typingSendTimer.current = window.setTimeout(() => {
-              void channelRef.current?.send({ type: 'broadcast', event: 'typing', payload: { userId, isTyping: false } })
+              broadcastTyping(false)
             }, 1300)
           }} onKeyDown={event => { if (event.key === "Enter" && !event.shiftKey) { event.preventDefault(); event.currentTarget.form?.requestSubmit() } }} placeholder="Write a message…" maxLength={5000} rows={1} aria-label="Write a message"/><button className="post-button messages-send-button" type="submit" aria-label="Send message" title="Send message" disabled={!draft.trim() || sending}><Send size={17}/></button></div></form>
         </> : <div className="messages-thread-empty"><MessageCircle size={28}/><strong>Select a conversation</strong><span>Your messages will appear here.</span></div>}
