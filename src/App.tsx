@@ -15,7 +15,7 @@ type Job = {
 type Profile = {
   id: string; display_name: string | null; imvu_username: string | null
   avatar_url: string | null; bio: string | null; specialties: string[] | null
-  services: string[] | null; profile_visibility: string
+  services: string[] | null; profile_visibility: string; availability: 'available' | 'limited' | 'unavailable'
 }
 const categories = [
   ['all', 'All categories'], ['clothing_fashion', 'Clothing & fashion'], ['accessories', 'Accessories'],
@@ -178,7 +178,7 @@ export default function App() {
       const rows = (data ?? []) as Job[]
       setJobs(rows)
       const { data: people } = await supabase.from('profiles')
-        .select('id, display_name, imvu_username, avatar_url, bio, specialties, services, profile_visibility')
+        .select('id, display_name, imvu_username, avatar_url, bio, specialties, services, profile_visibility, availability')
         .eq('profile_visibility', 'public').limit(200)
       if (alive) setProfiles((people ?? []) as Profile[])
       setLoading(false)
@@ -303,11 +303,11 @@ export default function App() {
       </section> : <section className="results-section">
         <div className="results-heading"><div><h2>Creator directory</h2><span>{talent.length} public profiles</span></div></div>
         {loading ? <div className="empty-results">Loading creators…</div> : <div className="talent-list">{talent.map(person => <article className="talent-row" key={person.id}>
-          <div className="talent-avatar">{person.avatar_url ? <img src={person.avatar_url} alt=""/> : (person.display_name || 'U').slice(0,1).toUpperCase()}</div>
+          <div className={`talent-avatar availability-${person.availability || 'available'}`} title={person.availability === 'limited' ? 'Limited availability' : person.availability === 'unavailable' ? 'Unavailable' : 'Available'} aria-label={`Availability: ${person.availability || 'available'}`}>{person.avatar_url ? <img src={person.avatar_url} alt=""/> : (person.display_name || 'U').slice(0,1).toUpperCase()}<span className="availability-indicator" aria-hidden="true"/></div>
           <div className="talent-info"><h3>{person.display_name || 'IMVU member'} <span>@{person.imvu_username || 'username'}</span></h3><p>{person.bio || 'No bio added yet.'}</p><div className="skill-tags">{(person.specialties ?? []).slice(0,4).map(skill => <span key={skill}>{skill}</span>)}</div></div>
         </article>)}</div>}
       </section>}
-      {page === 'jobs' && talent.length > 0 && <section className="results-section talent-preview-section"><div className="results-heading"><div><h2>Explore talent</h2><span>Discover IMVU creatives</span></div><button className="text-link" onClick={() => setPage('talent')}>View all talent</button></div><div className="talent-list">{talent.slice(0,5).map(person => <article className="talent-row" key={person.id}><div className="talent-avatar">{person.avatar_url ? <img src={person.avatar_url} alt=""/> : (person.display_name || 'U').slice(0,1).toUpperCase()}</div><div className="talent-info"><h3>{person.display_name || 'IMVU member'} <span>@{person.imvu_username || 'username'}</span></h3><p>{person.bio || 'No bio added yet.'}</p><div className="skill-tags">{(person.specialties ?? []).slice(0,4).map(skill => <span key={skill}>{skill}</span>)}</div></div></article>)}</div></section>}
+      {page === 'jobs' && talent.length > 0 && <section className="results-section talent-preview-section"><div className="results-heading"><div><h2>Explore talent</h2><span>Discover IMVU creatives</span></div><button className="text-link" onClick={() => setPage('talent')}>View all talent</button></div><div className="talent-list">{talent.slice(0,5).map(person => <article className="talent-row" key={person.id}><div className={`talent-avatar availability-${person.availability || 'available'}`} title={person.availability === 'limited' ? 'Limited availability' : person.availability === 'unavailable' ? 'Unavailable' : 'Available'} aria-label={`Availability: ${person.availability || 'available'}`}>{person.avatar_url ? <img src={person.avatar_url} alt=""/> : (person.display_name || 'U').slice(0,1).toUpperCase()}<span className="availability-indicator" aria-hidden="true"/></div><div className="talent-info"><h3>{person.display_name || 'IMVU member'} <span>@{person.imvu_username || 'username'}</span></h3><p>{person.bio || 'No bio added yet.'}</p><div className="skill-tags">{(person.specialties ?? []).slice(0,4).map(skill => <span key={skill}>{skill}</span>)}</div></div></article>)}</div></section>}
       <footer className="site-footer"><span>VUDesk is an independent platform and is not affiliated with IMVU.</span><span>Find the work. Find the talent.</span></footer>
     </main>
 
@@ -334,7 +334,7 @@ export default function App() {
 
 
 function ProfileEditorModal({ userId, onClose, onSaved }: { userId: string; onClose: () => void; onSaved: (profile: Profile) => void }) {
-  const [form, setForm] = useState<{ display_name: string; imvu_username: string; avatar_url: string; banner_url: string; bio: string; specialties: string[]; services: string[] }>({ display_name: '', imvu_username: '', avatar_url: '', banner_url: '', bio: '', specialties: [], services: [] })
+  const [form, setForm] = useState<{ display_name: string; imvu_username: string; avatar_url: string; banner_url: string; bio: string; specialties: string[]; services: string[]; availability: 'available' | 'limited' | 'unavailable' }>({ display_name: '', imvu_username: '', avatar_url: '', banner_url: '', bio: '', specialties: [], services: [], availability: 'available' })
   const [specialtyInput, setSpecialtyInput] = useState('')
   const [serviceInput, setServiceInput] = useState('')
   const [busy, setBusy] = useState(true)
@@ -347,14 +347,14 @@ function ProfileEditorModal({ userId, onClose, onSaved }: { userId: string; onCl
     async function load() {
       if (!supabase) { setError('Database connection is unavailable.'); setBusy(false); return }
       const { data, error: loadError } = await supabase.from('profiles')
-        .select('id, display_name, imvu_username, avatar_url, banner_url, bio, specialties, services')
+        .select('id, display_name, imvu_username, avatar_url, banner_url, bio, specialties, services, availability')
         .eq('id', userId).single()
       if (!alive) return
       if (loadError) setError(loadError.message)
       else setForm({
         display_name: data.display_name ?? '', imvu_username: data.imvu_username ?? '',
         avatar_url: data.avatar_url ?? '', banner_url: data.banner_url ?? '', bio: data.bio ?? '',
-        specialties: data.specialties ?? [], services: data.services ?? [],
+        specialties: data.specialties ?? [], services: data.services ?? [], availability: data.availability ?? 'available',
       })
       setBusy(false)
     }
@@ -422,11 +422,11 @@ function ProfileEditorModal({ userId, onClose, onSaved }: { userId: string; onCl
     const payload = {
       display_name: form.display_name.trim(), imvu_username: form.imvu_username.trim(),
       avatar_url: form.avatar_url.trim() || null, banner_url: form.banner_url.trim() || null,
-      bio: form.bio.trim() || null, specialties: form.specialties, services: form.services,
+      bio: form.bio.trim() || null, specialties: form.specialties, services: form.services, availability: form.availability,
     }
     const { data, error: saveError } = await supabase.from('profiles').update(payload)
       .eq('id', userId)
-      .select('id, display_name, imvu_username, avatar_url, bio, specialties, services, profile_visibility')
+      .select('id, display_name, imvu_username, avatar_url, bio, specialties, services, profile_visibility, availability')
       .single()
     if (saveError) { setError(saveError.message); setSaving(false); return }
     onSaved(data as Profile)
@@ -470,6 +470,7 @@ function ProfileEditorModal({ userId, onClose, onSaved }: { userId: string; onCl
           <label>Display name<input value={form.display_name} onChange={event => set('display_name', event.target.value)} required maxLength={60}/></label>
           <label>IMVU username<input value={form.imvu_username} onChange={event => set('imvu_username', event.target.value)} required maxLength={30}/></label>
         </div>
+        <label>Availability<select value={form.availability} onChange={event => setForm(current => ({ ...current, availability: event.target.value as 'available' | 'limited' | 'unavailable' }))}><option value="available">Available</option><option value="limited">Limited availability</option><option value="unavailable">Unavailable</option></select><span className="profile-availability-note">Shown as a status indicator on your profile picture in the talent directory.</span></label>
         <label>Bio <span className="optional">Up to 500 characters</span><textarea value={form.bio} onChange={event => set('bio', event.target.value)} rows={4} maxLength={500} placeholder="Introduce yourself and the work you do."/></label>
         <label>Specialties <span className="optional">Optional · Press Enter to add, up to 20</span><div className="skill-entry"><div className="skill-chip-list">{form.specialties.map(item => <span className="skill-chip" key={item}>{item}<button type="button" onClick={() => removeProfileTag('specialties', item)} aria-label={'Remove ' + item}><X size={12}/></button></span>)}</div><div className="skill-input-row"><input value={specialtyInput} onChange={event => setSpecialtyInput(event.target.value)} onKeyDown={event => { if (event.key === 'Enter') { event.preventDefault(); addProfileTag('specialties') } }} enterKeyHint="enter" autoComplete="off" placeholder="e.g. Clothing textures, room design" maxLength={40}/></div></div></label>
         <label>Services <span className="optional">Optional · Press Enter to add, up to 20</span><div className="skill-entry"><div className="skill-chip-list">{form.services.map(item => <span className="skill-chip" key={item}>{item}<button type="button" onClick={() => removeProfileTag('services', item)} aria-label={'Remove ' + item}><X size={12}/></button></span>)}</div><div className="skill-input-row"><input value={serviceInput} onChange={event => setServiceInput(event.target.value)} onKeyDown={event => { if (event.key === 'Enter') { event.preventDefault(); addProfileTag('services') } }} enterKeyHint="enter" autoComplete="off" placeholder="e.g. Custom outfits, product previews" maxLength={40}/></div></div></label>
