@@ -104,7 +104,6 @@ export default function App() {
   const [postOpen, setPostOpen] = useState(false)
   const [applyOpen, setApplyOpen] = useState(false)
   const [pageNumber, setPageNumber] = useState(1)
-  const [saved, setSaved] = useState<string[]>([])
   const [notifications, setNotifications] = useState<Array<{id:string; title:string; body:string; notification_type:string; data:Record<string, unknown>; read_at:string|null; created_at:string}>>([])
   const [notificationsOpen, setNotificationsOpen] = useState(false)
   const [activeApplicationId, setActiveApplicationId] = useState<string | null>(null)
@@ -211,12 +210,6 @@ export default function App() {
   }, [])
 
   useEffect(() => {
-    if (!session || !supabase) { setSaved([]); return }
-    supabase.from('saved_jobs').select('job_id').eq('user_id', session.user.id)
-      .then(({ data }) => setSaved((data ?? []).map((row: { job_id: string }) => row.job_id)))
-  }, [session])
-
-  useEffect(() => {
     if (!session || !supabase) { setNotifications([]); return }
     let alive = true
     const loadNotifications = async () => {
@@ -259,16 +252,6 @@ export default function App() {
   const totalPages = Math.max(1, Math.ceil(filteredJobs.length / pageSize))
 
   function openAuth(mode: 'login' | 'signup' = 'signup') { setAuthMode(mode); setAuthOpen(true); setProfileMenu(false) }
-  async function toggleSave(job: Job) {
-    if (!session) { openAuth(); return }
-    if (!supabase) return
-    const isSaved = saved.includes(job.id)
-    const result = isSaved
-      ? await supabase.from('saved_jobs').delete().eq('user_id', session.user.id).eq('job_id', job.id)
-      : await supabase.from('saved_jobs').insert({ user_id: session.user.id, job_id: job.id })
-    if (!result.error) setSaved(current => isSaved ? current.filter(id => id !== job.id) : [...current, job.id])
-  }
-
   if (checking || loading) return <LoadingSplash />
   if (authOpen) return <AuthScreen onAuthenticated={() => setAuthOpen(false)} initialMode={authMode} onBack={() => setAuthOpen(false)} />
 
@@ -349,7 +332,7 @@ export default function App() {
                 <div className="job-title-line"><h3>{job.title}</h3><span className="job-category">{categoryName(job.category)}</span></div>
                 <div className="job-meta"><span>{poster?.display_name || 'IMVU member'} <i>@{poster?.imvu_username || 'username'}</i></span><span><Clock3 size={13}/>{shortDate(job.published_at ?? job.created_at)}</span></div>
               </button>
-              <div className="job-side"><strong>{money(job)}</strong><span>{job.positions_count} {job.positions_count === 1 ? 'creator' : 'creators'} needed</span><span className="view-details">View details <ArrowUpRight size={13}/></span><button className={saved.includes(job.id) ? 'save-button saved' : 'save-button'} onClick={() => void toggleSave(job)} aria-label="Save job"><Bookmark size={16}/></button></div>
+              <div className="job-side"><strong>{money(job)}</strong><span>{job.positions_count} {job.positions_count === 1 ? 'creator' : 'creators'} needed</span><span className="view-details">View details <ArrowUpRight size={13}/></span></div>
             </article>
           })}</div>}
         {!loading && !error && filteredJobs.length > pageSize && <div className="pagination"><span>Page {pageNumber} of {totalPages}</span><div><button disabled={pageNumber === 1} onClick={() => setPageNumber(v => v - 1)}><ChevronLeft size={16}/></button><button disabled={pageNumber === totalPages} onClick={() => setPageNumber(v => v + 1)}><ChevronRight size={16}/></button></div></div>}
@@ -374,7 +357,7 @@ export default function App() {
         <div className="detail-copy">{selectedJob.description}</div>
         {selectedJob.skills?.length > 0 && <div className="detail-requirements"><h3>Skills</h3><div className="skill-tags">{selectedJob.skills.map(skill => <span key={skill}>{skill}</span>)}</div></div>}
         {selectedJob.requirements && <div className="detail-requirements"><h3>Additional requirements</h3><p>{selectedJob.requirements}</p></div>}
-        <div className="detail-actions">{session?.user.id === selectedJob.poster_id ? <button className="post-button" disabled>You posted this job</button> : <button className="post-button" onClick={() => { if (!session) openAuth(); else setApplyOpen(true) }}>Apply for this job <ArrowUpRight size={16}/></button>}<button className="outline-button" onClick={() => void toggleSave(selectedJob)}><Bookmark size={15}/> Save job</button></div>
+        <div className="detail-actions">{session?.user.id === selectedJob.poster_id ? <button className="post-button" disabled>You posted this job</button> : <button className="post-button" onClick={() => { if (!session) openAuth(); else setApplyOpen(true) }}>Apply for this job <ArrowUpRight size={16}/></button>}</div>
         <p className="detail-disclaimer">VUDesk connects people. Discuss scope, payment and work independently, and verify who you are dealing with before sending money.</p>
       </section>
     </div>}
