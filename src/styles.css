@@ -278,3 +278,16 @@ html::-webkit-scrollbar, body::-webkit-scrollbar, #root::-webkit-scrollbar,
   }
   .profile-editor { width:100%; }
 }
+
+
+/* Instagram-style removable skill tags in the Post a Job form. */
+.skill-entry { display:grid; gap:9px; padding:10px; background:#111215; border:1px solid #3c3d42; }
+.skill-chip-list { display:flex; flex-wrap:wrap; gap:7px; }
+.skill-chip { display:inline-flex; align-items:center; gap:7px; min-height:27px; padding:4px 7px 4px 10px; background:#302125; border:1px solid #68404a; color:#e8c7cb; font-size:10px; }
+.skill-chip button { display:grid; place-items:center; width:17px; height:17px; padding:0; border:0; background:transparent; color:#d8a4aa; cursor:pointer; }
+.skill-chip button:hover { color:#fff; }
+.skill-input-row { display:flex; gap:7px; }
+.skill-input-row input { min-width:0; flex:1; border:1px solid #3c3d42; background:#191a1d; color:#eee; padding:0 10px; height:36px; font-size:10px; }
+.skill-input-row input:focus { outline:none; border-color:#a44a54; }
+.skill-add-button { min-width:54px; padding:0 10px; border:1px solid #68404a; background:#302125; color:#e8c7cb; font-size:10px; cursor:pointer; }
+.skill-add-button:disabled { opacity:.45; cursor:not-allowed; }
