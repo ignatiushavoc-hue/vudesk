@@ -109,7 +109,7 @@ export default function ApplicationsDashboard({ userId }: { userId: string }) {
             {application.links.length > 0 && <div className="application-subsection"><h3>Portfolio & external links</h3><div className="application-link-list">{application.links.map(link => <a href={link.url} target="_blank" rel="noreferrer" key={link.id}>{link.label || (link.link_type === 'portfolio' ? 'Portfolio' : 'External link')} <ExternalLink size={13}/></a>)}</div></div>}
             <div className="application-review-actions">
               {['submitted','viewed'].includes(application.status) && <button className="outline-button" disabled={updating} onClick={() => void changeStatus(application,'shortlisted')}>Shortlist</button>}
-              {['submitted','viewed','shortlisted'].includes(application.status) && <button className="post-button" disabled={updating} onClick={() => void changeStatus(application,'awaiting_response')}>Mark interested</button>}
+              {['submitted','viewed','shortlisted'].includes(application.status) && <button className="post-button" disabled={updating} onClick={() => void changeStatus(application,'awaiting_response')}>Move to awaiting response</button>}
               {['submitted','viewed','shortlisted','awaiting_response'].includes(application.status) && <button className="application-decline" disabled={updating} onClick={() => void changeStatus(application,'declined')}>Decline</button>}
             </div>
             <p className="application-review-note">VUDesk only introduces you. Discuss scope, timing and payment directly, and verify details independently.</p>
