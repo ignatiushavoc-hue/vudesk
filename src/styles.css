@@ -1397,3 +1397,41 @@ select,
 .availability-preview { width:12px; height:12px; flex:none; border-radius:50%; background:var(--availability-available, #b45a63); border:2px solid var(--panel, #191a1d); }
 .availability-preview-limited { background:var(--availability-limited, #b58b50); }
 .availability-preview-unavailable { background:var(--availability-unavailable, #777a80); }
+
+
+/* Availability uses work-status colours, not online-presence green/red. */
+:root {
+  --availability-available: #d97732;
+  --availability-limited: #b58b50;
+  --availability-unavailable: #85858a;
+}
+.availability-indicator { background: var(--availability-available); }
+.availability-limited .availability-indicator { background: var(--availability-limited); }
+.availability-unavailable .availability-indicator { background: var(--availability-unavailable); }
+.availability-preview { background: var(--availability-available); }
+.availability-preview-limited { background: var(--availability-limited); }
+.availability-preview-unavailable { background: var(--availability-unavailable); }
+
+/* Availability dropdown inherits the active theme and highlights the chosen status. */
+.profile-editor .profile-availability-control .themed-select-trigger {
+  background: var(--panel);
+  border-color: var(--line);
+  color: var(--text);
+}
+.profile-editor .profile-availability-control .themed-select-menu {
+  background: var(--panel);
+  border-color: var(--line);
+}
+.profile-editor .profile-availability-control .themed-select-option { color: var(--text); }
+.profile-editor .profile-availability-control .themed-select-option.selected {
+  background: color-mix(in srgb, var(--availability-available) 14%, var(--panel));
+  color: var(--availability-available);
+}
+.profile-editor .availability-select-limited .themed-select-option.selected {
+  background: color-mix(in srgb, var(--availability-limited) 16%, var(--panel));
+  color: var(--availability-limited);
+}
+.profile-editor .availability-select-unavailable .themed-select-option.selected {
+  background: color-mix(in srgb, var(--availability-unavailable) 16%, var(--panel));
+  color: var(--availability-unavailable);
+}
