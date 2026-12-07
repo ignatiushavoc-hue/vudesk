@@ -49,9 +49,6 @@ export default function MessagingInbox({ userId, initialConversationId, onConver
   const [messagePendingDelete, setMessagePendingDelete] = useState<Message | null>(null)
   const messageRefs = useRef<Record<string, HTMLDivElement | null>>({})
   const touchStartRef = useRef<{ x: number; y: number } | null>(null)
-  const longPressTimerRef = useRef<ReturnType<typeof window.setTimeout> | null>(null)
-  const longPressTriggeredRef = useRef(false)
-  const [messageActionMenu, setMessageActionMenu] = useState<Message | null>(null)
   const composerRef = useRef<HTMLTextAreaElement | null>(null)
   const historyRef = useRef<HTMLDivElement | null>(null)
   const historyAtBottomRef = useRef(true)
@@ -298,45 +295,16 @@ export default function MessagingInbox({ userId, initialConversationId, onConver
           }}>{messages.length ? messages.map(message => {
             const parent = message.reply_to_message_id ? messages.find(item => item.id === message.reply_to_message_id) : null
             return <div key={message.id} ref={node => { messageRefs.current[message.id] = node }} className={message.sender_id === userId ? 'message-bubble mine' : 'message-bubble'}
-              onTouchStart={event => {
-                const touch = event.touches[0]
-                touchStartRef.current = { x: touch.clientX, y: touch.clientY }
-                longPressTriggeredRef.current = false
-                if (longPressTimerRef.current) window.clearTimeout(longPressTimerRef.current)
-                longPressTimerRef.current = window.setTimeout(() => {
-                  longPressTriggeredRef.current = true
-                  setMessageActionMenu(message)
-                  if (navigator.vibrate) navigator.vibrate(12)
-                }, 500)
-              }}
-              onTouchMove={event => {
-                if (!touchStartRef.current) return
-                const touch = event.touches[0]
-                const dx = touch.clientX - touchStartRef.current.x
-                const dy = touch.clientY - touchStartRef.current.y
-                if (Math.abs(dx) > 12 || Math.abs(dy) > 12) {
-                  if (longPressTimerRef.current) window.clearTimeout(longPressTimerRef.current)
-                  longPressTimerRef.current = null
-                }
-              }}
+              onTouchStart={event => { const touch = event.touches[0]; touchStartRef.current = { x: touch.clientX, y: touch.clientY } }}
               onTouchEnd={event => {
-                if (longPressTimerRef.current) window.clearTimeout(longPressTimerRef.current)
-                longPressTimerRef.current = null
                 if (!touchStartRef.current) return
                 const touch = event.changedTouches[0]
                 const dx = touch.clientX - touchStartRef.current.x
                 const dy = touch.clientY - touchStartRef.current.y
-                if (!longPressTriggeredRef.current && dx > 64 && Math.abs(dx) > Math.abs(dy) * 1.35) setReplyingTo(message)
+                if (dx > 64 && Math.abs(dx) > Math.abs(dy) * 1.35) setReplyingTo(message)
                 touchStartRef.current = null
-              }}
-              onTouchCancel={() => {
-                if (longPressTimerRef.current) window.clearTimeout(longPressTimerRef.current)
-                longPressTimerRef.current = null
-                touchStartRef.current = null
-              }}
-              onContextMenu={event => event.preventDefault()}>
+              }}>
               {parent && <button type="button" className="message-reply-preview" onClick={() => jumpToMessage(parent.id)}><strong>{parent.sender_id === userId ? 'You' : other?.display_name || 'Member'}</strong><span>{parent.body || 'Attachment'}</span></button>}
-              {messageActionMenu?.id === message.id && <div className="message-action-menu" onTouchStart={event => event.stopPropagation()} onClick={event => event.stopPropagation()}><button type="button" onClick={() => { setReplyingTo(message); setMessageActionMenu(null) }}><Reply size={15}/>Reply</button>{message.sender_id === userId && <button type="button" onClick={() => { setMessageActionMenu(null); void deleteMessage(message) }}><Trash2 size={15}/>Delete</button>}</div>}
               <p>{message.body}</p>
               <div className="message-bubble-footer"><small>{new Date(message.created_at).toLocaleString([], { month:'short', day:'numeric', hour:'numeric', minute:'2-digit' })}</small><div className="message-actions"><button type="button" aria-label="Reply to message" title="Reply" onClick={() => setReplyingTo(message)}><Reply size={14}/></button>{message.sender_id === userId && <button type="button" aria-label="Delete message" title="Delete message" onClick={() => void deleteMessage(message)}><Trash2 size={14}/></button>}</div></div>
             </div>
