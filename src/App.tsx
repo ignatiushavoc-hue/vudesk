@@ -93,6 +93,7 @@ export default function App() {
   const [sort, setSort] = useState('newest')
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false)
   const [selectedJob, setSelectedJob] = useState<Job | null>(null)
+  const [applicationCheck, setApplicationCheck] = useState<'idle' | 'checking' | 'eligible' | 'applied' | 'error'>('idle')
   const [profileMenu, setProfileMenu] = useState(false)
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
   const [profileEditOpen, setProfileEditOpen] = useState(false)
@@ -208,6 +209,29 @@ export default function App() {
     void load()
     return () => { alive = false }
   }, [])
+
+  useEffect(() => {
+    if (!selectedJob || !session || !supabase || selectedJob.poster_id === session.user.id) {
+      setApplicationCheck('idle')
+      return
+    }
+    let alive = true
+    setApplicationCheck('checking')
+    async function checkApplication() {
+      const { data, error: lookupError } = await supabase!
+        .from('job_applications')
+        .select('id')
+        .eq('job_id', selectedJob!.id)
+        .eq('applicant_id', session!.user.id)
+        .neq('status', 'withdrawn')
+        .limit(1)
+        .maybeSingle()
+      if (!alive) return
+      setApplicationCheck(lookupError ? 'error' : data ? 'applied' : 'eligible')
+    }
+    void checkApplication()
+    return () => { alive = false }
+  }, [selectedJob?.id, selectedJob?.poster_id, session?.user.id])
 
   useEffect(() => {
     if (!session || !supabase) { setNotifications([]); return }
@@ -357,7 +381,7 @@ export default function App() {
         <div className="detail-copy">{selectedJob.description}</div>
         {selectedJob.skills?.length > 0 && <div className="detail-requirements"><h3>Skills</h3><div className="skill-tags">{selectedJob.skills.map(skill => <span key={skill}>{skill}</span>)}</div></div>}
         {selectedJob.requirements && <div className="detail-requirements"><h3>Additional requirements</h3><p>{selectedJob.requirements}</p></div>}
-        <div className="detail-actions">{session?.user.id === selectedJob.poster_id ? <button className="post-button" disabled>You posted this job</button> : <button className="post-button" onClick={() => { if (!session) openAuth(); else setApplyOpen(true) }}>Apply for this job <ArrowUpRight size={16}/></button>}</div>
+        <div className="detail-actions">{session?.user.id === selectedJob.poster_id ? <button className="post-button" disabled>You posted this job</button> : <button className="post-button" disabled={Boolean(session && applicationCheck !== 'eligible')} onClick={() => { if (!session) openAuth(); else if (applicationCheck === 'eligible') setApplyOpen(true) }}>{!session ? 'Apply for this job' : applicationCheck === 'checking' ? 'Checking application…' : applicationCheck === 'applied' ? 'Already applied' : applicationCheck === 'error' ? 'Unable to check application' : 'Apply for this job'}{applicationCheck === 'eligible' || !session ? <ArrowUpRight size={16}/> : null}</button>}</div>
         <p className="detail-disclaimer">VUDesk connects people. Discuss scope, payment and work independently, and verify who you are dealing with before sending money.</p>
       </section>
     </div>}
