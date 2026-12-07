@@ -4,7 +4,7 @@ import type { Session } from '@supabase/supabase-js'
 import AuthScreen from './AuthScreen'
 import LoadingSplash from './LoadingSplash'
 import { supabase } from './lib/supabase'
-import { ArrowUpRight, Search, SlidersHorizontal, BriefcaseBusiness, Plus, X, ChevronLeft, ChevronRight, Clock3, Bookmark, LogOut, UserRound, Menu } from 'lucide-react'
+import { ArrowUpRight, Search, SlidersHorizontal, BriefcaseBusiness, Plus, X, ChevronLeft, ChevronRight, Clock3, Bookmark, LogOut, UserRound, Menu, Settings } from 'lucide-react'
 
 type Job = {
   id: string; poster_id: string; title: string; category: string; job_type: string
@@ -15,7 +15,7 @@ type Job = {
 type Profile = {
   id: string; display_name: string | null; imvu_username: string | null
   avatar_url: string | null; bio: string | null; specialties: string[] | null
-  services: string[] | null; availability: string; profile_visibility: string
+  services: string[] | null; profile_visibility: string
 }
 const categories = [
   ['all', 'All categories'], ['clothing_fashion', 'Clothing & fashion'], ['accessories', 'Accessories'],
@@ -95,6 +95,7 @@ export default function App() {
   const [profileMenu, setProfileMenu] = useState(false)
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
   const [profileEditOpen, setProfileEditOpen] = useState(false)
+  const [settingsOpen, setSettingsOpen] = useState(false)
   const [postOpen, setPostOpen] = useState(false)
   const [applyOpen, setApplyOpen] = useState(false)
   const [pageNumber, setPageNumber] = useState(1)
@@ -123,7 +124,7 @@ export default function App() {
 
   // Lock the document behind every modal while preserving the page's scroll position.
   useEffect(() => {
-    const modalOpen = Boolean(selectedJob || profileEditOpen || postOpen || applyOpen || mobileMenuOpen)
+    const modalOpen = Boolean(selectedJob || profileEditOpen || settingsOpen || postOpen || applyOpen || mobileMenuOpen)
     if (!modalOpen) return
 
     const scrollY = window.scrollY
@@ -154,7 +155,7 @@ export default function App() {
       body.style.width = previous.bodyWidth
       window.scrollTo(0, scrollY)
     }
-  }, [selectedJob, profileEditOpen, postOpen, applyOpen, mobileMenuOpen])
+  }, [selectedJob, profileEditOpen, settingsOpen, postOpen, applyOpen, mobileMenuOpen])
 
   useEffect(() => {
     if (!supabase) { setChecking(false); return }
@@ -177,7 +178,7 @@ export default function App() {
       const rows = (data ?? []) as Job[]
       setJobs(rows)
       const { data: people } = await supabase.from('profiles')
-        .select('id, display_name, imvu_username, avatar_url, bio, specialties, services, availability, profile_visibility')
+        .select('id, display_name, imvu_username, avatar_url, bio, specialties, services, profile_visibility')
         .eq('profile_visibility', 'public').limit(200)
       if (alive) setProfiles((people ?? []) as Profile[])
       setLoading(false)
@@ -235,7 +236,7 @@ export default function App() {
         <button className="post-button" onClick={() => session ? setPostOpen(true) : openAuth()}><Plus size={16}/> Post a Job</button>
         {session ? <div className="account-wrap">
           <button className="account-button" onClick={() => setProfileMenu(v => !v)} aria-label="Account menu"><UserRound size={17}/></button>
-          {profileMenu && <div className="account-menu"><span>{session.user.email}</span><button onClick={() => { setProfileEditOpen(true); setProfileMenu(false) }}><UserRound size={15}/> Edit profile</button><button onClick={() => { void supabase?.auth.signOut(); setProfileMenu(false) }}><LogOut size={15}/> Sign out</button></div>}
+          {profileMenu && <div className="account-menu"><span>{session.user.email}</span><button onClick={() => { setProfileEditOpen(true); setProfileMenu(false) }}><UserRound size={15}/> Edit profile</button><button onClick={() => { setSettingsOpen(true); setProfileMenu(false) }}><Settings size={15}/> Settings</button><button onClick={() => { void supabase?.auth.signOut(); setProfileMenu(false) }}><LogOut size={15}/> Sign out</button></div>}
         </div> : <button className="sign-in-button" onClick={() => openAuth('login')}>Sign in</button>}
         <button className="mobile-menu-toggle" type="button" aria-label="Open navigation menu" aria-expanded={mobileMenuOpen} onClick={() => setMobileMenuOpen(true)}><Menu size={21}/></button>
       </div>
@@ -250,7 +251,7 @@ export default function App() {
         </nav>
         <div className="mobile-drawer-footer">
           <button className="post-button" onClick={() => { setMobileMenuOpen(false); session ? setPostOpen(true) : openAuth() }}><Plus size={16}/> Post a Job</button>
-          {session ? <button className="mobile-drawer-account" onClick={() => { setMobileMenuOpen(false); setProfileEditOpen(true) }}><UserRound size={16}/> Edit profile</button> : <button className="mobile-drawer-account" onClick={() => { setMobileMenuOpen(false); openAuth('login') }}>Sign in</button>}
+          {session ? <><button className="mobile-drawer-account" onClick={() => { setMobileMenuOpen(false); setProfileEditOpen(true) }}><UserRound size={16}/> Edit profile</button><button className="mobile-drawer-account" onClick={() => { setMobileMenuOpen(false); setSettingsOpen(true) }}><Settings size={16}/> Settings</button></> : <button className="mobile-drawer-account" onClick={() => { setMobileMenuOpen(false); openAuth('login') }}>Sign in</button>}
         </div>
       </aside>
     </div>}
@@ -304,10 +305,9 @@ export default function App() {
         {loading ? <div className="empty-results">Loading creators…</div> : <div className="talent-list">{talent.map(person => <article className="talent-row" key={person.id}>
           <div className="talent-avatar">{person.avatar_url ? <img src={person.avatar_url} alt=""/> : (person.display_name || 'U').slice(0,1).toUpperCase()}</div>
           <div className="talent-info"><h3>{person.display_name || 'IMVU member'} <span>@{person.imvu_username || 'username'}</span></h3><p>{person.bio || 'No bio added yet.'}</p><div className="skill-tags">{(person.specialties ?? []).slice(0,4).map(skill => <span key={skill}>{skill}</span>)}</div></div>
-          <div className="talent-status">{person.availability === 'available' ? 'Available' : person.availability === 'limited' ? 'Limited' : 'Unavailable'}</div>
         </article>)}</div>}
       </section>}
-      {page === 'jobs' && talent.length > 0 && <section className="results-section talent-preview-section"><div className="results-heading"><div><h2>Explore talent</h2><span>Discover IMVU creatives</span></div><button className="text-link" onClick={() => setPage('talent')}>View all talent</button></div><div className="talent-list">{talent.slice(0,5).map(person => <article className="talent-row" key={person.id}><div className="talent-avatar">{person.avatar_url ? <img src={person.avatar_url} alt=""/> : (person.display_name || 'U').slice(0,1).toUpperCase()}</div><div className="talent-info"><h3>{person.display_name || 'IMVU member'} <span>@{person.imvu_username || 'username'}</span></h3><p>{person.bio || 'No bio added yet.'}</p><div className="skill-tags">{(person.specialties ?? []).slice(0,4).map(skill => <span key={skill}>{skill}</span>)}</div></div><div className="talent-status">{person.availability === 'available' ? 'Available' : person.availability === 'limited' ? 'Limited' : 'Unavailable'}</div></article>)}</div></section>}
+      {page === 'jobs' && talent.length > 0 && <section className="results-section talent-preview-section"><div className="results-heading"><div><h2>Explore talent</h2><span>Discover IMVU creatives</span></div><button className="text-link" onClick={() => setPage('talent')}>View all talent</button></div><div className="talent-list">{talent.slice(0,5).map(person => <article className="talent-row" key={person.id}><div className="talent-avatar">{person.avatar_url ? <img src={person.avatar_url} alt=""/> : (person.display_name || 'U').slice(0,1).toUpperCase()}</div><div className="talent-info"><h3>{person.display_name || 'IMVU member'} <span>@{person.imvu_username || 'username'}</span></h3><p>{person.bio || 'No bio added yet.'}</p><div className="skill-tags">{(person.specialties ?? []).slice(0,4).map(skill => <span key={skill}>{skill}</span>)}</div></div></article>)}</div></section>}
       <footer className="site-footer"><span>VUDesk is an independent platform and is not affiliated with IMVU.</span><span>Find the work. Find the talent.</span></footer>
     </main>
 
@@ -325,6 +325,7 @@ export default function App() {
         <p className="detail-disclaimer">VUDesk connects people. Discuss scope, payment and work independently, and verify who you are dealing with before sending money.</p>
       </section>
     </div>}
+    {settingsOpen && session && <SettingsModal userId={session.user.id} onClose={() => setSettingsOpen(false)} />}
     {profileEditOpen && session && <ProfileEditorModal userId={session.user.id} onClose={() => { setProfileEditOpen(false); setProfileMenu(false) }} onSaved={profile => { setProfiles(current => [...current.filter(item => item.id !== profile.id), profile]); setProfileEditOpen(false); setProfileMenu(false) }} />}
     {postOpen && <PostJobModal onClose={() => setPostOpen(false)} onCreated={job => { setJobs(current => [job, ...current]); setPostOpen(false); setSelectedJob(job) }} userId={session!.user.id}/>}
     {applyOpen && selectedJob && session && <ApplyModal job={selectedJob} userId={session.user.id} onClose={() => setApplyOpen(false)} onSubmitted={() => { setApplyOpen(false); setSelectedJob(null) }}/>}
@@ -333,7 +334,7 @@ export default function App() {
 
 
 function ProfileEditorModal({ userId, onClose, onSaved }: { userId: string; onClose: () => void; onSaved: (profile: Profile) => void }) {
-  const [form, setForm] = useState<{ display_name: string; imvu_username: string; avatar_url: string; banner_url: string; bio: string; specialties: string[]; services: string[]; availability: string; profile_visibility: string }>({ display_name: '', imvu_username: '', avatar_url: '', banner_url: '', bio: '', specialties: [], services: [], availability: 'available', profile_visibility: 'public' })
+  const [form, setForm] = useState<{ display_name: string; imvu_username: string; avatar_url: string; banner_url: string; bio: string; specialties: string[]; services: string[] }>({ display_name: '', imvu_username: '', avatar_url: '', banner_url: '', bio: '', specialties: [], services: [] })
   const [specialtyInput, setSpecialtyInput] = useState('')
   const [serviceInput, setServiceInput] = useState('')
   const [busy, setBusy] = useState(true)
@@ -346,7 +347,7 @@ function ProfileEditorModal({ userId, onClose, onSaved }: { userId: string; onCl
     async function load() {
       if (!supabase) { setError('Database connection is unavailable.'); setBusy(false); return }
       const { data, error: loadError } = await supabase.from('profiles')
-        .select('id, display_name, imvu_username, avatar_url, banner_url, bio, specialties, services, availability, profile_visibility')
+        .select('id, display_name, imvu_username, avatar_url, banner_url, bio, specialties, services')
         .eq('id', userId).single()
       if (!alive) return
       if (loadError) setError(loadError.message)
@@ -354,7 +355,6 @@ function ProfileEditorModal({ userId, onClose, onSaved }: { userId: string; onCl
         display_name: data.display_name ?? '', imvu_username: data.imvu_username ?? '',
         avatar_url: data.avatar_url ?? '', banner_url: data.banner_url ?? '', bio: data.bio ?? '',
         specialties: data.specialties ?? [], services: data.services ?? [],
-        availability: data.availability ?? 'available', profile_visibility: data.profile_visibility ?? 'public',
       })
       setBusy(false)
     }
@@ -362,7 +362,7 @@ function ProfileEditorModal({ userId, onClose, onSaved }: { userId: string; onCl
     return () => { alive = false }
   }, [userId])
 
-  const set = (key: 'display_name' | 'imvu_username' | 'avatar_url' | 'banner_url' | 'bio' | 'availability' | 'profile_visibility', value: string) => setForm(current => ({ ...current, [key]: value }))
+  const set = (key: 'display_name' | 'imvu_username' | 'avatar_url' | 'banner_url' | 'bio', value: string) => setForm(current => ({ ...current, [key]: value }))
   function addProfileTag(field: 'specialties' | 'services') {
     const value = (field === 'specialties' ? specialtyInput : serviceInput).trim().replace(/,$/, '')
     if (!value) return
@@ -423,11 +423,10 @@ function ProfileEditorModal({ userId, onClose, onSaved }: { userId: string; onCl
       display_name: form.display_name.trim(), imvu_username: form.imvu_username.trim(),
       avatar_url: form.avatar_url.trim() || null, banner_url: form.banner_url.trim() || null,
       bio: form.bio.trim() || null, specialties: form.specialties, services: form.services,
-      availability: form.availability, profile_visibility: form.profile_visibility,
     }
     const { data, error: saveError } = await supabase.from('profiles').update(payload)
       .eq('id', userId)
-      .select('id, display_name, imvu_username, avatar_url, bio, specialties, services, availability, profile_visibility')
+      .select('id, display_name, imvu_username, avatar_url, bio, specialties, services, profile_visibility')
       .single()
     if (saveError) { setError(saveError.message); setSaving(false); return }
     onSaved(data as Profile)
@@ -474,12 +473,55 @@ function ProfileEditorModal({ userId, onClose, onSaved }: { userId: string; onCl
         <label>Bio <span className="optional">Up to 500 characters</span><textarea value={form.bio} onChange={event => set('bio', event.target.value)} rows={4} maxLength={500} placeholder="Introduce yourself and the work you do."/></label>
         <label>Specialties <span className="optional">Optional · Press Enter to add, up to 20</span><div className="skill-entry"><div className="skill-chip-list">{form.specialties.map(item => <span className="skill-chip" key={item}>{item}<button type="button" onClick={() => removeProfileTag('specialties', item)} aria-label={'Remove ' + item}><X size={12}/></button></span>)}</div><div className="skill-input-row"><input value={specialtyInput} onChange={event => setSpecialtyInput(event.target.value)} onKeyDown={event => { if (event.key === 'Enter') { event.preventDefault(); addProfileTag('specialties') } }} enterKeyHint="enter" autoComplete="off" placeholder="e.g. Clothing textures, room design" maxLength={40}/></div></div></label>
         <label>Services <span className="optional">Optional · Press Enter to add, up to 20</span><div className="skill-entry"><div className="skill-chip-list">{form.services.map(item => <span className="skill-chip" key={item}>{item}<button type="button" onClick={() => removeProfileTag('services', item)} aria-label={'Remove ' + item}><X size={12}/></button></span>)}</div><div className="skill-input-row"><input value={serviceInput} onChange={event => setServiceInput(event.target.value)} onKeyDown={event => { if (event.key === 'Enter') { event.preventDefault(); addProfileTag('services') } }} enterKeyHint="enter" autoComplete="off" placeholder="e.g. Custom outfits, product previews" maxLength={40}/></div></div></label>
-        <div className="form-two">
-          <label>Availability<ThemedSelect value={form.availability} onChange={value => set('availability', value)} options={[{value:'available',label:'Available'},{value:'limited',label:'Limited availability'},{value:'unavailable',label:'Unavailable'}]}/></label>
-          <label>Profile visibility<ThemedSelect value={form.profile_visibility} onChange={value => set('profile_visibility', value)} options={[{value:'public',label:'Public in talent directory'},{value:'hidden',label:'Hidden from directory'}]}/></label>
-        </div>
         {error && <p className="form-error">{error}</p>}
         <div className="post-modal-foot"><p>Your email and account details are not shown on your public profile.</p><button className="post-button" disabled={saving || uploading !== null}>{uploading ? 'Uploading image…' : saving ? 'Saving…' : 'Save profile'}</button></div>
+      </form>}
+    </section>
+  </div>
+}
+
+
+function SettingsModal({ userId, onClose }: { userId: string; onClose: () => void }) {
+  const [visibility, setVisibility] = useState('public')
+  const [busy, setBusy] = useState(true)
+  const [saving, setSaving] = useState(false)
+  const [error, setError] = useState('')
+
+  useEffect(() => {
+    let alive = true
+    async function load() {
+      if (!supabase) { setError('Database connection is unavailable.'); setBusy(false); return }
+      const { data, error: loadError } = await supabase.from('profiles').select('profile_visibility').eq('id', userId).single()
+      if (!alive) return
+      if (loadError) setError(loadError.message)
+      else setVisibility(data.profile_visibility ?? 'public')
+      setBusy(false)
+    }
+    void load()
+    return () => { alive = false }
+  }, [userId])
+
+  async function save(event: FormEvent) {
+    event.preventDefault()
+    if (!supabase) return
+    setSaving(true)
+    setError('')
+    const { error: saveError } = await supabase.from('profiles').update({ profile_visibility: visibility }).eq('id', userId)
+    if (saveError) { setError(saveError.message); setSaving(false); return }
+    onClose()
+    window.location.reload()
+  }
+
+  return <div className="detail-backdrop" onMouseDown={event => { if (event.target === event.currentTarget) onClose() }}>
+    <section className="post-modal" role="dialog" aria-modal="true" aria-labelledby="settings-title">
+      <div className="modal-top"><div><div className="overline">ACCOUNT PREFERENCES</div><h2 id="settings-title">Settings</h2></div><button className="detail-close" onClick={onClose} aria-label="Close"><X size={18}/></button></div>
+      {busy ? <p className="profile-editor-note">Loading settings…</p> : <form onSubmit={save}>
+        <label>Profile visibility <span className="optional">Control whether your profile appears in the public talent directory.</span>
+          <ThemedSelect value={visibility} onChange={setVisibility} options={[{value:'public',label:'Public in talent directory'},{value:'hidden',label:'Hidden from directory'}]}/>
+        </label>
+        <p className="profile-editor-note">Hiding your profile removes it from talent discovery. It does not delete your account or profile information.</p>
+        {error && <p className="form-error">{error}</p>}
+        <div className="post-modal-foot"><span/><button className="post-button" disabled={saving}>{saving ? 'Saving…' : 'Save settings'}</button></div>
       </form>}
     </section>
   </div>
