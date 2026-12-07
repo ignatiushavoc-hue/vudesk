@@ -11,6 +11,28 @@ type Conversation = {
 type Profile = { id: string; display_name: string | null; imvu_username: string | null; avatar_url: string | null }
 type Message = { id: string; conversation_id: string; sender_id: string; body: string; read_at: string | null; created_at: string }
 
+function formatInboxTime(timestamp: string) {
+  const date = new Date(timestamp)
+  const now = new Date()
+  const elapsed = Math.max(0, now.getTime() - date.getTime())
+  const minutes = Math.floor(elapsed / 60000)
+  const hours = Math.floor(elapsed / 3600000)
+  const days = Math.floor(elapsed / 86400000)
+  const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime()
+  const startOfDate = new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime()
+  const calendarDaysAgo = Math.floor((startOfToday - startOfDate) / 86400000)
+
+  if (minutes < 1) return 'Just now'
+  if (minutes < 60) return `${minutes} min ago`
+  if (hours < 24 && calendarDaysAgo === 0) return `${hours} ${hours === 1 ? 'hour' : 'hours'} ago`
+  if (calendarDaysAgo === 1) return 'Yesterday'
+  if (days < 7) return `${Math.max(2, calendarDaysAgo)} days ago`
+  if (days < 28) {
+    const weeks = Math.floor(days / 7)
+    return `${weeks} ${weeks === 1 ? 'week' : 'weeks'} ago`
+  }
+  return date.toLocaleDateString('en-GB', { day: '2-digit', month: 'short' })
+}
 export default function MessagingInbox({ userId, initialConversationId, onConversationOpened }: {
   userId: string
   initialConversationId?: string | null
@@ -155,7 +177,7 @@ export default function MessagingInbox({ userId, initialConversationId, onConver
             const unread = unreadConversationIds.includes(conversation.id)
             return <button key={conversation.id} className={`message-conversation${active ? ' active' : ''}${unread ? ' unread' : ''}`} onClick={() => { setSelectedId(conversation.id); onConversationOpened?.() }}>
               {person?.avatar_url ? <img src={person.avatar_url} alt=""/> : <span className="message-avatar">{(person?.display_name || 'U').slice(0,1).toUpperCase()}</span>}
-              <span className="message-conversation-copy"><span className="message-conversation-top"><strong>{person?.display_name || 'VUDesk member'}</strong><small>{latest ? new Date(latest.created_at).toLocaleDateString() : ''}</small></span><small className="message-conversation-preview">{latest ? `${latest.sender_id === userId ? 'You: ' : ''}${latest.body}` : `@${person?.imvu_username || 'username'}`}</small></span>{unread && <span className="message-unread-dot" aria-label="Unread messages"/>}
+              <span className="message-conversation-copy"><span className="message-conversation-top"><strong>{person?.display_name || 'VUDesk member'}</strong><small className="message-conversation-time">{latest ? formatInboxTime(latest.created_at) : ''}</small></span><small className="message-conversation-preview">{latest ? `${latest.sender_id === userId ? 'You: ' : ''}${latest.body}` : `@${person?.imvu_username || 'username'}`}</small></span>{unread && <span className="message-unread-dot" aria-label="Unread messages"/>}
             </button>
           })}
       </aside>
