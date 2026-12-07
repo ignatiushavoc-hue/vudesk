@@ -2127,7 +2127,7 @@ color:#b42318;
 
 /* Header notifications */
 .notification-wrap { position:relative; display:flex; align-items:center; }
-.notification-button { position:relative; width:36px; height:36px; display:grid; place-items:center; border:1px solid var(--line-strong); border-radius:50%; background:var(--panel); color:var(--text); }
+.notification-button { position:relative; width:36px; height:36px; display:grid; place-items:center; border:1px solid var(--line-strong); border-radius:10px; background:var(--panel-raised); color:var(--text); }
 .notification-button:hover { border-color:var(--accent); color:var(--accent); }
 .notification-dot { position:absolute; top:5px; right:5px; width:8px; height:8px; border:1.5px solid var(--bg); border-radius:50%; background:var(--accent); }
 .notification-menu { position:absolute; z-index:60; top:46px; right:0; width:min(360px, calc(100vw - 28px)); max-height:min(480px,70vh); overflow:auto; border:1px solid var(--line-strong); border-radius:10px; background:var(--panel); box-shadow:0 16px 44px #0003; }
