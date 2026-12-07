@@ -37,8 +37,9 @@ export default function MessagingInbox({ userId, initialConversationId, onConver
   const orderedConversations = useMemo(() => conversations, [conversations])
 
   async function loadInbox() {
-    if (!supabase) { setError('Messaging is unavailable.'); setBusy(false); return }
-    const { data, error: loadError } = await supabase.from('conversations')
+    const client = supabase
+    if (!client) { setError('Messaging is unavailable.'); setBusy(false); return }
+    const { data, error: loadError } = await client.from('conversations')
       .select('id,participant_one,participant_two,last_message_at')
       .or(`participant_one.eq.${userId},participant_two.eq.${userId}`)
       .order('last_message_at', { ascending: false, nullsFirst: false })
@@ -48,10 +49,10 @@ export default function MessagingInbox({ userId, initialConversationId, onConver
     const conversationIds = rows.map(row => row.id)
     if (conversationIds.length) {
       const [latestResults, unreadResult] = await Promise.all([
-        Promise.all(conversationIds.map(id => supabase.from('conversation_messages')
+        Promise.all(conversationIds.map(id => client.from('conversation_messages')
           .select('id,conversation_id,sender_id,body,read_at,created_at')
           .eq('conversation_id', id).order('created_at', { ascending: false }).limit(1).maybeSingle())),
-        supabase.from('conversation_messages').select('conversation_id')
+        client.from('conversation_messages').select('conversation_id')
           .in('conversation_id', conversationIds).neq('sender_id', userId).is('read_at', null),
       ])
       const latest: Record<string, Message> = {}
@@ -66,7 +67,7 @@ export default function MessagingInbox({ userId, initialConversationId, onConver
     }
     const ids = [...new Set(rows.flatMap(row => [row.participant_one, row.participant_two]))]
     if (ids.length) {
-      const { data: profileRows } = await supabase.from('profiles')
+      const { data: profileRows } = await client.from('profiles')
         .select('id,display_name,imvu_username,avatar_url').in('id', ids)
       setProfiles((profileRows ?? []) as Profile[])
     } else setProfiles([])
