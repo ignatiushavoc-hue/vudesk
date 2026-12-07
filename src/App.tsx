@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import type { FormEvent } from 'react'
 import type { Session } from '@supabase/supabase-js'
 import AuthScreen from './AuthScreen'
+import LoadingSplash from './LoadingSplash'
 import { supabase } from './lib/supabase'
 import { ArrowUpRight, Search, SlidersHorizontal, BriefcaseBusiness, Plus, X, ChevronLeft, ChevronRight, Clock3, Bookmark, LogOut, UserRound, Menu } from 'lucide-react'
 
@@ -196,7 +197,7 @@ export default function App() {
     if (!result.error) setSaved(current => isSaved ? current.filter(id => id !== job.id) : [...current, job.id])
   }
 
-  if (checking) return <div className="site-loading">Loading VUDesk…</div>
+  if (checking || loading) return <LoadingSplash />
   if (authOpen) return <AuthScreen onAuthenticated={() => setAuthOpen(false)} initialMode={authMode} onBack={() => setAuthOpen(false)} />
 
   return <div className="site-shell">
