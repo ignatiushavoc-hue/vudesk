@@ -86,6 +86,7 @@ export default function App() {
   const [search, setSearch] = useState('')
   const [category, setCategory] = useState('all')
   const [sort, setSort] = useState('newest')
+  const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false)
   const [selectedJob, setSelectedJob] = useState<Job | null>(null)
   const [profileMenu, setProfileMenu] = useState(false)
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
@@ -240,10 +241,15 @@ export default function App() {
 
       {page !== 'how' && <section className="search-panel">
         <div className="search-input-wrap"><Search size={18}/><input value={search} onChange={e => { setSearch(e.target.value); setPageNumber(1) }} placeholder={page === 'jobs' ? 'Search jobs, skills or keywords' : 'Search names, usernames or skills'} /></div>
-        {page === 'jobs' && <div className="filter-row">
-          <label><SlidersHorizontal size={15}/><ThemedSelect value={category} onChange={value => { setCategory(value); setPageNumber(1) }} options={categories.map(([value, label]) => ({ value, label }))}/></label>
-          <label><ThemedSelect value={sort} onChange={setSort} options={[{value:"newest",label:"Newest first"},{value:"oldest",label:"Oldest first"}]}/></label>
-        </div>}
+        {page === 'jobs' && <>
+          <button className="mobile-filter-toggle" type="button" aria-expanded={mobileFiltersOpen} onClick={() => setMobileFiltersOpen(open => !open)}>
+            <SlidersHorizontal size={16}/>{mobileFiltersOpen ? 'Hide filters' : 'Filters'}
+          </button>
+          <div className={`filter-row${mobileFiltersOpen ? ' mobile-filters-open' : ''}`}>
+            <label><SlidersHorizontal size={15}/><ThemedSelect value={category} onChange={value => { setCategory(value); setPageNumber(1) }} options={categories.map(([value, label]) => ({ value, label }))}/></label>
+            <label><ThemedSelect value={sort} onChange={setSort} options={[{value:"newest",label:"Newest first"},{value:"oldest",label:"Oldest first"}]}/></label>
+          </div>
+        </>}
       </section>}
 
       {page === 'how' ? <section className="how-page">
