@@ -822,7 +822,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-vis
 /* Refined talent directory cards and compact mobile header. */
 .talent-list {
   display:grid;
-  gap:10px;
+  gap:8px;
   border:0;
 }
 .talent-row {
@@ -831,10 +831,10 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-vis
   padding:16px;
   border:1px solid var(--line);
   border-radius:16px;
-  gap:14px;
+  gap:16px;
 }
 .talent-avatar {
-  border-radius:16px;
+  border-radius:8px;
   overflow:hidden;
 }
 .talent-avatar img {
@@ -877,7 +877,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-vis
     height:36px;
   }
   .talent-row {
-    padding:14px;
+    padding:16px;
   }
 }
 
