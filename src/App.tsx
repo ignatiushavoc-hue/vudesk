@@ -628,6 +628,29 @@ function ApplyModal({ job, userId, onClose, onSubmitted }: { job: Job; userId: s
   const [error, setError] = useState('')
   const [submitted, setSubmitted] = useState(false)
   const [submitNotice, setSubmitNotice] = useState('')
+  const [existingApplication, setExistingApplication] = useState(false)
+  const [checkingExistingApplication, setCheckingExistingApplication] = useState(true)
+
+  useEffect(() => {
+    let alive = true
+    async function checkExistingApplication() {
+      if (!supabase) { setCheckingExistingApplication(false); return }
+      const { data, error: lookupError } = await supabase
+        .from('job_applications')
+        .select('id')
+        .eq('job_id', job.id)
+        .eq('applicant_id', userId)
+        .neq('status', 'withdrawn')
+        .limit(1)
+        .maybeSingle()
+      if (!alive) return
+      if (!lookupError && data) setExistingApplication(true)
+      setCheckingExistingApplication(false)
+    }
+    void checkExistingApplication()
+    return () => { alive = false }
+  }, [job.id, userId])
+
   function updateLink(index: number, field: 'label' | 'url', value: string) {
     setLinks(current => current.map((link, i) => i === index ? { ...link, [field]: value } : link))
   }
@@ -644,6 +667,7 @@ function ApplyModal({ job, userId, onClose, onSubmitted }: { job: Job; userId: s
   async function submit(event: FormEvent) {
     event.preventDefault()
     if (job.poster_id === userId) { setError('You cannot apply to your own job listing.'); return }
+    if (existingApplication) { setError("You've already applied to this listing. You can't apply again unless your previous application is withdrawn."); return }
     if (!supabase) { setError('Database connection is unavailable.'); return }
     const attachedLinks = links
       .map(link => ({ label: link.label.trim(), url: link.url.trim() }))
@@ -659,7 +683,15 @@ function ApplyModal({ job, userId, onClose, onSubmitted }: { job: Job; userId: s
       applicant_id: userId,
       introduction: introduction.trim(),
     }).select('id').single()
-    if (submitError || !application) { setError(submitError?.message ?? 'Your application could not be submitted.'); setBusy(false); return }
+    if (submitError || !application) {
+      const isDuplicateApplication = submitError?.code === '23505' ||
+        submitError?.message.includes('job_applications_one_nonwithdrawn_per_applicant')
+      setError(isDuplicateApplication
+        ? "You've already applied to this listing. You can't apply again unless your previous application is withdrawn."
+        : 'Your application could not be submitted. Please try again.')
+      setBusy(false)
+      return
+    }
 
     const notices: string[] = []
     if (attachedLinks.length) {
@@ -719,6 +751,7 @@ function ApplyModal({ job, userId, onClose, onSubmitted }: { job: Job; userId: s
       </div> : <>
         <div className="modal-top"><div><div className="overline">JOB APPLICATION</div><h2 id="apply-title">{job.title}</h2></div><button className="detail-close" onClick={onClose}><X size={18}/></button></div>
         <p className="apply-hint">Make your case for this project. Your VUDesk profile is included automatically, so focus on the experience and work that make you a good fit.</p>
+        {existingApplication && <p className="form-error" role="status">You've already applied to this listing. You can't apply again unless your previous application is withdrawn.</p>}
         <form onSubmit={submit}>
           <div className="apply-section-heading"><span>01</span><div><strong>Your message</strong><small>Tell the poster why you're right for this job.</small></div></div>
           <label>Cover letter <span className="optional">50–1,000 characters</span><textarea className="apply-cover-letter" value={introduction} onChange={event => setIntroduction(event.target.value)} minLength={50} maxLength={1000} rows={7} required placeholder="Hi! I'm interested in this project because… Share relevant experience, skills and how you'd approach the work."/></label>
@@ -750,7 +783,7 @@ function ApplyModal({ job, userId, onClose, onSubmitted }: { job: Job; userId: s
           </div>
           <div className="apply-timing-note"><strong>Discuss the timeline later.</strong><span>Start dates, deadlines and availability are best agreed directly between you and the job poster if they want to move forward.</span></div>
           {error && <p className="form-error">{error}</p>}
-          <div className="post-modal-foot"><p>Your application, images and links are visible only to you and the job poster.</p><button className="post-button" disabled={busy || introduction.trim().length < 50}>{busy ? 'Submitting…' : 'Send application'} <ArrowUpRight size={16}/></button></div>
+          <div className="post-modal-foot"><p>Your application, images and links are visible only to you and the job poster.</p><button className="post-button" disabled={busy || checkingExistingApplication || existingApplication || introduction.trim().length < 50}>{busy ? 'Submitting…' : checkingExistingApplication ? 'Checking…' : existingApplication ? 'Already applied' : 'Send application'} <ArrowUpRight size={16}/></button></div>
         </form>
       </>}
     </section>
