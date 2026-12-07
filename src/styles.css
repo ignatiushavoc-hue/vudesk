@@ -1352,3 +1352,11 @@ select,
   height:16px;
   flex:none;
 }
+
+
+/* Make the top edge of the first How It Works step follow the same curve
+   as the step panels, rather than leaving the outer rule square. */
+.how-steps {
+  border-radius:16px;
+  overflow:hidden;
+}
