@@ -2160,3 +2160,16 @@ color:#b42318;
 .application-image-lightbox > img { display:block; max-width:min(1100px,100%); max-height:calc(100vh - 120px); width:auto; height:auto; object-fit:contain; cursor:default; }
 .application-image-lightbox > span { max-width:100%; color:#f5f5f5; font-size:12px; text-align:center; overflow-wrap:anywhere; }
 .application-image-lightbox-close { position:absolute; top:18px; right:18px; display:grid; place-items:center; width:40px; height:40px; border:1px solid rgba(255,255,255,.28); border-radius:50%; background:rgba(255,255,255,.08); color:#fff; cursor:pointer; }
+
+
+/* Lock the page behind the work-sample lightbox and keep the preview clean. */
+.application-image-lightbox {
+  overflow:hidden;
+  overscroll-behavior:contain;
+  touch-action:none;
+}
+.application-image-lightbox > img {
+  max-height:calc(100dvh - 88px);
+}
+.application-image-lightbox > span { display:none; }
+.application-image-preview > span { display:none; }
