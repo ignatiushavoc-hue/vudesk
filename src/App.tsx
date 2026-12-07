@@ -383,9 +383,9 @@ export default function App() {
         </div>
       </aside>
     </div>}
-    <main className="site-main">
+    <main className={`site-main${page === 'messages' ? ' messages-main' : ''}`}>
       {page !== 'how' && page !== 'applications' && page !== 'messages' && <section className="page-intro">
-        <div><div className="overline">THE IMVU CREATIVE JOB BOARD</div>
+        <div>
           <h1>{page === 'jobs' ? 'Find your next opportunity.' : 'Find the right creative.'}</h1>
           <p>{page === 'jobs' ? 'Discover creative opportunities from across the IMVU community.' : 'Discover IMVU creators, explore their work and find the right person for your project.'}</p>
         </div>
@@ -406,7 +406,7 @@ export default function App() {
       </section>}
 
       {page === 'messages' && session ? <MessagingInbox userId={session.user.id} initialConversationId={activeConversationId} onConversationOpened={() => setActiveConversationId(null)}/> : page === 'how' ? <section className="how-page">
-        <div className="how-intro"><span className="overline">HOW VUDESK WORKS</span><h2>From opportunity to introduction.</h2><p>VUDesk helps IMVU community members find creative work and discover people to work with. The actual project agreement stays between you and the other person.</p></div>
+        <div className="how-intro"><h2>From opportunity to introduction.</h2><p>VUDesk helps IMVU community members find creative work and discover people to work with. The actual project agreement stays between you and the other person.</p></div>
         <div className="how-steps">
           <article><span>01</span><h3>Discover opportunities</h3><p>Browse public job listings, search by creative category and find work that matches your skills.</p></article>
           <article><span>02</span><h3>Apply or find creators</h3><p>Apply with a short introduction, or browse public creator profiles and portfolios to find the right fit.</p></article>
@@ -436,13 +436,13 @@ export default function App() {
         </article>)}</div>}
       </section>}
       {page === 'jobs' && talent.length > 0 && <section className="results-section talent-preview-section"><div className="results-heading"><div><h2>Discover creators</h2><span>Discover creators from IMVU</span></div><button className="text-link" onClick={() => setPage('talent')}>View all creators</button></div><div className="talent-list">{talent.slice(0,5).map(person => <article className="talent-row" key={person.id}><div className={`talent-avatar availability-${person.availability || 'available'}`} title={person.availability === 'limited' ? 'Limited availability' : person.availability === 'unavailable' ? 'Unavailable' : 'Available'} aria-label={`Availability: ${person.availability || 'available'}`}>{person.avatar_url ? <img src={person.avatar_url} alt=""/> : (person.display_name || 'U').slice(0,1).toUpperCase()}<span className="availability-indicator" aria-hidden="true"/></div><div className="talent-info"><h3>{person.display_name || 'IMVU member'} <span>@{person.imvu_username || 'username'}</span></h3><p>{person.bio || 'No bio added yet.'}</p><div className="skill-tags">{(person.specialties ?? []).slice(0,4).map(skill => <span key={skill}>{skill}</span>)}</div></div></article>)}</div></section>}
-      <footer className="site-footer"><span>VUDesk is an independent platform and is not affiliated with IMVU.</span><span>Find the work. Find your people.</span></footer>
+      {page !== 'messages' && <footer className="site-footer"><span>VUDesk is an independent platform and is not affiliated with IMVU.</span><span>Find the work. Find your people.</span></footer>}
     </main>
 
     {selectedJob && <div className="detail-backdrop" onMouseDown={e => { if (e.target === e.currentTarget) setSelectedJob(null) }}>
       <section className="job-detail" role="dialog" aria-modal="true">
         <button className="detail-close" onClick={() => setSelectedJob(null)} aria-label="Close"><X size={18}/></button>
-        <div className="overline">{categoryName(selectedJob.category)}</div>
+        <span className="job-category detail-category">{categoryName(selectedJob.category)}</span>
         <h2>{selectedJob.title}</h2>
         <p className="detail-poster">Posted by {profileMap.get(selectedJob.poster_id)?.display_name || 'IMVU member'} · @{profileMap.get(selectedJob.poster_id)?.imvu_username || 'username'}</p>
         <div className="detail-budget">{money(selectedJob)} <span>· {selectedJob.positions_count} {selectedJob.positions_count === 1 ? 'position' : 'positions'}</span></div>
@@ -562,7 +562,7 @@ function ProfileEditorModal({ userId, onClose, onSaved }: { userId: string; onCl
 
   return <div className="detail-backdrop" onMouseDown={event => { if (event.target === event.currentTarget) onClose() }}>
     <section className="post-modal profile-editor" role="dialog" aria-modal="true" aria-labelledby="profile-editor-title">
-      <div className="modal-top"><div><div className="overline">YOUR PUBLIC PRESENCE</div><h2 id="profile-editor-title">Edit profile</h2></div><button className="detail-close" onClick={onClose} aria-label="Close"><X size={18}/></button></div>
+      <div className="modal-top"><div><h2 id="profile-editor-title">Edit profile</h2></div><button className="detail-close" onClick={onClose} aria-label="Close"><X size={18}/></button></div>
       {busy ? <p className="profile-editor-note">Loading your profile…</p> : <form onSubmit={submit}>
         <div className="profile-media-grid">
           <div className="profile-media-field">
@@ -643,7 +643,7 @@ function SettingsModal({ userId, theme, onThemeChange, onClose }: { userId: stri
 
   return <div className="detail-backdrop" onMouseDown={event => { if (event.target === event.currentTarget) onClose() }}>
     <section className="post-modal" role="dialog" aria-modal="true" aria-labelledby="settings-title">
-      <div className="modal-top"><div><div className="overline">ACCOUNT PREFERENCES</div><h2 id="settings-title">Settings</h2></div><button className="detail-close" onClick={onClose} aria-label="Close"><X size={18}/></button></div>
+      <div className="modal-top"><div><h2 id="settings-title">Settings</h2></div><button className="detail-close" onClick={onClose} aria-label="Close"><X size={18}/></button></div>
       <div className="settings-theme-field"><label>Appearance <span className="optional">Choose how VUDesk looks on this device.</span><ThemedSelect value={theme} onChange={value => onThemeChange(value as 'system' | 'light' | 'dark')} options={[{value:'system',label:'System'},{value:'light',label:'Light'},{value:'dark',label:'Dark'}]}/></label></div>
       {busy ? <p className="profile-editor-note">Loading settings…</p> : <form onSubmit={save}>
         <label>Profile visibility <span className="optional">Control whether your profile appears in the public creator directory.</span>
@@ -694,7 +694,7 @@ function PostJobModal({ onClose, onCreated, userId }: { onClose: () => void; onC
   }
   const set = (key: keyof typeof form, value: string) => setForm(current => ({ ...current, [key]: value }))
   return <div className="detail-backdrop" onMouseDown={e => { if (e.target === e.currentTarget) onClose() }}><section className="post-modal" role="dialog" aria-modal="true">
-    <div className="modal-top"><div><div className="overline">CREATE A LISTING</div><h2>Post a job</h2></div><button className="detail-close" onClick={onClose}><X size={18}/></button></div>
+    <div className="modal-top"><div><h2>Post a job</h2></div><button className="detail-close" onClick={onClose}><X size={18}/></button></div>
     <form onSubmit={submit}>
       <label>Job title<input value={form.title} onChange={e => set('title',e.target.value)} required minLength={3} maxLength={120} placeholder="e.g. Custom streetwear texture artist"/></label>
       <label>Category<ThemedSelect value={form.category} onChange={v => set("category",v)} options={categories.slice(1).map(([value,label]) => ({value,label}))}/></label>
@@ -835,13 +835,13 @@ function ApplyModal({ job, userId, onClose, onSubmitted }: { job: Job; userId: s
     <section className="post-modal apply-modal" role="dialog" aria-modal="true" aria-labelledby="apply-title">
       {submitted ? <div className="apply-success">
         <div className="apply-success-mark"><ArrowUpRight size={22}/></div>
-        <div className="overline">APPLICATION SENT</div>
+        
         <h2 id="apply-title">You're on the list.</h2>
         <p>Your application for <strong>{job.title}</strong> has been sent to the job poster. If they're interested, you'll be able to connect and discuss the project together.</p>
         {submitNotice && <p className="apply-partial-notice">{submitNotice}</p>}
         <button className="post-button" onClick={onSubmitted}>Done <ArrowUpRight size={16}/></button>
       </div> : <>
-        <div className="modal-top"><div><div className="overline">JOB APPLICATION</div><h2 id="apply-title">{job.title}</h2></div><button className="detail-close" onClick={onClose}><X size={18}/></button></div>
+        <div className="modal-top"><div><h2 id="apply-title">{job.title}</h2></div><button className="detail-close" onClick={onClose}><X size={18}/></button></div>
         <p className="apply-hint">Make your case for this project. Your VUDesk profile is included automatically, so focus on the experience and work that make you a good fit.</p>
         {existingApplication && <p className="form-error" role="status">You've already applied to this listing. You can't apply again unless your previous application is withdrawn.</p>}
         <form onSubmit={submit}>
