@@ -46,6 +46,7 @@ export default function MessagingInbox({ userId, initialConversationId, onConver
   const [selectedId, setSelectedId] = useState<string | null>(initialConversationId ?? null)
   const [draft, setDraft] = useState('')
   const composerRef = useRef<HTMLTextAreaElement | null>(null)
+  const historyRef = useRef<HTMLDivElement | null>(null)
   const channelRef = useRef<any>(null)
   const typingSendTimer = useRef<ReturnType<typeof window.setTimeout> | null>(null)
   const typingReceiveTimer = useRef<ReturnType<typeof window.setTimeout> | null>(null)
@@ -111,9 +112,9 @@ export default function MessagingInbox({ userId, initialConversationId, onConver
     if (!supabase) return
     const { data, error: messageError } = await supabase.from('conversation_messages')
       .select('id,conversation_id,sender_id,body,read_at,created_at')
-      .eq('conversation_id', conversationId).order('created_at', { ascending: true }).limit(200)
+      .eq('conversation_id', conversationId).order('created_at', { ascending: false }).limit(200)
     if (messageError) { setError('Messages could not be loaded.'); return }
-    const rows = (data ?? []) as Message[]
+    const rows = ((data ?? []) as Message[]).reverse()
     setMessages(rows)
     const unreadIds = rows.filter(message => message.sender_id !== userId && !message.read_at).map(message => message.id)
     if (unreadIds.length) {
@@ -201,6 +202,11 @@ export default function MessagingInbox({ userId, initialConversationId, onConver
     if (initialConversationId && conversations.some(item => item.id === initialConversationId)) setSelectedId(initialConversationId)
   }, [initialConversationId, conversations])
 
+  useEffect(() => {
+    const history = historyRef.current
+    if (history) history.scrollTop = history.scrollHeight
+  }, [messages, selectedId])
+
   async function sendMessage(event: React.FormEvent) {
     event.preventDefault()
     const body = draft.trim()
@@ -242,7 +248,7 @@ export default function MessagingInbox({ userId, initialConversationId, onConver
       <section className={selectedId ? 'messages-thread selected' : 'messages-thread'}>
         {selected ? <>
           <header className="messages-thread-header"><button className="messages-back" onClick={() => setSelectedId(null)} aria-label="Back to inbox"><ArrowLeft size={18}/></button>{other?.avatar_url ? <img src={other.avatar_url} alt=""/> : <span className="message-avatar">{(other?.display_name || 'U').slice(0,1).toUpperCase()}</span>}<div><strong>{other?.display_name || 'VUDesk member'}</strong><small>@{other?.imvu_username || 'username'}</small>{otherIsTyping && <small className="messages-typing-indicator">Typing…</small>}</div></header>
-          <div className="messages-history">{messages.length ? messages.map(message => <div key={message.id} className={message.sender_id === userId ? 'message-bubble mine' : 'message-bubble'}><p>{message.body}</p><small>{new Date(message.created_at).toLocaleString([], { month:'short', day:'numeric', hour:'numeric', minute:'2-digit' })}</small></div>) : <div className="messages-empty">Start the conversation.</div>}</div>
+          <div className="messages-history" ref={historyRef}>{messages.length ? messages.map(message => <div key={message.id} className={message.sender_id === userId ? 'message-bubble mine' : 'message-bubble'}><p>{message.body}</p><small>{new Date(message.created_at).toLocaleString([], { month:'short', day:'numeric', hour:'numeric', minute:'2-digit' })}</small></div>) : <div className="messages-empty">Start the conversation.</div>}</div>
           <form className="messages-composer" onSubmit={sendMessage}><div className="messages-composer-field"><textarea ref={composerRef} value={draft} onChange={event => {
             const value = event.target.value
             setDraft(value)
