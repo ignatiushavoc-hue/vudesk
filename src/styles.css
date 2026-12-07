@@ -2478,3 +2478,7 @@ color:#b42318;
     padding:0;
   }
 }
+
+
+/* Keep the chat header compact while showing transient typing activity. */
+.messages-thread-header .messages-typing-indicator { color:var(--accent); font-size:10px; font-weight:600; }
