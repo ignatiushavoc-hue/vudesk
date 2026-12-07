@@ -177,7 +177,7 @@ export default function MessagingInbox({ userId, initialConversationId, onConver
             const unread = unreadConversationIds.includes(conversation.id)
             return <button key={conversation.id} className={`message-conversation${active ? ' active' : ''}${unread ? ' unread' : ''}`} onClick={() => { setSelectedId(conversation.id); onConversationOpened?.() }}>
               {person?.avatar_url ? <img src={person.avatar_url} alt=""/> : <span className="message-avatar">{(person?.display_name || 'U').slice(0,1).toUpperCase()}</span>}
-              <span className="message-conversation-copy"><span className="message-conversation-top"><strong>{person?.display_name || 'VUDesk member'}</strong><small className="message-conversation-time">{latest ? formatInboxTime(latest.created_at) : ''}</small></span><small className="message-conversation-preview">{latest ? `${latest.sender_id === userId ? 'You: ' : ''}${latest.body}` : `@${person?.imvu_username || 'username'}`}</small></span>{unread && <span className="message-unread-dot" aria-label="Unread messages"/>}
+              <span className="message-conversation-copy"><span className="message-conversation-top"><strong>{person?.display_name || 'VUDesk member'}</strong><small className="message-conversation-time">{latest ? formatInboxTime(latest.created_at) : ''}</small></span><small className="message-conversation-preview">{latest ? `${latest.sender_id === userId ? 'You: ' : ''}${latest.body}` : `@${person?.imvu_username || 'username'}`}</small></span>
             </button>
           })}
       </aside>
