@@ -2238,3 +2238,18 @@ color:#b42318;
 @media(prefers-reduced-motion:reduce) {
   .application-image-lightbox > .application-lightbox-image { animation:none !important; }
 }
+
+/* Keep the same notification control and dropdown on desktop and mobile. */
+.notification-button {
+  width:36px;
+  height:36px;
+  border-radius:10px;
+}
+.notification-menu {
+  top:44px;
+  right:0;
+  border-radius:10px;
+}
+@media(max-width:760px) {
+  .notification-menu { right:-44px; }
+}
