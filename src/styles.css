@@ -2769,3 +2769,29 @@ color:#b42318;
     visibility:visible;
   }
 }
+
+
+/* Message actions, reply previews and mobile swipe-to-reply. */
+.message-bubble { position:relative; touch-action:pan-y; transition:border-color .16s ease,background-color .16s ease; }
+.message-bubble-footer { display:flex; align-items:center; justify-content:flex-end; gap:10px; min-height:18px; margin-top:5px; }
+.message-bubble-footer > small { margin:0; }
+.message-actions { display:flex; align-items:center; gap:3px; opacity:0; transition:opacity .14s ease; }
+.message-bubble:hover .message-actions,
+.message-bubble:focus-within .message-actions { opacity:1; }
+.message-actions button { width:25px; height:24px; display:grid; place-items:center; padding:0; border:0; border-radius:5px; background:transparent; color:var(--muted); }
+.message-actions button:hover { color:var(--text); background:var(--panel-raised); }
+.message-bubble.mine .message-actions button:hover { color:var(--text); }
+.message-reply-preview { display:flex; flex-direction:column; gap:3px; width:100%; max-width:100%; margin:0 0 8px; padding:6px 9px; border:0; border-left:2px solid var(--accent); border-radius:0 5px 5px 0; background:var(--panel-raised); color:var(--text); text-align:left; cursor:pointer; }
+.message-reply-preview strong { font-size:10px; }
+.message-reply-preview span { overflow:hidden; color:var(--muted); font-size:10px; text-overflow:ellipsis; white-space:nowrap; }
+.messages-replying-to { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:9px; padding:8px 10px; border-left:2px solid var(--accent); background:var(--panel-raised); }
+.messages-replying-to > div { display:flex; min-width:0; flex-direction:column; gap:3px; }
+.messages-replying-to strong { font-size:10px; }
+.messages-replying-to span { overflow:hidden; color:var(--muted); font-size:10px; text-overflow:ellipsis; white-space:nowrap; }
+.messages-replying-to > button { flex:0 0 auto; width:28px; height:28px; display:grid; place-items:center; border:0; border-radius:5px; background:transparent; color:var(--muted); }
+.message-bubble-highlight { border-color:var(--accent) !important; }
+@media(max-width:760px) {
+  .message-actions { opacity:1; }
+  .message-actions button { width:28px; height:26px; }
+  .messages-replying-to { margin:0 0 8px; }
+}
