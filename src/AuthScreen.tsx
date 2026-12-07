@@ -93,7 +93,7 @@ export default function AuthScreen({ onAuthenticated, initialMode = 'signup', on
     </header>
     <section className="auth-layout">
       <div className="auth-intro">
-        <span className="auth-kicker">WORK, TALENT & OPPORTUNITY</span>
+        
         <h1>Find creative work.<br/>Discover talent.</h1>
         <p>Discover opportunities, meet IMVU creatives and make professional connections.</p>
         <div className="auth-footnote">An independent platform for the IMVU community. Not affiliated with IMVU.</div>
@@ -104,7 +104,7 @@ export default function AuthScreen({ onAuthenticated, initialMode = 'signup', on
           <button type="button" role="tab" aria-selected={mode === 'login'} className={mode === 'login' ? 'active' : ''} onClick={() => { setMode('login'); setError(''); setMessage('') }}>Sign in</button>
         </div>
         <div className="auth-heading">
-          <span className="auth-kicker">{mode === 'signup' ? 'GET STARTED' : 'WELCOME BACK'}</span>
+          
           <h2 id="auth-title">{mode === 'signup' ? 'Create your account' : 'Sign in to VUDesk'}</h2>
           <p>{mode === 'signup' ? 'One account to post opportunities and find creative work.' : 'Sign in to continue.'}</p>
         </div>
