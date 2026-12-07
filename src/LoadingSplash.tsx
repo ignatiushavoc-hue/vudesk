@@ -14,7 +14,6 @@ export default function LoadingSplash() {
           <image href="/assets/image logo.png" x="0" y="0" width="625" height="341" preserveAspectRatio="xMidYMid meet" filter="url(#vudesk-logo-outline)" />
         </svg>
       </div>
-      <span className="loading-splash-label">Loading</span>
     </main>
   )
 }
