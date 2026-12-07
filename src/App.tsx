@@ -130,28 +130,72 @@ export default function App() {
       return
     }
 
-    const readScrollY = () => document.scrollingElement?.scrollTop ?? window.scrollY
+    // Read the active document scroll position across mobile browsers/WebViews.
+    const readScrollY = () => Math.max(
+      window.scrollY || 0,
+      document.scrollingElement?.scrollTop || 0,
+      document.documentElement.scrollTop || 0,
+      document.body.scrollTop || 0
+    )
     let lastY = readScrollY()
+    let lastTouchY: number | null = null
+
+    const revealHeader = () => setHeaderHidden(false)
+    const hideHeader = () => setHeaderHidden(true)
+
     const handleScroll = () => {
-      const currentY = Math.max(0, readScrollY())
+      const currentY = readScrollY()
       const delta = currentY - lastY
       if (currentY <= 24) {
-        setHeaderHidden(false)
-      } else if (delta > 3) {
-        setHeaderHidden(true)
-      } else if (delta < -3) {
-        setHeaderHidden(false)
+        revealHeader()
+      } else if (delta > 2) {
+        hideHeader()
+      } else if (delta < -2) {
+        revealHeader()
       }
       lastY = currentY
     }
 
-    // Listen on both the window and document capture phase for mobile WebViews
-    // where the scrolling element may not dispatch directly to window.
+    // Touch direction is a reliable fallback on Android browsers/WebViews
+    // that report scroll events inconsistently during finger-driven scrolling.
+    const handleTouchStart = (event: TouchEvent) => {
+      lastTouchY = event.touches[0]?.clientY ?? null
+      lastY = readScrollY()
+    }
+    const handleTouchMove = (event: TouchEvent) => {
+      const touchY = event.touches[0]?.clientY
+      if (touchY == null || lastTouchY == null) return
+
+      const delta = touchY - lastTouchY
+      const currentY = readScrollY()
+      if (currentY <= 24) {
+        revealHeader()
+      } else if (delta > 5) {
+        // Finger moves down, so the page is moving back up.
+        revealHeader()
+      } else if (delta < -5) {
+        hideHeader()
+      }
+
+      lastTouchY = touchY
+      lastY = currentY
+    }
+    const handleTouchEnd = () => {
+      lastTouchY = null
+      lastY = readScrollY()
+    }
+
     window.addEventListener('scroll', handleScroll, { passive: true })
     document.addEventListener('scroll', handleScroll, { passive: true, capture: true })
+    window.addEventListener('touchstart', handleTouchStart, { passive: true })
+    window.addEventListener('touchmove', handleTouchMove, { passive: true })
+    window.addEventListener('touchend', handleTouchEnd, { passive: true })
     return () => {
       window.removeEventListener('scroll', handleScroll)
       document.removeEventListener('scroll', handleScroll, true)
+      window.removeEventListener('touchstart', handleTouchStart)
+      window.removeEventListener('touchmove', handleTouchMove)
+      window.removeEventListener('touchend', handleTouchEnd)
     }
   }, [selectedJob, profileEditOpen, postOpen, applyOpen, mobileMenuOpen])
 
