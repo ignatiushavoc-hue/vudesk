@@ -1476,3 +1476,21 @@ select,
 .profile-editor .profile-availability-control .themed-select-trigger.open {
   border-color: var(--accent);
 }
+
+
+/* Keep the updated navigation labels clean on narrow screens. */
+@media (max-width:760px) {
+  .mobile-drawer nav button {
+    min-width:0;
+    white-space:nowrap;
+    font-size:13px;
+    letter-spacing:0;
+  }
+  .mobile-drawer nav button svg {
+    flex:none;
+    margin-left:12px;
+  }
+  .mobile-drawer nav {
+    gap:8px;
+  }
+}
