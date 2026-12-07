@@ -1,0 +1,120 @@
+import { useEffect, useMemo, useState } from 'react'
+import { ArrowLeft, MessageCircle, Send, RefreshCw } from 'lucide-react'
+import { supabase } from './lib/supabase'
+
+type Conversation = {
+  id: string
+  participant_one: string
+  participant_two: string
+  last_message_at: string | null
+}
+type Profile = { id: string; display_name: string | null; imvu_username: string | null; avatar_url: string | null }
+type Message = { id: string; conversation_id: string; sender_id: string; body: string; read_at: string | null; created_at: string }
+
+export default function MessagingInbox({ userId, initialConversationId, onConversationOpened }: {
+  userId: string
+  initialConversationId?: string | null
+  onConversationOpened?: () => void
+}) {
+  const [conversations, setConversations] = useState<Conversation[]>([])
+  const [profiles, setProfiles] = useState<Profile[]>([])
+  const [messages, setMessages] = useState<Message[]>([])
+  const [selectedId, setSelectedId] = useState<string | null>(initialConversationId ?? null)
+  const [draft, setDraft] = useState('')
+  const [busy, setBusy] = useState(true)
+  const [sending, setSending] = useState(false)
+  const [error, setError] = useState('')
+  const selected = conversations.find(item => item.id === selectedId) ?? null
+  const otherId = selected ? (selected.participant_one === userId ? selected.participant_two : selected.participant_one) : null
+  const other = profiles.find(profile => profile.id === otherId)
+  const orderedConversations = useMemo(() => conversations, [conversations])
+
+  async function loadInbox() {
+    if (!supabase) { setError('Messaging is unavailable.'); setBusy(false); return }
+    const { data, error: loadError } = await supabase.from('conversations')
+      .select('id,participant_one,participant_two,last_message_at')
+      .or(`participant_one.eq.${userId},participant_two.eq.${userId}`)
+      .order('last_message_at', { ascending: false, nullsFirst: false })
+    if (loadError) { setError('Your inbox could not be loaded.'); setBusy(false); return }
+    const rows = (data ?? []) as Conversation[]
+    setConversations(rows)
+    const ids = [...new Set(rows.flatMap(row => [row.participant_one, row.participant_two]))]
+    if (ids.length) {
+      const { data: profileRows } = await supabase.from('profiles')
+        .select('id,display_name,imvu_username,avatar_url').in('id', ids)
+      setProfiles((profileRows ?? []) as Profile[])
+    } else setProfiles([])
+    setSelectedId(current => current && rows.some(row => row.id === current) ? current : (initialConversationId && rows.some(row => row.id === initialConversationId) ? initialConversationId : null))
+    setBusy(false)
+  }
+
+  async function loadMessages(conversationId: string) {
+    if (!supabase) return
+    const { data, error: messageError } = await supabase.from('conversation_messages')
+      .select('id,conversation_id,sender_id,body,read_at,created_at')
+      .eq('conversation_id', conversationId).order('created_at', { ascending: true }).limit(200)
+    if (messageError) { setError('Messages could not be loaded.'); return }
+    const rows = (data ?? []) as Message[]
+    setMessages(rows)
+    const unreadIds = rows.filter(message => message.sender_id !== userId && !message.read_at).map(message => message.id)
+    if (unreadIds.length) {
+      const readAt = new Date().toISOString()
+      await supabase.from('conversation_messages').update({ read_at: readAt }).in('id', unreadIds)
+      setMessages(current => current.map(message => unreadIds.includes(message.id) ? { ...message, read_at: readAt } : message))
+    }
+  }
+
+  useEffect(() => { void loadInbox() }, [userId])
+  useEffect(() => {
+    if (!selectedId) { setMessages([]); return }
+    void loadMessages(selectedId)
+    const channel = supabase?.channel(`messages-${selectedId}`)
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'conversation_messages', filter: `conversation_id=eq.${selectedId}` }, () => { void loadMessages(selectedId); void loadInbox() })
+      .subscribe()
+    const interval = window.setInterval(() => { void loadMessages(selectedId); void loadInbox() }, 12000)
+    return () => { window.clearInterval(interval); if (channel) void supabase?.removeChannel(channel) }
+  }, [selectedId, userId])
+  useEffect(() => {
+    if (initialConversationId && conversations.some(item => item.id === initialConversationId)) setSelectedId(initialConversationId)
+  }, [initialConversationId, conversations])
+
+  async function sendMessage(event: React.FormEvent) {
+    event.preventDefault()
+    const body = draft.trim()
+    if (!supabase || !selectedId || !body || sending) return
+    setSending(true); setError('')
+    const { error: sendError } = await supabase.from('conversation_messages').insert({
+      conversation_id: selectedId, sender_id: userId, body,
+    })
+    if (sendError) setError('Your message could not be sent. Please try again.')
+    else { setDraft(''); await loadMessages(selectedId); await loadInbox() }
+    setSending(false)
+  }
+
+  return <section className="messages-page">
+    <div className="messages-heading"><div><span className="overline">YOUR INBOX</span><h1>Messages</h1><p>Conversations with creators and job posters.</p></div><button className="outline-button" onClick={() => { setBusy(true); void loadInbox() }} disabled={busy}><RefreshCw size={15}/> Refresh</button></div>
+    {error && <p className="form-error">{error}</p>}
+    <div className="messages-layout">
+      <aside className={selectedId ? 'messages-sidebar has-selection' : 'messages-sidebar'}>
+        <div className="messages-sidebar-title">Inbox <span>{conversations.length}</span></div>
+        {busy ? <p className="messages-empty">Loading conversations…</p> : orderedConversations.length === 0 ? <div className="messages-empty"><MessageCircle size={22}/><strong>No conversations yet</strong><span>When you start a conversation from an application, it'll appear here.</span></div> :
+          orderedConversations.map(conversation => {
+            const personId = conversation.participant_one === userId ? conversation.participant_two : conversation.participant_one
+            const person = profiles.find(profile => profile.id === personId)
+            const active = conversation.id === selectedId
+            return <button key={conversation.id} className={active ? 'message-conversation active' : 'message-conversation'} onClick={() => { setSelectedId(conversation.id); onConversationOpened?.() }}>
+              {person?.avatar_url ? <img src={person.avatar_url} alt=""/> : <span className="message-avatar">{(person?.display_name || 'U').slice(0,1).toUpperCase()}</span>}
+              <span className="message-conversation-copy"><strong>{person?.display_name || 'VUDesk member'}</strong><small>@{person?.imvu_username || 'username'}</small><small>{conversation.last_message_at ? new Date(conversation.last_message_at).toLocaleDateString() : 'New conversation'}</small></span>
+            </button>
+          })}
+      </aside>
+      <section className={selectedId ? 'messages-thread selected' : 'messages-thread'}>
+        {selected ? <>
+          <header className="messages-thread-header"><button className="messages-back" onClick={() => setSelectedId(null)} aria-label="Back to inbox"><ArrowLeft size={18}/></button>{other?.avatar_url ? <img src={other.avatar_url} alt=""/> : <span className="message-avatar">{(other?.display_name || 'U').slice(0,1).toUpperCase()}</span>}<div><strong>{other?.display_name || 'VUDesk member'}</strong><small>@{other?.imvu_username || 'username'}</small></div></header>
+          <div className="messages-history">{messages.length ? messages.map(message => <div key={message.id} className={message.sender_id === userId ? 'message-bubble mine' : 'message-bubble'}><p>{message.body}</p><small>{new Date(message.created_at).toLocaleString([], { month:'short', day:'numeric', hour:'numeric', minute:'2-digit' })}</small></div>) : <div className="messages-empty">Start the conversation.</div>}</div>
+          <form className="messages-composer" onSubmit={sendMessage}><textarea value={draft} onChange={event => setDraft(event.target.value)} placeholder="Write a message…" maxLength={5000} rows={2}/><button className="post-button" type="submit" disabled={!draft.trim() || sending}><Send size={16}/> Send</button></form>
+        </> : <div className="messages-thread-empty"><MessageCircle size={28}/><strong>Select a conversation</strong><span>Your messages will appear here.</span></div>}
+      </section>
+    </div>
+  </section>
+}
