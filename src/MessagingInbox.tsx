@@ -116,6 +116,22 @@ export default function MessagingInbox({ userId, initialConversationId, onConver
 
   useEffect(() => { void loadInbox() }, [userId])
   useEffect(() => {
+    if (!supabase) return
+    let alive = true
+    const refreshInbox = () => { if (alive) void loadInbox() }
+    const channel = supabase
+      .channel(`inbox-unread-${userId}`)
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'conversation_messages' }, refreshInbox)
+      .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'conversation_messages' }, refreshInbox)
+      .subscribe()
+    const interval = window.setInterval(refreshInbox, 5000)
+    return () => {
+      alive = false
+      window.clearInterval(interval)
+      void supabase?.removeChannel(channel)
+    }
+  }, [userId])
+  useEffect(() => {
     if (!selectedId) { setMessages([]); return }
     void loadMessages(selectedId)
     setOtherIsTyping(false)
