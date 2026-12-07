@@ -2564,3 +2564,25 @@ color:#b42318;
   border-radius:50%;
   background:var(--accent);
 }
+
+
+/* Instagram-style inbox rows: latest message preview and per-conversation unread state. */
+.message-conversation { position:relative; min-height:78px; gap:12px; padding:12px 16px; }
+.message-conversation-copy { flex:1; gap:5px; }
+.message-conversation-top { display:flex; align-items:center; justify-content:space-between; gap:10px; min-width:0; }
+.message-conversation-top strong { min-width:0; }
+.message-conversation-top small { flex:none; color:var(--muted); font-size:9px; }
+.message-conversation-copy .message-conversation-preview {
+  display:block;
+  max-width:100%;
+  overflow:hidden;
+  text-overflow:ellipsis;
+  white-space:nowrap;
+  color:var(--muted);
+  font-size:11px;
+  line-height:1.4;
+}
+.message-conversation.unread .message-conversation-top strong { color:var(--text); font-weight:800; }
+.message-conversation.unread .message-conversation-preview { color:var(--text); font-weight:600; }
+.message-unread-dot { width:8px; height:8px; flex:0 0 8px; margin-left:2px; border-radius:50%; background:var(--accent); }
+.message-conversation.active .message-unread-dot { box-shadow:0 0 0 3px var(--accent-wash); }
