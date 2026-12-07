@@ -397,31 +397,39 @@ function ProfileEditorModal({ userId, onClose, onSaved }: { userId: string; onCl
     <section className="post-modal profile-editor" role="dialog" aria-modal="true" aria-labelledby="profile-editor-title">
       <div className="modal-top"><div><div className="overline">YOUR PUBLIC PRESENCE</div><h2 id="profile-editor-title">Edit profile</h2></div><button className="detail-close" onClick={onClose} aria-label="Close"><X size={18}/></button></div>
       {busy ? <p className="profile-editor-note">Loading your profile…</p> : <form onSubmit={submit}>
+        <div className="profile-media-grid">
+          <div className="profile-media-field">
+            <span className="profile-media-label">Profile picture</span>
+            <div className="profile-media-control">
+              <label className="profile-media-preview avatar-preview" aria-label="Tap to add or change profile picture">
+                {form.avatar_url ? <img src={form.avatar_url} alt="Profile preview"/> : <><UserRound size={25}/><span className="media-prompt">Tap to add</span></>}
+                <input className="media-file-input" type="file" accept="image/jpeg,image/png,image/webp,image/gif" disabled={uploading !== null} onChange={event => { void uploadProfileImage('avatar', event.target.files?.[0]); event.currentTarget.value = '' }}/>
+              </label>
+              <div className="profile-media-actions">
+                {uploading === 'avatar' && <span className="profile-media-help">Uploading…</span>}
+                {form.avatar_url && <button type="button" className="media-remove-button" disabled={uploading !== null} onClick={() => void removeProfileImage('avatar')}>Remove picture</button>}
+                <span className="profile-media-help">Tap the picture to upload · JPG, PNG, WebP or GIF · Max 8 MB</span>
+              </div>
+            </div>
+          </div>
+          <div className="profile-media-field">
+            <span className="profile-media-label">Profile banner <span className="optional">Optional</span></span>
+            <div className="profile-media-control banner-control">
+              <label className="profile-media-preview banner-preview" aria-label="Tap to add or change profile banner">
+                {form.banner_url ? <img src={form.banner_url} alt="Banner preview"/> : <span className="media-prompt">Tap to add banner</span>}
+                <input className="media-file-input" type="file" accept="image/jpeg,image/png,image/webp,image/gif" disabled={uploading !== null} onChange={event => { void uploadProfileImage('banner', event.target.files?.[0]); event.currentTarget.value = '' }}/>
+              </label>
+              <div className="profile-media-actions">
+                {uploading === 'banner' && <span className="profile-media-help">Uploading…</span>}
+                {form.banner_url && <button type="button" className="media-remove-button" disabled={uploading !== null} onClick={() => void removeProfileImage('banner')}>Remove banner</button>}
+                <span className="profile-media-help">Tap the banner to upload · JPG, PNG, WebP or GIF · Max 8 MB</span>
+              </div>
+            </div>
+          </div>
+        </div>
         <div className="form-two">
           <label>Display name<input value={form.display_name} onChange={event => set('display_name', event.target.value)} required maxLength={60}/></label>
           <label>IMVU username<input value={form.imvu_username} onChange={event => set('imvu_username', event.target.value)} required maxLength={30}/></label>
-        </div>
-        <div className="profile-media-field">
-          <span className="profile-media-label">Profile picture</span>
-          <div className="profile-media-control">
-            <div className="profile-media-preview avatar-preview">{form.avatar_url ? <img src={form.avatar_url} alt="Profile preview"/> : <UserRound size={22}/>}</div>
-            <div className="profile-media-actions">
-              <label className="media-upload-button">{uploading === 'avatar' ? 'Uploading…' : 'Choose image'}<input type="file" accept="image/jpeg,image/png,image/webp,image/gif" disabled={uploading !== null} onChange={event => { void uploadProfileImage('avatar', event.target.files?.[0]); event.currentTarget.value = '' }}/></label>
-              {form.avatar_url && <button type="button" className="media-remove-button" disabled={uploading !== null} onClick={() => void removeProfileImage('avatar')}>Remove</button>}
-              <span className="profile-media-help">JPG, PNG, WebP or GIF · Max 8 MB</span>
-            </div>
-          </div>
-        </div>
-        <div className="profile-media-field">
-          <span className="profile-media-label">Profile banner <span className="optional">Optional</span></span>
-          <div className="profile-media-control">
-            <div className="profile-media-preview banner-preview">{form.banner_url ? <img src={form.banner_url} alt="Banner preview"/> : <span>No banner selected</span>}</div>
-            <div className="profile-media-actions">
-              <label className="media-upload-button">{uploading === 'banner' ? 'Uploading…' : 'Choose image'}<input type="file" accept="image/jpeg,image/png,image/webp,image/gif" disabled={uploading !== null} onChange={event => { void uploadProfileImage('banner', event.target.files?.[0]); event.currentTarget.value = '' }}/></label>
-              {form.banner_url && <button type="button" className="media-remove-button" disabled={uploading !== null} onClick={() => void removeProfileImage('banner')}>Remove</button>}
-              <span className="profile-media-help">JPG, PNG, WebP or GIF · Max 8 MB</span>
-            </div>
-          </div>
         </div>
         <label>Bio <span className="optional">Up to 500 characters</span><textarea value={form.bio} onChange={event => set('bio', event.target.value)} rows={4} maxLength={500} placeholder="Introduce yourself and the work you do."/></label>
         <label>Specialties <span className="optional">Separate with commas, up to 20</span><input value={form.specialties} onChange={event => set('specialties', event.target.value)} placeholder="Clothing textures, room design, graphics"/></label>
