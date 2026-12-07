@@ -2284,7 +2284,7 @@ color:#b42318;
 @media (min-width:761px) {
   .job-row {
     grid-template-columns:minmax(0,1fr) 230px;
-    border-radius:14px;
+    border-radius:16px;
   }
   .job-side {
     min-width:0;
@@ -2335,7 +2335,7 @@ color:#b42318;
   gap:5px;
 }
 @media (max-width:760px) {
-  .job-row { border-radius:14px; }
+  .job-row { border-radius:16px; }
   .job-meta { column-gap:12px; }
   .job-side {
     grid-template-columns:minmax(0,1fr) auto;
