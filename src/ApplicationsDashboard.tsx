@@ -1,6 +1,6 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { supabase } from './lib/supabase'
-import { ArrowUpRight, BriefcaseBusiness, ExternalLink, Image as ImageIcon, RefreshCw, X } from 'lucide-react'
+import { ArrowLeft, ArrowRight, ArrowUpRight, BriefcaseBusiness, ExternalLink, Image as ImageIcon, RefreshCw, X } from 'lucide-react'
 
 type PostedJob = { id: string; title: string; category: string; status: string; created_at: string }
 type Application = { id: string; job_id: string; applicant_id: string; introduction: string; status: string; created_at: string }
@@ -24,7 +24,12 @@ export default function ApplicationsDashboard({ userId, selectedApplicationId }:
   const [busy, setBusy] = useState(true)
   const [error, setError] = useState('')
   const [updating, setUpdating] = useState(false)
-  const [lightboxImage, setLightboxImage] = useState<{ url: string; file_name: string } | null>(null)
+  const [lightboxImages, setLightboxImages] = useState<{ id: string; url: string; file_name: string }[]>([])
+  const [lightboxIndex, setLightboxIndex] = useState(0)
+  const touchStartX = useRef<number | null>(null)
+  const lightboxImage = lightboxImages[lightboxIndex] ?? null
+  const closeLightbox = () => { setLightboxImages([]); setLightboxIndex(0) }
+  const moveLightbox = (direction: number) => setLightboxIndex(index => Math.max(0, Math.min(lightboxImages.length - 1, index + direction)))
 
   async function load() {
     if (!supabase) { setError('Database connection is unavailable.'); setBusy(false); return }
@@ -78,14 +83,16 @@ export default function ApplicationsDashboard({ userId, selectedApplicationId }:
     const previousOverflow = document.body.style.overflow
     document.body.style.overflow = 'hidden'
     const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setLightboxImage(null)
+      if (event.key === 'Escape') closeLightbox()
+      if (event.key === 'ArrowLeft') moveLightbox(-1)
+      if (event.key === 'ArrowRight') moveLightbox(1)
     }
     window.addEventListener('keydown', handleKeyDown)
     return () => {
       document.body.style.overflow = previousOverflow
       window.removeEventListener('keydown', handleKeyDown)
     }
-  }, [lightboxImage])
+  }, [lightboxImage, lightboxImages.length])
 
   const filtered = useMemo(() => filter === 'all' ? items : items.filter(item => item.job_id === filter), [items, filter])
 
@@ -125,7 +132,7 @@ export default function ApplicationsDashboard({ userId, selectedApplicationId }:
           </button>
           {selectedId === application.id && <div className="application-review-detail">
             <div className="application-introduction"><span className="overline">INTRODUCTION</span><p>{application.introduction}</p></div>
-            {application.images.length > 0 && <div className="application-subsection"><h3><ImageIcon size={15}/> Work samples</h3><div className="application-image-gallery">{application.images.map(image => <button type="button" className="application-image-preview" key={image.id} onClick={() => setLightboxImage({ url: image.url, file_name: image.file_name })}><img src={image.url} alt="Work sample"/></button>)}</div><small>Private images · temporary access links</small></div>}
+            {application.images.length > 0 && <div className="application-subsection"><h3><ImageIcon size={15}/> Work samples</h3><div className="application-image-gallery">{application.images.map(image => <button type="button" className="application-image-preview" key={image.id} onClick={() => { setLightboxImages(application.images); setLightboxIndex(application.images.findIndex(item => item.id === image.id)) }}><img src={image.url} alt="Work sample"/></button>)}</div><small>Private images · temporary access links</small></div>}
             {application.links.length > 0 && <div className="application-subsection"><h3>Portfolio & external links</h3><div className="application-link-list">{application.links.map(link => <a href={link.url} target="_blank" rel="noreferrer" key={link.id}>{link.label || (link.link_type === 'portfolio' ? 'Portfolio' : 'External link')} <ExternalLink size={13}/></a>)}</div></div>}
             <div className="application-review-actions">
               {['submitted','viewed'].includes(application.status) && <button className="outline-button" disabled={updating} onClick={() => void changeStatus(application,'shortlisted')}>Shortlist</button>}
@@ -136,8 +143,10 @@ export default function ApplicationsDashboard({ userId, selectedApplicationId }:
           </div>}
         </article>)}</div>}
     </>}
-    {lightboxImage && <div className="application-image-lightbox" role="dialog" aria-modal="true" aria-label="Work sample preview" onClick={() => setLightboxImage(null)}>
-      <button type="button" className="application-image-lightbox-close" aria-label="Close image" onClick={() => setLightboxImage(null)}><X size={20}/></button>
+    {lightboxImage && <div className="application-image-lightbox" role="dialog" aria-modal="true" aria-label="Work sample preview" onClick={closeLightbox} onTouchStart={event => { touchStartX.current = event.touches[0]?.clientX ?? null }} onTouchEnd={event => { if (touchStartX.current === null) return; const delta = event.changedTouches[0].clientX - touchStartX.current; if (Math.abs(delta) > 45) { moveLightbox(delta < 0 ? 1 : -1); event.preventDefault(); event.stopPropagation() } touchStartX.current = null }}>
+      <button type="button" className="application-image-lightbox-close" aria-label="Close image" onClick={event => { event.stopPropagation(); closeLightbox() }}><X size={20}/></button>
+      {lightboxIndex > 0 && <button type="button" className="application-image-lightbox-nav previous" aria-label="Previous image" onClick={event => { event.stopPropagation(); moveLightbox(-1) }}><ArrowLeft size={20}/></button>}
+      {lightboxIndex < lightboxImages.length - 1 && <button type="button" className="application-image-lightbox-nav next" aria-label="Next image" onClick={event => { event.stopPropagation(); moveLightbox(1) }}><ArrowRight size={20}/></button>}
       <img src={lightboxImage.url} alt="Work sample" onClick={event => event.stopPropagation()}/>
     </div>}
   </section>
