@@ -298,7 +298,7 @@ export default function App() {
     const loadNotifications = async () => {
       const { data, error: notificationError } = await supabase!.from('notifications')
         .select('id,title,body,notification_type,data,read_at,created_at')
-        .eq('recipient_id', session.user.id).order('created_at', { ascending: false }).limit(30)
+        .eq('recipient_id', session.user.id).neq('notification_type', 'new_message').order('created_at', { ascending: false }).limit(30)
       if (alive && !notificationError) setNotifications((data ?? []) as typeof notifications)
     }
     void loadNotifications()
