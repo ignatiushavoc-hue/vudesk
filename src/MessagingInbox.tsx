@@ -138,7 +138,7 @@ export default function MessagingInbox({ userId, initialConversationId, onConver
         {selected ? <>
           <header className="messages-thread-header"><button className="messages-back" onClick={() => setSelectedId(null)} aria-label="Back to inbox"><ArrowLeft size={18}/></button>{other?.avatar_url ? <img src={other.avatar_url} alt=""/> : <span className="message-avatar">{(other?.display_name || 'U').slice(0,1).toUpperCase()}</span>}<div><strong>{other?.display_name || 'VUDesk member'}</strong><small>@{other?.imvu_username || 'username'}</small>{otherIsTyping && <small className="messages-typing-indicator">Typing…</small>}</div></header>
           <div className="messages-history">{messages.length ? messages.map(message => <div key={message.id} className={message.sender_id === userId ? 'message-bubble mine' : 'message-bubble'}><p>{message.body}</p><small>{new Date(message.created_at).toLocaleString([], { month:'short', day:'numeric', hour:'numeric', minute:'2-digit' })}</small></div>) : <div className="messages-empty">Start the conversation.</div>}</div>
-          <form className="messages-composer" onSubmit={sendMessage}><textarea ref={composerRef} value={draft} onChange={event => {
+          <form className="messages-composer" onSubmit={sendMessage}><div className="messages-composer-field"><textarea ref={composerRef} value={draft} onChange={event => {
             const value = event.target.value
             setDraft(value)
             event.currentTarget.style.height = '42px'
@@ -148,7 +148,7 @@ export default function MessagingInbox({ userId, initialConversationId, onConver
             if (value.trim()) typingSendTimer.current = window.setTimeout(() => {
               void channelRef.current?.send({ type: 'broadcast', event: 'typing', payload: { userId, isTyping: false } })
             }, 1300)
-          }} onKeyDown={event => { if (event.key === "Enter" && !event.shiftKey) { event.preventDefault(); event.currentTarget.form?.requestSubmit() } }} placeholder="Write a message…" maxLength={5000} rows={1} aria-label="Write a message"/><button className="post-button messages-send-button" type="submit" aria-label="Send message" title="Send message" disabled={!draft.trim() || sending}><Send size={17}/></button></form>
+          }} onKeyDown={event => { if (event.key === "Enter" && !event.shiftKey) { event.preventDefault(); event.currentTarget.form?.requestSubmit() } }} placeholder="Write a message…" maxLength={5000} rows={1} aria-label="Write a message"/><button className="post-button messages-send-button" type="submit" aria-label="Send message" title="Send message" disabled={!draft.trim() || sending}><Send size={17}/></button></div></form>
         </> : <div className="messages-thread-empty"><MessageCircle size={28}/><strong>Select a conversation</strong><span>Your messages will appear here.</span></div>}
       </section>
     </div>
