@@ -440,9 +440,11 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-vis
 }
 
 /* Respect the device's appearance setting; no extra theme toggle is required. */
-@media(prefers-color-scheme:light) {
-  :root {
-    color-scheme:light;
+
+/* Light appearance styles are keyed to the selected theme, not the OS media query. */
+:root[data-theme="light"]
+{
+color-scheme:light;
     --bg:#fafaf7;
     --panel:#ffffff;
     --panel-raised:#fff8f0;
@@ -457,37 +459,178 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-vis
     --accent-hover:#e85d00;
     --accent-wash:rgba(255,106,0,.09);
     --accent-line:rgba(232,93,0,.38);
-  }
-  .site-header { background:var(--panel); border-color:var(--line); }
-  .wordmark-text,.wordmark { color:var(--text); }
-  .main-nav button { color:var(--muted); }
-  .main-nav button:hover,.main-nav button.active { color:var(--text); }
-  .search-panel,.job-row,.talent-row,.empty-results,.how-notice,.auth-panel,.job-detail,.post-modal { background:var(--panel); border-color:var(--line); box-shadow:0 3px 12px rgba(40,32,20,.045); }
-  .job-row:hover,.talent-row:hover { background:var(--panel-raised); border-color:var(--accent-line); box-shadow:0 5px 16px rgba(40,32,20,.08); }
-  .job-title-line h3,.talent-info h3,.results-heading h2,.page-intro h1,.job-detail h2,.post-modal h2,.how-intro h2,.auth-intro h1,.auth-heading h2 { color:var(--text); }
-  .job-meta,.page-intro p,.how-intro p,.talent-info h3 span,.talent-info p,.intro-stat span,.results-heading span,.detail-poster,.detail-budget span,.detail-disclaimer,.post-modal-foot p,.auth-intro>p,.auth-heading p,.auth-switch { color:var(--muted); }
-  .job-side strong,.detail-budget { color:var(--text); }
-  .job-category,.skill-chip { background:var(--accent-wash); border-color:var(--accent-line); color:var(--accent-hover); }
-  .skill-tags span { background:var(--panel-soft); border-color:var(--line); color:var(--soft); }
-  .search-input-wrap input,.post-modal input,.post-modal textarea,.auth-form input,.skill-input-row input { color:var(--text); background:var(--bg); border-color:var(--line-strong); }
-  .themed-select-trigger,.filter-row select,.post-modal select,.themed-select-menu,.account-menu { background-color:var(--panel-raised); border-color:var(--line-strong); color:var(--text); }
-  .themed-select-option { color:var(--soft); }
-  .themed-select-option:hover,.themed-select-option.selected { background:var(--accent-wash); color:var(--accent-hover); }
-  .account-button,.save-button,.pagination button,.detail-close,.outline-button { background:var(--panel-raised); border-color:var(--line-strong); color:var(--soft); }
-  .auth-screen,.auth-loading { background:var(--bg); color:var(--text); }
-  .auth-tabs { background:var(--panel-soft); }
-  .auth-tabs button.active { background:var(--accent); color:#fff; }
-  .auth-form>label,.post-modal label,.profile-editor label { color:var(--soft); }
-  .auth-header { border-color:var(--line); }
-  .auth-header-tagline { border-color:var(--line-strong); color:var(--muted); }
-  .detail-copy,.detail-requirements p { color:var(--soft); }
-  .detail-backdrop { background:rgba(35,31,26,.48); }
-  .post-modal-foot,.detail-disclaimer { border-color:var(--line); }
-  .how-steps,.how-steps article + article { border-color:var(--line); }
-  .how-steps h3,.how-notice strong { color:var(--text); }
-  .how-steps p,.how-notice p { color:var(--muted); }
-  .auth-alert.success { background:var(--panel-soft); border-color:var(--line-strong); color:var(--soft); }
 }
+:root[data-theme="light"] .site-header
+{
+background:var(--panel); border-color:var(--line);
+}
+:root[data-theme="light"] .wordmark-text,
+:root[data-theme="light"] .wordmark
+{
+color:var(--text);
+}
+:root[data-theme="light"] .main-nav button
+{
+color:var(--muted);
+}
+:root[data-theme="light"] .main-nav button:hover,
+:root[data-theme="light"] .main-nav button.active
+{
+color:var(--text);
+}
+:root[data-theme="light"] .search-panel,
+:root[data-theme="light"] .job-row,
+:root[data-theme="light"] .talent-row,
+:root[data-theme="light"] .empty-results,
+:root[data-theme="light"] .how-notice,
+:root[data-theme="light"] .auth-panel,
+:root[data-theme="light"] .job-detail,
+:root[data-theme="light"] .post-modal
+{
+background:var(--panel); border-color:var(--line); box-shadow:0 3px 12px rgba(40,32,20,.045);
+}
+:root[data-theme="light"] .job-row:hover,
+:root[data-theme="light"] .talent-row:hover
+{
+background:var(--panel-raised); border-color:var(--accent-line); box-shadow:0 5px 16px rgba(40,32,20,.08);
+}
+:root[data-theme="light"] .job-title-line h3,
+:root[data-theme="light"] .talent-info h3,
+:root[data-theme="light"] .results-heading h2,
+:root[data-theme="light"] .page-intro h1,
+:root[data-theme="light"] .job-detail h2,
+:root[data-theme="light"] .post-modal h2,
+:root[data-theme="light"] .how-intro h2,
+:root[data-theme="light"] .auth-intro h1,
+:root[data-theme="light"] .auth-heading h2
+{
+color:var(--text);
+}
+:root[data-theme="light"] .job-meta,
+:root[data-theme="light"] .page-intro p,
+:root[data-theme="light"] .how-intro p,
+:root[data-theme="light"] .talent-info h3 span,
+:root[data-theme="light"] .talent-info p,
+:root[data-theme="light"] .intro-stat span,
+:root[data-theme="light"] .results-heading span,
+:root[data-theme="light"] .detail-poster,
+:root[data-theme="light"] .detail-budget span,
+:root[data-theme="light"] .detail-disclaimer,
+:root[data-theme="light"] .post-modal-foot p,
+:root[data-theme="light"] .auth-intro>p,
+:root[data-theme="light"] .auth-heading p,
+:root[data-theme="light"] .auth-switch
+{
+color:var(--muted);
+}
+:root[data-theme="light"] .job-side strong,
+:root[data-theme="light"] .detail-budget
+{
+color:var(--text);
+}
+:root[data-theme="light"] .job-category,
+:root[data-theme="light"] .skill-chip
+{
+background:var(--accent-wash); border-color:var(--accent-line); color:var(--accent-hover);
+}
+:root[data-theme="light"] .skill-tags span
+{
+background:var(--panel-soft); border-color:var(--line); color:var(--soft);
+}
+:root[data-theme="light"] .search-input-wrap input,
+:root[data-theme="light"] .post-modal input,
+:root[data-theme="light"] .post-modal textarea,
+:root[data-theme="light"] .auth-form input,
+:root[data-theme="light"] .skill-input-row input
+{
+color:var(--text); background:var(--bg); border-color:var(--line-strong);
+}
+:root[data-theme="light"] .themed-select-trigger,
+:root[data-theme="light"] .filter-row select,
+:root[data-theme="light"] .post-modal select,
+:root[data-theme="light"] .themed-select-menu,
+:root[data-theme="light"] .account-menu
+{
+background-color:var(--panel-raised); border-color:var(--line-strong); color:var(--text);
+}
+:root[data-theme="light"] .themed-select-option
+{
+color:var(--soft);
+}
+:root[data-theme="light"] .themed-select-option:hover,
+:root[data-theme="light"] .themed-select-option.selected
+{
+background:var(--accent-wash); color:var(--accent-hover);
+}
+:root[data-theme="light"] .account-button,
+:root[data-theme="light"] .save-button,
+:root[data-theme="light"] .pagination button,
+:root[data-theme="light"] .detail-close,
+:root[data-theme="light"] .outline-button
+{
+background:var(--panel-raised); border-color:var(--line-strong); color:var(--soft);
+}
+:root[data-theme="light"] .auth-screen,
+:root[data-theme="light"] .auth-loading
+{
+background:var(--bg); color:var(--text);
+}
+:root[data-theme="light"] .auth-tabs
+{
+background:var(--panel-soft);
+}
+:root[data-theme="light"] .auth-tabs button.active
+{
+background:var(--accent); color:#fff;
+}
+:root[data-theme="light"] .auth-form>label,
+:root[data-theme="light"] .post-modal label,
+:root[data-theme="light"] .profile-editor label
+{
+color:var(--soft);
+}
+:root[data-theme="light"] .auth-header
+{
+border-color:var(--line);
+}
+:root[data-theme="light"] .auth-header-tagline
+{
+border-color:var(--line-strong); color:var(--muted);
+}
+:root[data-theme="light"] .detail-copy,
+:root[data-theme="light"] .detail-requirements p
+{
+color:var(--soft);
+}
+:root[data-theme="light"] .detail-backdrop
+{
+background:rgba(35,31,26,.48);
+}
+:root[data-theme="light"] .post-modal-foot,
+:root[data-theme="light"] .detail-disclaimer
+{
+border-color:var(--line);
+}
+:root[data-theme="light"] .how-steps,
+:root[data-theme="light"] .how-steps article + article
+{
+border-color:var(--line);
+}
+:root[data-theme="light"] .how-steps h3,
+:root[data-theme="light"] .how-notice strong
+{
+color:var(--text);
+}
+:root[data-theme="light"] .how-steps p,
+:root[data-theme="light"] .how-notice p
+{
+color:var(--muted);
+}
+:root[data-theme="light"] .auth-alert.success
+{
+background:var(--panel-soft); border-color:var(--line-strong); color:var(--soft);
+}
+
 
 
 /* Listing refinement: clearer YT Jobs-style action placement and softer corner geometry. */
@@ -1235,12 +1378,19 @@ a:focus:not(:focus-visible) {
   flex:none;
   object-fit:contain;
 }
-@media(prefers-color-scheme:light) {
-  .site-header .wordmark-dark,
-  .auth-header .auth-logo-dark { display:none; }
-  .site-header .wordmark-light,
-  .auth-header .auth-logo-light { display:flex; }
+
+/* Light appearance styles are keyed to the selected theme, not the OS media query. */
+:root[data-theme="light"] .site-header .wordmark-dark,
+:root[data-theme="light"] .auth-header .auth-logo-dark
+{
+display:none;
 }
+:root[data-theme="light"] .site-header .wordmark-light,
+:root[data-theme="light"] .auth-header .auth-logo-light
+{
+display:flex;
+}
+
 @media(max-width:760px) {
   .site-header .wordmark-dark,
   .auth-header .auth-logo-dark { width:132px; max-height:38px; }
@@ -1325,12 +1475,14 @@ select,
   0% { clip-path:inset(0 0 100% 0); opacity:.35; }
   100% { clip-path:inset(0 0 0 0); opacity:1; }
 }
-@media(prefers-color-scheme:light) {
-  .loading-splash {
-    background:#FAFAF7;
+
+/* Light appearance styles are keyed to the selected theme, not the OS media query. */
+:root[data-theme="light"] .loading-splash
+{
+background:#FAFAF7;
     color:#2B2B2B;
-  }
 }
+
 @media(prefers-reduced-motion:reduce) {
   .loading-splash-mark {
     animation:none;
@@ -1550,85 +1702,169 @@ select,
 
 /* Light-theme parity: preserve the dark theme's component hierarchy and surfaces,
    changing only the palette and contrast. */
-@media (prefers-color-scheme: light) {
-  .site-shell,.site-main,.auth-screen { color:var(--text); }
-  .site-footer { border-color:var(--line); color:var(--muted); }
-  .site-footer span { color:inherit; }
-  .mobile-drawer {
-    background:var(--panel);
+
+/* Light appearance styles are keyed to the selected theme, not the OS media query. */
+:root[data-theme="light"] .site-shell,
+:root[data-theme="light"] .site-main,
+:root[data-theme="light"] .auth-screen
+{
+color:var(--text);
+}
+:root[data-theme="light"] .site-footer
+{
+border-color:var(--line); color:var(--muted);
+}
+:root[data-theme="light"] .site-footer span
+{
+color:inherit;
+}
+:root[data-theme="light"] .mobile-drawer
+{
+background:var(--panel);
     border-color:var(--line-strong);
     color:var(--text);
     box-shadow:-18px 0 55px rgba(40,32,20,.14);
-  }
-  .mobile-drawer-backdrop { background:rgba(35,31,26,.32); }
-  .mobile-drawer-head { color:var(--text); border-color:var(--line); }
-  .mobile-drawer-head button,
-  .mobile-drawer nav button,
-  .mobile-drawer-account { color:var(--soft); }
-  .mobile-drawer nav button.active,
-  .mobile-drawer nav button:hover,
-  .mobile-drawer-account:hover { color:var(--accent); }
-  .skill-entry {
-    background:var(--panel);
+}
+:root[data-theme="light"] .mobile-drawer-backdrop
+{
+background:rgba(35,31,26,.32);
+}
+:root[data-theme="light"] .mobile-drawer-head
+{
+color:var(--text); border-color:var(--line);
+}
+:root[data-theme="light"] .mobile-drawer-head button,
+:root[data-theme="light"] .mobile-drawer nav button,
+:root[data-theme="light"] .mobile-drawer-account
+{
+color:var(--soft);
+}
+:root[data-theme="light"] .mobile-drawer nav button.active,
+:root[data-theme="light"] .mobile-drawer nav button:hover,
+:root[data-theme="light"] .mobile-drawer-account:hover
+{
+color:var(--accent);
+}
+:root[data-theme="light"] .skill-entry
+{
+background:var(--panel);
     border-color:var(--line-strong);
-  }
-  .skill-chip {
-    background:var(--accent-wash);
+}
+:root[data-theme="light"] .skill-chip
+{
+background:var(--accent-wash);
     border-color:var(--accent-line);
     color:var(--accent-hover);
-  }
-  .skill-chip button { color:var(--accent-hover); }
-  .skill-chip button:hover { color:var(--text); }
-  .skill-input-row input {
-    background:var(--bg);
+}
+:root[data-theme="light"] .skill-chip button
+{
+color:var(--accent-hover);
+}
+:root[data-theme="light"] .skill-chip button:hover
+{
+color:var(--text);
+}
+:root[data-theme="light"] .skill-input-row input
+{
+background:var(--bg);
     border-color:var(--line-strong);
     color:var(--text);
-  }
-  .profile-media-preview {
-    background:var(--panel-raised);
+}
+:root[data-theme="light"] .profile-media-preview
+{
+background:var(--panel-raised);
     border-color:var(--line-strong);
     color:var(--muted);
-  }
-  .profile-media-preview:hover {
-    background:var(--accent-wash);
+}
+:root[data-theme="light"] .profile-media-preview:hover
+{
+background:var(--accent-wash);
     border-color:var(--accent);
-  }
-  .profile-media-label,.profile-editor label,
-  .post-modal label,.auth-form>label { color:var(--soft); }
-  .profile-editor-note,.profile-media-help,
-  .profile-availability-note { color:var(--muted); }
-  .media-remove-button {
-    background:var(--panel-raised);
+}
+:root[data-theme="light"] .profile-media-label,
+:root[data-theme="light"] .profile-editor label,
+:root[data-theme="light"] .post-modal label,
+:root[data-theme="light"] .auth-form>label
+{
+color:var(--soft);
+}
+:root[data-theme="light"] .profile-editor-note,
+:root[data-theme="light"] .profile-media-help,
+:root[data-theme="light"] .profile-availability-note
+{
+color:var(--muted);
+}
+:root[data-theme="light"] .media-remove-button
+{
+background:var(--panel-raised);
     border-color:var(--line-strong);
     color:var(--soft);
-  }
-  .pagination { color:var(--muted); }
-  .pagination button {
-    background:var(--panel-raised);
+}
+:root[data-theme="light"] .pagination
+{
+color:var(--muted);
+}
+:root[data-theme="light"] .pagination button
+{
+background:var(--panel-raised);
     border-color:var(--line-strong);
     color:var(--soft);
-  }
-  .empty-results { color:var(--muted); }
-  .empty-results strong { color:var(--text); }
-  .how-steps { border-color:var(--line); }
-  .how-steps article+article { border-color:var(--line); }
-  .how-steps article>span { color:var(--accent); }
-  .how-steps h3,.how-notice strong { color:var(--text); }
-  .how-steps p,.how-notice p { color:var(--muted); }
-  .auth-tabs button { color:var(--muted); }
-  .auth-tabs button.active { background:var(--accent); color:#fff; }
-  .auth-alert.success {
-    background:var(--panel-soft);
+}
+:root[data-theme="light"] .empty-results
+{
+color:var(--muted);
+}
+:root[data-theme="light"] .empty-results strong
+{
+color:var(--text);
+}
+:root[data-theme="light"] .how-steps
+{
+border-color:var(--line);
+}
+:root[data-theme="light"] .how-steps article+article
+{
+border-color:var(--line);
+}
+:root[data-theme="light"] .how-steps article>span
+{
+color:var(--accent);
+}
+:root[data-theme="light"] .how-steps h3,
+:root[data-theme="light"] .how-notice strong
+{
+color:var(--text);
+}
+:root[data-theme="light"] .how-steps p,
+:root[data-theme="light"] .how-notice p
+{
+color:var(--muted);
+}
+:root[data-theme="light"] .auth-tabs button
+{
+color:var(--muted);
+}
+:root[data-theme="light"] .auth-tabs button.active
+{
+background:var(--accent); color:#fff;
+}
+:root[data-theme="light"] .auth-alert.success
+{
+background:var(--panel-soft);
     border-color:var(--line-strong);
     color:var(--soft);
-  }
-  .auth-alert.error {
-    background:#fff0ed;
+}
+:root[data-theme="light"] .auth-alert.error
+{
+background:#fff0ed;
     border-color:#efb7a8;
     color:#9b3524;
-  }
-  .form-error { color:#b42318; }
 }
+:root[data-theme="light"] .form-error
+{
+color:#b42318;
+}
+
 
  
 /* Explicit theme selection and theme-aware brand assets. */
