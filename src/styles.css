@@ -2147,3 +2147,5 @@ color:#b42318;
   .main-nav { display:none; }
   .site-header:has(.main-nav) { height:62px; grid-template-rows:1fr; }
 }
+
+@media(max-width:760px){.site-header .header-actions{gap:8px!important}.notification-menu{right:-44px}}
