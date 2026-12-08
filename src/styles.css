@@ -4380,3 +4380,64 @@ textarea {
   .contact-method-toggle { flex:1; }
   .contact-method-fields { grid-template-columns:1fr; }
 }
+
+
+/* Mutual application connections. */
+.connection-inline-note {
+  margin:11px 0 0;
+  color:var(--muted);
+  font-size:10px;
+  line-height:1.6;
+}
+.connection-response-actions {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:14px;
+  margin-top:13px;
+  padding:13px;
+  border:1px solid var(--line);
+  border-radius:8px;
+  background:var(--panel-soft);
+}
+.connection-response-actions > span { color:var(--soft); font-size:10px; line-height:1.6; }
+.connection-response-actions > div { display:flex; align-items:center; gap:7px; flex:0 0 auto; }
+.connection-response-actions button { min-height:34px; height:34px; padding:0 12px; border-radius:6px; font-size:10px; }
+.connection-details {
+  display:grid;
+  gap:13px;
+  margin-top:14px;
+  padding:15px;
+  border:1px solid var(--line);
+  border-radius:9px;
+  background:var(--panel-soft);
+}
+.connection-details-heading { display:grid; gap:4px; }
+.connection-details-heading strong { color:var(--text); font:700 12px Manrope,sans-serif; }
+.connection-details-heading span { color:var(--muted); font-size:10px; }
+.connection-contact-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px; }
+.connection-contact-grid > div { min-width:0; }
+.connection-contact-grid h4 { margin:0 0 8px; color:var(--muted); font:650 10px Manrope,sans-serif; }
+.connection-contact-grid ul { display:grid; gap:7px; margin:0; padding:0; list-style:none; }
+.connection-contact-grid li { display:grid; gap:3px; padding:8px 9px; border:1px solid var(--line); border-radius:6px; background:var(--panel); }
+.connection-contact-grid li strong { color:var(--text); font-size:9px; }
+.connection-contact-grid li span { color:var(--soft); font-size:10px; overflow-wrap:anywhere; }
+.connection-no-methods { margin:0; color:var(--muted); font-size:10px; line-height:1.55; }
+.connection-disconnect {
+  justify-self:start;
+  min-height:30px;
+  padding:0 10px;
+  border:1px solid var(--line-strong);
+  border-radius:6px;
+  background:transparent;
+  color:var(--muted);
+  font-size:9px;
+  cursor:pointer;
+}
+.connection-disconnect:hover { border-color:#d34e4e; color:#d34e4e; }
+@media(max-width:600px) {
+  .connection-response-actions { align-items:stretch; flex-direction:column; }
+  .connection-response-actions > div { width:100%; }
+  .connection-response-actions button { flex:1; }
+  .connection-contact-grid { grid-template-columns:1fr; gap:12px; }
+}
