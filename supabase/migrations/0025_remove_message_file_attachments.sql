@@ -1,7 +1,9 @@
 -- Remove message image uploads and return messaging to text + links only.
+
+-- Phase 1: convert image-only messages to readable text and commit the row
+-- updates before changing the table or removing its attachment records.
 begin;
 
--- Any image-only messages become a readable text record before attachment data is removed.
 update public.conversation_messages
 set body = 'Attachment removed.'
 where char_length(btrim(coalesce(body, ''))) = 0
@@ -10,6 +12,12 @@ where char_length(btrim(coalesce(body, ''))) = 0
     from public.conversation_message_attachments a
     where a.message_id = conversation_messages.id
   );
+
+commit;
+
+-- Phase 2: schema cleanup runs in a fresh transaction, after all trigger
+-- events caused by the update above have been processed.
+begin;
 
 drop trigger if exists conversation_messages_require_content on public.conversation_messages;
 drop function if exists public.enforce_conversation_message_content();
