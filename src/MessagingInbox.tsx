@@ -111,6 +111,15 @@ export default function MessagingInbox({ userId, initialConversationId, onConver
   const [busy, setBusy] = useState(true)
   const [sending, setSending] = useState(false)
   const [error, setError] = useState('')
+
+  useEffect(() => {
+    if (!error && !notice) return
+    const timeout = window.setTimeout(() => {
+      setError('')
+      setNotice('')
+    }, 4000)
+    return () => window.clearTimeout(timeout)
+  }, [error, notice])
   const selected = conversations.find(item => item.id === selectedId) ?? null
   const otherId = selected ? (selected.participant_one === userId ? selected.participant_two : selected.participant_one) : null
   const other = profiles.find(profile => profile.id === otherId)
