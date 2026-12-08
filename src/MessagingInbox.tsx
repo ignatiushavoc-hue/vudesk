@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { ArrowLeft, MessageCircle, Pencil, Reply, Send, Trash2, X } from 'lucide-react'
+import { ArrowLeft, Ban, Flag, MessageCircle, Pencil, Reply, Send, Trash2, X } from 'lucide-react'
 import { supabase } from './lib/supabase'
 
 type Conversation = {
@@ -10,6 +10,7 @@ type Conversation = {
 }
 type Profile = { id: string; display_name: string | null; imvu_username: string | null; avatar_url: string | null }
 type Message = { id: string; conversation_id: string; sender_id: string; body: string; read_at: string | null; created_at: string; edited_at: string | null; reply_to_message_id: string | null }
+type ReportTarget = { type: 'message'; message: Message } | { type: 'user'; userId: string }
 
 function formatInboxTime(timestamp: string) {
   const date = new Date(timestamp)
@@ -58,6 +59,13 @@ export default function MessagingInbox({ userId, initialConversationId, onConver
   const [editDraft, setEditDraft] = useState('')
   const [savingEdit, setSavingEdit] = useState(false)
   const [mobileActionMessageId, setMobileActionMessageId] = useState<string | null>(null)
+  const [reportTarget, setReportTarget] = useState<ReportTarget | null>(null)
+  const [reportReason, setReportReason] = useState('harassment_or_abuse')
+  const [reportDetails, setReportDetails] = useState('')
+  const [submittingReport, setSubmittingReport] = useState(false)
+  const [isOtherBlocked, setIsOtherBlocked] = useState(false)
+  const [blockBusy, setBlockBusy] = useState(false)
+  const [notice, setNotice] = useState('')
 
   useEffect(() => {
     if (!mobileActionMessageId) return
@@ -105,6 +113,60 @@ export default function MessagingInbox({ userId, initialConversationId, onConver
       // Messaging still works when browser storage is unavailable.
     }
   }, [selectedId, userId])
+
+  useEffect(() => {
+    if (!supabase || !otherId) { setIsOtherBlocked(false); return }
+    let alive = true
+    void supabase.from('user_blocks').select('blocked_id')
+      .eq('blocker_id', userId).eq('blocked_id', otherId).maybeSingle()
+      .then(({ data }) => { if (alive) setIsOtherBlocked(Boolean(data)) })
+    return () => { alive = false }
+  }, [userId, otherId])
+
+  function openReport(target: ReportTarget) {
+    setReportTarget(target)
+    setReportReason('harassment_or_abuse')
+    setReportDetails('')
+    setMobileActionMessageId(null)
+    setError('')
+    setNotice('')
+  }
+
+  async function submitReport(event: React.FormEvent) {
+    event.preventDefault()
+    if (!supabase || !reportTarget || submittingReport) return
+    setSubmittingReport(true)
+    setError('')
+    const payload = reportTarget.type === 'message'
+      ? { reporter_id: userId, target_type: 'message', target_id: reportTarget.message.id, reason: reportReason, details: reportDetails.trim() || null }
+      : { reporter_id: userId, target_type: 'user', target_id: reportTarget.userId, reason: reportReason, details: reportDetails.trim() || null }
+    const { error: reportError } = await supabase.from('reports').insert(payload)
+    if (reportError) {
+      setError(reportError.message.includes('already reported') ? 'You have already reported this recently.' : reportError.message.includes('Report limit') ? 'You have reached the report limit. Try again later.' : 'Your report could not be submitted. Please try again.')
+    } else {
+      setReportTarget(null)
+      setReportDetails('')
+      setNotice('Report submitted. It is private and will be reviewed by the VUDesk team.')
+    }
+    setSubmittingReport(false)
+  }
+
+  async function toggleBlockOther() {
+    if (!supabase || !otherId || blockBusy) return
+    setBlockBusy(true)
+    setError('')
+    const result = isOtherBlocked
+      ? await supabase.from('user_blocks').delete().eq('blocker_id', userId).eq('blocked_id', otherId)
+      : await supabase.from('user_blocks').insert({ blocker_id: userId, blocked_id: otherId })
+    if (result.error) {
+      setError('This account could not be updated. Please try again.')
+    } else {
+      setIsOtherBlocked(!isOtherBlocked)
+      setNotice(isOtherBlocked ? 'This account has been unblocked.' : 'This account has been blocked. You can unblock them from this conversation.')
+      if (!isOtherBlocked) broadcastTyping(false)
+    }
+    setBlockBusy(false)
+  }
 
   function broadcastTyping(isTyping: boolean) {
     const payload = { userId, isTyping }
@@ -348,7 +410,7 @@ export default function MessagingInbox({ userId, initialConversationId, onConver
   }
 
   return <section className="messages-page">
-    {error && <p className="form-error">{error}</p>}
+    {error && <p className="form-error">{error}</p>}{notice && <p className="form-success messages-feedback">{notice}</p>}
     <div className="messages-layout">
       <aside className={selectedId ? 'messages-sidebar has-selection' : 'messages-sidebar'}>
         <div className="messages-sidebar-title">Messages <span>{conversations.length}</span></div>
@@ -367,7 +429,7 @@ export default function MessagingInbox({ userId, initialConversationId, onConver
       </aside>
       <section className={selectedId ? 'messages-thread selected' : 'messages-thread'}>
         {selected ? <>
-          <header className="messages-thread-header"><button className="messages-back" onClick={() => setSelectedId(null)} aria-label="Back to inbox"><ArrowLeft size={18}/></button>{other?.avatar_url ? <img src={other.avatar_url} alt=""/> : <span className="message-avatar">{(other?.display_name || 'U').slice(0,1).toUpperCase()}</span>}<div><strong>{other?.display_name || 'VUDesk member'}</strong><small>@{other?.imvu_username || 'username'}</small>{otherIsTyping && <small className="messages-typing-indicator">Typing…</small>}</div></header>
+          <header className="messages-thread-header"><button className="messages-back" onClick={() => setSelectedId(null)} aria-label="Back to inbox"><ArrowLeft size={18}/></button>{other?.avatar_url ? <img src={other.avatar_url} alt=""/> : <span className="message-avatar">{(other?.display_name || 'U').slice(0,1).toUpperCase()}</span>}<div className="messages-thread-person"><strong>{other?.display_name || 'VUDesk member'}</strong><small>@{other?.imvu_username || 'username'}</small>{otherIsTyping && <small className="messages-typing-indicator">Typing…</small>}</div><div className="messages-thread-actions"><button type="button" onClick={() => otherId && openReport({ type:'user', userId:otherId })}><Flag size={14}/>Report</button><button type="button" className={isOtherBlocked ? 'is-blocked' : ''} onClick={() => void toggleBlockOther()} disabled={blockBusy}><Ban size={14}/>{blockBusy ? 'Please wait…' : isOtherBlocked ? 'Unblock' : 'Block'}</button></div></header>
           <div className="messages-history" ref={historyRef} onScroll={event => {
             const element = event.currentTarget
             historyAtBottomRef.current = element.scrollHeight - element.scrollTop - element.clientHeight < 80
@@ -428,10 +490,10 @@ export default function MessagingInbox({ userId, initialConversationId, onConver
               {parent && <button type="button" className="message-reply-preview" onClick={() => jumpToMessage(parent.id)}><strong>{parent.sender_id === userId ? 'You' : other?.display_name || 'Member'}</strong><span>{parent.body}</span></button>}
               {editingMessageId === message.id ? <div className="message-edit-form"><textarea value={editDraft} maxLength={5000} autoFocus aria-label="Edit message" onChange={event => setEditDraft(event.target.value)} onKeyDown={event => { if (event.key === 'Escape') { event.preventDefault(); cancelEditingMessage() } else if (event.key === 'Enter' && !event.shiftKey) { event.preventDefault(); void saveEditedMessage(message) } }}/><div><span>Enter to save · Shift+Enter for a new line</span><button type="button" onClick={cancelEditingMessage} disabled={savingEdit}>Cancel</button><button type="button" className="save" onClick={() => void saveEditedMessage(message)} disabled={!editDraft.trim() || savingEdit}>{savingEdit ? 'Saving…' : 'Save'}</button></div></div> : message.body && <p>{message.body.split(/(\s+)/).map((part, index) => part.startsWith('https://') || part.startsWith('http://') ? <a key={index} href={part} target="_blank" rel="noopener noreferrer">{part}</a> : part)}</p>}
               <div className="message-bubble-footer"><small>{new Date(message.created_at).toLocaleString([], { month:'short', day:'numeric', hour:'numeric', minute:'2-digit' })}{message.edited_at && <span className="message-edited-label"> · Edited</span>}</small><div className="message-actions"><button type="button" aria-label="Reply to message" title="Reply" onClick={() => setReplyingTo(message)}><Reply size={14}/></button>{message.sender_id === userId && <><button type="button" aria-label="Edit message" title="Edit message" onClick={() => startEditingMessage(message)}><Pencil size={14}/></button><button type="button" aria-label="Delete message" title="Delete message" onClick={() => void deleteMessage(message)}><Trash2 size={14}/></button></>}</div></div>
-              {mobileActionMessageId === message.id && <div className="message-touch-menu"><button type="button" onClick={() => { setReplyingTo(message); setMobileActionMessageId(null) }}><Reply size={15}/>Reply</button>{message.sender_id === userId && <><button type="button" onClick={() => startEditingMessage(message)}><Pencil size={14}/>Edit</button><button type="button" className="delete" onClick={() => { setMobileActionMessageId(null); void deleteMessage(message) }}><Trash2 size={15}/>Delete</button></>}</div>}
+              {mobileActionMessageId === message.id && <div className="message-touch-menu"><button type="button" onClick={() => { setReplyingTo(message); setMobileActionMessageId(null) }}><Reply size={15}/>Reply</button>{message.sender_id === userId ? <><button type="button" onClick={() => startEditingMessage(message)}><Pencil size={14}/>Edit</button><button type="button" className="delete" onClick={() => { setMobileActionMessageId(null); void deleteMessage(message) }}><Trash2 size={15}/>Delete</button></> : <button type="button" onClick={() => openReport({ type:'message', message })}><Flag size={14}/>Report</button>}</div>}
             </div>
           }) : <div className="messages-empty">Start the conversation.</div>}</div>
-          <form className="messages-composer" onSubmit={sendMessage}>{replyingTo && <div className="messages-replying-to"><div><strong>Replying to {replyingTo.sender_id === userId ? 'yourself' : other?.display_name || 'member'}</strong><span>{replyingTo.body}</span></div><button type="button" aria-label="Cancel reply" onClick={() => setReplyingTo(null)}><X size={16}/></button></div>}<div className="messages-composer-field"><textarea ref={composerRef} value={draft} onChange={event => {
+          {isOtherBlocked && <div className="messages-blocked-notice">You blocked this account. Unblock them to send messages.</div>}<form className="messages-composer" onSubmit={sendMessage}>{replyingTo && <div className="messages-replying-to"><div><strong>Replying to {replyingTo.sender_id === userId ? 'yourself' : other?.display_name || 'member'}</strong><span>{replyingTo.body}</span></div><button type="button" aria-label="Cancel reply" onClick={() => setReplyingTo(null)}><X size={16}/></button></div>}<div className="messages-composer-field"><textarea ref={composerRef} value={draft} disabled={isOtherBlocked} onChange={event => {
             const value = event.target.value
             setDraft(value)
             event.currentTarget.style.height = '42px'
@@ -441,10 +503,25 @@ export default function MessagingInbox({ userId, initialConversationId, onConver
             if (value.trim()) typingSendTimer.current = window.setTimeout(() => {
               broadcastTyping(false)
             }, 1300)
-          }} onKeyDown={event => { if (event.key === "Enter" && !event.shiftKey) { event.preventDefault(); event.currentTarget.form?.requestSubmit() } }} placeholder="Write a message…" maxLength={5000} rows={1} aria-label="Write a message"/><button className="post-button messages-send-button" type="submit" aria-label="Send message" title="Send message" disabled={!draft.trim() || sending}><Send size={17}/></button></div></form>
+          }} onKeyDown={event => { if (event.key === "Enter" && !event.shiftKey) { event.preventDefault(); event.currentTarget.form?.requestSubmit() } }} placeholder="Write a message…" maxLength={5000} rows={1} aria-label="Write a message"/><button className="post-button messages-send-button" type="submit" aria-label="Send message" title="Send message" disabled={!draft.trim() || sending || isOtherBlocked}><Send size={17}/></button></div></form>
         </> : <div className="messages-thread-empty"><MessageCircle size={28}/><strong>Select a conversation</strong><span>Your messages will appear here.</span></div>}
       </section>
     </div>
+    {reportTarget && <div className="message-delete-backdrop" onMouseDown={event => { if (event.target === event.currentTarget && !submittingReport) setReportTarget(null) }}>
+      <form className="message-delete-dialog message-report-dialog" role="dialog" aria-modal="true" aria-labelledby="message-report-title" onSubmit={submitReport}>
+        <div className="message-delete-icon"><Flag size={19}/></div>
+        <h2 id="message-report-title">{reportTarget.type === 'message' ? 'Report message' : 'Report account'}</h2>
+        <p>{reportTarget.type === 'message' ? 'Tell us why this message should be reviewed. The message will be included with your report.' : 'Tell us why this account should be reviewed.'}</p>
+        {reportTarget.type === 'message' && <blockquote className="message-report-quote">{reportTarget.message.body}</blockquote>}
+        <label className="message-report-label" htmlFor="message-report-reason">Reason</label>
+        <select id="message-report-reason" value={reportReason} onChange={event => setReportReason(event.target.value)} required>
+          <option value="spam">Spam</option><option value="scam_or_fraud">Scam or fraud</option><option value="impersonation">Impersonation</option><option value="stolen_or_infringing_work">Stolen or infringing work</option><option value="harassment_or_abuse">Harassment or abuse</option><option value="misleading_listing">Misleading listing</option><option value="prohibited_content">Prohibited content</option><option value="other">Other</option>
+        </select>
+        <label className="message-report-label" htmlFor="message-report-details">Additional details <span>Optional</span></label>
+        <textarea id="message-report-details" value={reportDetails} onChange={event => setReportDetails(event.target.value)} maxLength={2000} rows={3} placeholder="Add context that may help us review this report."/>
+        <div className="message-delete-actions"><button type="button" className="message-delete-cancel" onClick={() => setReportTarget(null)} disabled={submittingReport}>Cancel</button><button type="submit" className="message-delete-confirm" disabled={submittingReport}>{submittingReport ? 'Submitting…' : 'Submit report'}</button></div>
+      </form>
+    </div>}
     {messagePendingDelete && <div className="message-delete-backdrop" onMouseDown={event => { if (event.target === event.currentTarget) setMessagePendingDelete(null) }}>
       <section className="message-delete-dialog" role="dialog" aria-modal="true" aria-labelledby="message-delete-title" aria-describedby="message-delete-description">
         <div className="message-delete-icon"><Trash2 size={19}/></div>
