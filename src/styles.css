@@ -3260,3 +3260,15 @@ color:#b42318;
 .message-touch-menu {
   z-index:100;
 }
+
+
+/* Align received-message actions to the right of the bubble so they stay
+   inside the conversation pane; sent-message actions remain right-aligned. */
+.message-bubble:not(.mine) > .message-touch-menu {
+  left:0 !important;
+  right:auto !important;
+}
+.message-bubble.mine > .message-touch-menu {
+  left:auto !important;
+  right:0 !important;
+}
