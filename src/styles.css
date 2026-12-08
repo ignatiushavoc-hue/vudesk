@@ -3052,3 +3052,18 @@ color:#b42318;
 @media(max-width:760px) {
   .message-actions { display:none !important; }
 }
+
+
+/* Distinguish sent and received messages without using a loud accent fill. */
+.message-bubble:not(.mine) {
+  background:#292d30;
+}
+.message-bubble.mine {
+  background:#3b2b21;
+}
+:root[data-theme="light"] .message-bubble:not(.mine) {
+  background:#f0f1f2;
+}
+:root[data-theme="light"] .message-bubble.mine {
+  background:#fff0e4;
+}
