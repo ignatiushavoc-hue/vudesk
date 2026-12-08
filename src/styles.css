@@ -3166,3 +3166,12 @@ color:#b42318;
 .message-touch-menu button.delete {
   color:var(--accent);
 }
+
+/* Edited marker follows the same readable metadata treatment as the timestamp. */
+.message-bubble-footer .message-edited-label {
+  color:inherit;
+  font:inherit;
+  font-style:normal;
+  font-weight:inherit;
+  opacity:1;
+}
