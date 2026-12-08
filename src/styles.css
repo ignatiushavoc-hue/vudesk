@@ -3421,3 +3421,70 @@ color:#b42318;
     height:14px;
   }
 }
+
+
+/* Consistent chat-header safety controls at every viewport size. */
+.messages-thread-header { display:flex; align-items:center; flex-wrap:nowrap; min-width:0; }
+.messages-thread-person { flex:1 1 auto; min-width:0; }
+.messages-thread-actions {
+  display:flex !important;
+  flex:0 0 auto;
+  flex-direction:row !important;
+  flex-wrap:nowrap !important;
+  align-items:center;
+  justify-content:center;
+  gap:6px;
+  margin-left:auto;
+}
+.messages-thread-actions button {
+  box-sizing:border-box;
+  flex:0 0 34px !important;
+  width:34px !important;
+  min-width:34px !important;
+  max-width:34px;
+  height:34px;
+  min-height:34px !important;
+  padding:0 !important;
+  display:inline-flex !important;
+  align-items:center !important;
+  justify-content:center !important;
+  gap:0 !important;
+  font-size:0 !important;
+  line-height:1;
+  white-space:nowrap;
+}
+.messages-thread-actions button svg {
+  display:block;
+  flex:0 0 16px;
+  width:16px;
+  height:16px;
+  margin:0;
+}
+
+/* Report label and flag share the same orange as sent message bubbles. */
+.message-touch-menu button.report,
+.message-touch-menu button:has(svg.lucide-flag) {
+  color:#ff6a00 !important;
+}
+.message-touch-menu button.report svg,
+.message-touch-menu button:has(svg.lucide-flag) svg {
+  color:#ff6a00 !important;
+  stroke:#ff6a00 !important;
+}
+@media(max-width:760px) {
+  .messages-thread-header { gap:8px; }
+  .messages-thread-actions { gap:5px; }
+  .messages-thread-actions button {
+    flex-basis:32px !important;
+    width:32px !important;
+    min-width:32px !important;
+    max-width:32px;
+    height:32px;
+    min-height:32px !important;
+  }
+  .messages-thread-actions button svg {
+    flex-basis:16px;
+    width:16px;
+    height:16px;
+  }
+}
