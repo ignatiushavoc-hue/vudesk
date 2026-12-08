@@ -3973,3 +3973,56 @@ textarea {
 @media(max-width:600px) {
   .creator-profile-banner { height:150px !important; min-height:150px !important; }
 }
+
+
+/* Creator profile banner: no blur or tint; keep identity text on a solid panel. */
+.creator-profile-banner {
+  position:relative !important;
+  width:100%;
+  height:clamp(120px, 20vw, 180px) !important;
+  min-height:0 !important;
+  overflow:hidden !important;
+  background:var(--panel-soft);
+}
+.creator-profile-banner img {
+  display:block;
+  width:100% !important;
+  height:100% !important;
+  object-fit:cover !important;
+  object-position:center !important;
+}
+.creator-profile-banner::after {
+  content:none !important;
+  display:none !important;
+  -webkit-backdrop-filter:none !important;
+  backdrop-filter:none !important;
+  background:none !important;
+}
+.creator-profile-heading {
+  position:relative !important;
+  z-index:2;
+  align-items:flex-start !important;
+  gap:17px;
+  margin-top:0 !important;
+  padding-top:0 !important;
+  padding-bottom:0 !important;
+}
+.creator-profile-avatar {
+  margin-top:-42px;
+  flex:0 0 86px;
+}
+.creator-profile-identity {
+  padding-top:12px !important;
+  padding-bottom:0 !important;
+}
+@media(max-width:600px) {
+  .creator-profile-banner { height:clamp(120px, 32vw, 150px) !important; }
+  .creator-profile-heading { gap:12px; }
+  .creator-profile-avatar {
+    width:70px;
+    height:70px;
+    flex-basis:70px;
+    margin-top:-34px;
+  }
+  .creator-profile-identity { padding-top:9px !important; }
+}
