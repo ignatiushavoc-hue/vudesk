@@ -295,39 +295,52 @@ export default function MessagingInbox({ userId, initialConversationId, onConver
     if (!supabase || !selectedId || (!body && !imageFiles.length) || sending) return
     setSending(true); setUploadingImages(Boolean(imageFiles.length)); setError('')
     const messageId = crypto.randomUUID()
-    const { data: sentMessage, error: sendError } = await supabase.from('conversation_messages').insert({
-      id: messageId, conversation_id: selectedId, sender_id: userId, body, reply_to_message_id: replyingTo?.id ?? null,
-    }).select('id,conversation_id,sender_id,body,read_at,created_at,reply_to_message_id').single()
-    if (sendError || !sentMessage) {
-      setError('Your message could not be sent. Please try again.')
-      setSending(false); setUploadingImages(false); return
+    let sentMessage: Message | null = null
+
+    if (imageFiles.length) {
+      const uploadedPaths: string[] = []
+      const attachmentRows: Array<{ storage_path:string; file_name:string; content_type:string; file_size:number }> = []
+      let uploadFailed = false
+      for (const [index, file] of imageFiles.entries()) {
+        const storagePath = `${selectedId}/${messageId}/${crypto.randomUUID()}-${index}`
+        const { error: uploadError } = await supabase.storage.from('message-media').upload(storagePath, file, {
+          contentType: file.type, cacheControl: '3600', upsert: false,
+        })
+        if (uploadError) { uploadFailed = true; break }
+        uploadedPaths.push(storagePath)
+        attachmentRows.push({
+          storage_path: storagePath, file_name: file.name.slice(0, 255),
+          content_type: file.type, file_size: file.size,
+        })
+      }
+
+      if (!uploadFailed) {
+        const { data, error: sendError } = await supabase.rpc('send_message_with_attachments', {
+          p_message_id: messageId,
+          p_conversation_id: selectedId,
+          p_body: body,
+          p_reply_to_message_id: replyingTo?.id ?? null,
+          p_attachments: attachmentRows,
+        })
+        if (sendError || !data) uploadFailed = true
+        else sentMessage = data as Message
+      }
+
+      if (uploadFailed) {
+        if (uploadedPaths.length) await supabase.storage.from('message-media').remove(uploadedPaths)
+        setError('The images could not be sent. Please check the file types and sizes, then try again.')
+      }
+    } else {
+      const { data, error: sendError } = await supabase.from('conversation_messages').insert({
+        id: messageId, conversation_id: selectedId, sender_id: userId, body,
+        reply_to_message_id: replyingTo?.id ?? null,
+      }).select('id,conversation_id,sender_id,body,read_at,created_at,reply_to_message_id').single()
+      if (sendError || !data) setError('Your message could not be sent. Please try again.')
+      else sentMessage = data as Message
     }
 
-    const uploadedPaths: string[] = []
-    const attachmentRows: Array<{ message_id:string; conversation_id:string; sender_id:string; storage_path:string; file_name:string; content_type:string; file_size:number }> = []
-    let uploadFailed = false
-    for (const [index, file] of imageFiles.entries()) {
-      const storagePath = `${selectedId}/${messageId}/${crypto.randomUUID()}-${index}`
-      const { error: uploadError } = await supabase.storage.from('message-media').upload(storagePath, file, {
-        contentType: file.type, cacheControl: '3600', upsert: false,
-      })
-      if (uploadError) { uploadFailed = true; break }
-      uploadedPaths.push(storagePath)
-      attachmentRows.push({
-        message_id: messageId, conversation_id: selectedId, sender_id: userId,
-        storage_path: storagePath, file_name: file.name.slice(0, 255), content_type: file.type, file_size: file.size,
-      })
-    }
-    if (!uploadFailed && attachmentRows.length) {
-      const { error: metadataError } = await supabase.from('conversation_message_attachments').insert(attachmentRows)
-      if (metadataError) uploadFailed = true
-    }
-    if (uploadFailed) {
-      if (uploadedPaths.length) await supabase.storage.from('message-media').remove(uploadedPaths)
-      await supabase.from('conversation_messages').delete().eq('id', messageId)
-      setError('The images could not be attached. Your message was not sent. Please try again.')
-    } else {
-      setMessages(current => [...current.filter(message => message.id !== sentMessage.id), sentMessage as Message].sort((a,b) => a.created_at.localeCompare(b.created_at)))
+    if (sentMessage) {
+      setMessages(current => [...current.filter(message => message.id !== sentMessage!.id), sentMessage!].sort((a,b) => a.created_at.localeCompare(b.created_at)))
       setDraft('')
       setImageFiles([])
       setReplyingTo(null)
