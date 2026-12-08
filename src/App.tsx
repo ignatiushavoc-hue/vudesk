@@ -617,7 +617,6 @@ function ProfileEditorModal({ userId, onClose, onSaved }: { userId: string; onCl
               </div>
             </div>
           </div>
-          <div className="profile-media-field">
         </div>
         <div className="form-two">
           <label>Display name<input value={form.display_name} onChange={event => set('display_name', event.target.value)} required maxLength={60}/></label>
