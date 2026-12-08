@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
-import { Plus, Trash2, X } from 'lucide-react'
+import type { FormEvent } from 'react'
+import { Plus, Trash2 } from 'lucide-react'
 import { supabase } from './lib/supabase'
 
 type ContactMethod = {
@@ -39,7 +40,7 @@ export default function ContactMethodsManager({ userId }: { userId: string }) {
 
   useEffect(() => { void load() }, [userId])
 
-  async function add(event: React.FormEvent) {
+  async function add(event: FormEvent) {
     event.preventDefault()
     if (!supabase || !value.trim()) return
     setSaving(true)
