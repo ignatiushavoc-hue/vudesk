@@ -105,7 +105,7 @@ export default function ApplicationsDashboard({ userId, selectedApplicationId, o
     if (!supabase) { setError('Database connection is unavailable.'); setBusy(false); return }
     setBusy(true); setError('')
     const { data: jobRows, error: jobError } = await supabase.from('jobs')
-      .select('id,title,category,status,created_at').eq('poster_id', userId).order('created_at', { ascending: false })
+      .select('id,title,category,status,created_at').eq('poster_id', userId).order('created_at', { ascending: true })
     if (jobError) { setError(jobError.message); setBusy(false); return }
     const postedJobs = (jobRows ?? []) as PostedJob[]
     setJobs(postedJobs)
@@ -253,7 +253,7 @@ export default function ApplicationsDashboard({ userId, selectedApplicationId, o
         <div className="sent-applications-list">{sentItems.map(application => <article className="sent-application-card" key={application.id}>
           <div className="sent-application-main">
             <div><span className="sent-application-category">{application.job?.category ? application.job.category.replace(/_/g, ' ') : 'Job application'}</span><h3>{application.job?.title ?? 'Listing unavailable'}</h3><p>To {application.poster?.display_name || 'IMVU member'}{application.poster?.imvu_username ? <span> · @{application.poster.imvu_username}</span> : null}</p></div>
-            <span className={'application-status status-' + application.status}>{statusLabels[application.status] ?? application.status}</span>
+            <span className={'application-status status-' + application.status}{application.contactRequest?.status === 'pending' ? 'Interested' : statusLabels[application.status] ?? application.status}</span>
           </div>
           <div className="sent-application-footer"><span>Sent {dateLabel(application.created_at)}</span><span>{application.contactRequest?.status === 'pending' ? 'The poster is interested and has requested a connection.' : application.status === 'submitted' ? 'Waiting for the poster to review your application.' : application.status === 'viewed' ? 'The poster has viewed your application.' : application.status === 'shortlisted' ? 'The poster has shortlisted your application.' : application.status === 'awaiting_response' ? 'The poster would like to discuss next steps.' : application.status === 'connected' ? 'You are connected.' : application.status === 'declined' ? 'The poster declined this application.' : application.status === 'withdrawn' ? 'You withdrew this application.' : ''}</span></div>
           {application.contactRequest?.status === 'pending' && application.contactRequest.recipient_id === userId && <div className="connection-response-actions"><span>The poster wants to connect about this job. Accept to share the contact details you enabled in Settings.</span><div><button type="button" className="post-button" disabled={connectionBusyId !== null} onClick={() => void respondToConnection(application.contactRequest!.id,true)}>{connectionBusyId === application.contactRequest.id ? 'Saving…' : 'Accept'}</button><button type="button" className="application-decline" disabled={connectionBusyId !== null} onClick={() => void respondToConnection(application.contactRequest!.id,false)}>Decline</button></div></div>}
@@ -272,7 +272,7 @@ export default function ApplicationsDashboard({ userId, selectedApplicationId, o
               <div><strong>{application.applicant?.display_name || 'IMVU member'}</strong><small>@{application.applicant?.imvu_username || 'username'}</small></div>
             </div>
             <div className="application-review-job"><strong>{application.job.title}</strong><small>{dateLabel(application.created_at)}</small></div>
-            <span className={'application-status status-' + application.status}>{statusLabels[application.status] ?? application.status}</span>
+            <span className={'application-status status-' + application.status}{application.contactRequest?.status === 'pending' ? 'Interested' : statusLabels[application.status] ?? application.status}</span>
             <ArrowUpRight size={16}/>
           </button>
           {selectedId === application.id && <div className="application-review-detail">
