@@ -7,8 +7,9 @@ type Application = { id: string; job_id: string; applicant_id: string; introduct
 type Applicant = { id: string; display_name: string | null; imvu_username: string | null; avatar_url: string | null }
 type LinkRow = { id: string; application_id: string; link_type: string; url: string; label: string | null }
 type MediaRow = { id: string; application_id: string; file_name: string; storage_path: string }
-type ReviewItem = Application & { applicant: Applicant | null; job: PostedJob; links: LinkRow[]; images: { id: string; file_name: string; url: string }[] }
-type SentReviewItem = Application & { job: PostedJob | null; poster: Applicant | null }
+type ContactRequest = { id: string; application_id: string; requester_id: string; recipient_id: string; status: string; expires_at: string; disconnected_at: string | null }
+type ReviewItem = Application & { applicant: Applicant | null; job: PostedJob; links: LinkRow[]; images: { id: string; file_name: string; url: string }[]; contactRequest: ContactRequest | null }
+type SentReviewItem = Application & { job: PostedJob | null; poster: Applicant | null; contactRequest: ContactRequest | null }
 
 const statusLabels: Record<string, string> = {
   submitted: 'Submitted', viewed: 'Viewed', shortlisted: 'Shortlisted',
@@ -42,6 +43,7 @@ export default function ApplicationsDashboard({ userId, selectedApplicationId, o
   const [busy, setBusy] = useState(true)
   const [error, setError] = useState('')
   const [updating, setUpdating] = useState(false)
+  const [connectionBusyId, setConnectionBusyId] = useState<string | null>(null)
   const [lightboxImages, setLightboxImages] = useState<{ id: string; url: string; file_name: string }[]>([])
   const [lightboxIndex, setLightboxIndex] = useState(0)
   const [lightboxMotion, setLightboxMotion] = useState<'next' | 'previous'>('next')
@@ -67,12 +69,13 @@ export default function ApplicationsDashboard({ userId, selectedApplicationId, o
     if (!applications.length) { setItems([]); setBusy(false); return }
     const applicationIds = applications.map(application => application.id)
     const applicantIds = [...new Set(applications.map(application => application.applicant_id))]
-    const [peopleResult, linksResult, mediaResult] = await Promise.all([
+    const [peopleResult, linksResult, mediaResult, contactsResult] = await Promise.all([
       supabase.from('profiles').select('id,display_name,imvu_username,avatar_url').in('id', applicantIds),
       supabase.from('job_application_links').select('id,application_id,link_type,url,label').in('application_id', applicationIds),
       supabase.from('job_application_media').select('id,application_id,file_name,storage_path').in('application_id', applicationIds),
+      supabase.from('contact_requests').select('id,application_id,requester_id,recipient_id,status,expires_at,disconnected_at').in('application_id', applicationIds),
     ])
-    const relatedError = peopleResult.error || linksResult.error || mediaResult.error
+    const relatedError = peopleResult.error || linksResult.error || mediaResult.error || contactsResult.error
     if (relatedError) { setError(relatedError.message); setBusy(false); return }
     let imageAccessFailed = false
     const signedMedia = await Promise.all(((mediaResult.data ?? []) as MediaRow[]).map(async media => {
@@ -87,9 +90,10 @@ export default function ApplicationsDashboard({ userId, selectedApplicationId, o
     ;((linksResult.data ?? []) as LinkRow[]).forEach(link => linksByApplication.set(link.application_id, [...(linksByApplication.get(link.application_id) ?? []), link]))
     const mediaByApplication = new Map<string, { id: string; file_name: string; url: string }[]>()
     signedMedia.forEach(media => mediaByApplication.set(media.application_id, [...(mediaByApplication.get(media.application_id) ?? []), media]))
+    const contactsByApplication = new Map(((contactsResult.data ?? []) as ContactRequest[]).map(request => [request.application_id, request]))
     setItems(applications.flatMap(application => {
       const job = jobsById.get(application.job_id)
-      return job ? [{ ...application, job, applicant: peopleById.get(application.applicant_id) ?? null, links: linksByApplication.get(application.id) ?? [], images: (mediaByApplication.get(application.id) ?? []).filter(image => image.url) }] : []
+      return job ? [{ ...application, job, applicant: peopleById.get(application.applicant_id) ?? null, links: linksByApplication.get(application.id) ?? [], images: (mediaByApplication.get(application.id) ?? []).filter(image => image.url), contactRequest: contactsByApplication.get(application.id) ?? null }] : []
     }))
     setBusy(false)
   }
@@ -112,11 +116,15 @@ export default function ApplicationsDashboard({ userId, selectedApplicationId, o
       ? await supabase.from('profiles').select('id,display_name,imvu_username,avatar_url').in('id', posterIds)
       : { data: [], error: null }
     if (peopleResult.error) { setError(peopleResult.error.message); setSentBusy(false); return }
+    const { data: contactRows, error: contactError } = await supabase.from('contact_requests')
+      .select('id,application_id,requester_id,recipient_id,status,expires_at,disconnected_at').in('application_id', applications.map(application => application.id))
+    if (contactError) { setError(contactError.message); setSentBusy(false); return }
     const jobsById = new Map(jobRows.map(job => [job.id, job]))
     const peopleById = new Map(((peopleResult.data ?? []) as Applicant[]).map(person => [person.id, person]))
+    const contactsByApplication = new Map(((contactRows ?? []) as ContactRequest[]).map(request => [request.application_id, request]))
     setSentItems(applications.map(application => {
       const job = jobsById.get(application.job_id) ?? null
-      return { ...application, job, poster: job ? peopleById.get(job.poster_id) ?? null : null }
+      return { ...application, job, poster: job ? peopleById.get(job.poster_id) ?? null : null, contactRequest: contactsByApplication.get(application.id) ?? null }
     }))
     setSentBusy(false)
   }
