@@ -399,6 +399,13 @@ export default function MessagingInbox({ userId, initialConversationId, onConver
     if (!supabase || !selectedId || !body || sending) return
     setSending(true)
     setError('')
+    const { data: blockedNow } = await supabase.rpc('vudesk_users_blocked', { p_user_one: userId, p_user_two: otherId })
+    if (blockedNow) {
+      setIsBlockedPair(true)
+      setError('Messaging is unavailable because one of you has blocked the other.')
+      setSending(false)
+      return
+    }
     const { data, error: sendError } = await supabase.from('conversation_messages').insert({
       id: crypto.randomUUID(), conversation_id: selectedId, sender_id: userId, body,
       reply_to_message_id: replyingTo?.id ?? null,
