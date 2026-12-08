@@ -3603,3 +3603,22 @@ textarea {
   width:0;
   height:0;
 }
+
+
+/* Keep messaging feedback inside the active conversation instead of above the inbox. */
+.messages-inline-feedback {
+  flex:0 0 auto;
+  display:grid;
+  gap:0;
+  padding:0 14px;
+}
+.messages-inline-feedback p {
+  margin:0;
+  padding:9px 11px;
+  border-bottom:1px solid var(--line);
+  background:var(--panel-raised);
+  font-size:11px;
+  line-height:1.45;
+}
+.messages-inline-error { color:var(--danger, #e05252); }
+.messages-inline-notice { color:var(--accent); }
