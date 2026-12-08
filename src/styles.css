@@ -2944,14 +2944,16 @@ color:#b42318;
 /* Mobile message actions: long-press menu and animated swipe-to-reply. */
 @media(max-width:760px) {
   .message-bubble {
-    transform:translateX(var(--swipe-offset, 0));
-    transition:transform .22s cubic-bezier(.2,.75,.25,1),border-color .16s ease,background-color .16s ease;
     user-select:none;
     -webkit-user-select:none;
     -webkit-touch-callout:none;
   }
   .message-bubble p,
   .message-bubble .message-reply-preview { user-select:none; -webkit-user-select:none; }
+  .message-bubble > p {
+    transform:translateX(var(--swipe-offset, 0));
+    transition:transform .22s cubic-bezier(.2,.75,.25,1);
+  }
   .message-actions { display:none !important; }
   .message-swipe-reply-indicator {
     position:absolute;
@@ -2969,9 +2971,8 @@ color:#b42318;
     pointer-events:none;
     transition:opacity .12s ease,transform .12s ease;
   }
-  .message-bubble.swipe-reply-triggered {
+  .message-bubble.swipe-reply-triggered > p {
     animation:message-swipe-reply .26s ease-out;
-    border-color:var(--accent);
   }
   .message-touch-menu {
     position:absolute;
