@@ -3019,3 +3019,19 @@ color:#b42318;
 }
 
 
+
+
+/* Inline message editing. */
+.message-edit-form { display:flex; flex-direction:column; gap:7px; min-width:min(260px,70vw); }
+.message-edit-form textarea { display:block; width:100%; min-height:64px; max-height:180px; resize:vertical; padding:8px 9px; border:1px solid var(--line-strong); border-radius:7px; outline:0; background:var(--panel); color:var(--text); font:inherit; font-size:12px; line-height:1.5; }
+.message-edit-form textarea:focus { border-color:var(--accent); }
+.message-edit-form > div { display:flex; align-items:center; justify-content:flex-end; gap:6px; }
+.message-edit-form > div span { margin-right:auto; color:var(--muted); font-size:9px; }
+.message-edit-form button { min-height:27px; padding:0 8px; border:1px solid var(--line); border-radius:6px; background:var(--panel); color:var(--text); font:inherit; font-size:10px; cursor:pointer; }
+.message-edit-form button.save { border-color:var(--accent); background:var(--accent); color:#fff; }
+.message-edit-form button:disabled { opacity:.55; cursor:default; }
+.message-edited-label { color:var(--muted); font-style:italic; }
+@media(max-width:760px) {
+  .message-edit-form { min-width:min(230px,68vw); }
+  .message-edit-form > div span { max-width:100px; line-height:1.3; }
+}
