@@ -114,6 +114,108 @@ create policy "Senders can delete their message images"
     )
   );
 
+
+-- Insert the message and its attachment metadata atomically, so a failed
+-- image send never creates a notification for a message that is rolled back.
+create or replace function public.send_message_with_attachments(
+  p_message_id uuid,
+  p_conversation_id uuid,
+  p_body text,
+  p_reply_to_message_id uuid,
+  p_attachments jsonb
+)
+returns public.conversation_messages
+language plpgsql
+security definer
+set search_path = ''
+as $function$
+declare
+  v_message public.conversation_messages;
+  v_attachment jsonb;
+  v_path text;
+  v_type text;
+  v_size bigint;
+  v_count integer := 0;
+begin
+  if auth.uid() is null then
+    raise exception 'Sign in to send a message.';
+  end if;
+
+  if not exists (
+    select 1 from public.conversations c
+    where c.id = p_conversation_id
+      and (c.participant_one = auth.uid() or c.participant_two = auth.uid())
+  ) then
+    raise exception 'This conversation is not available.';
+  end if;
+
+  if char_length(btrim(coalesce(p_body, ''))) > 5000 then
+    raise exception 'Message text is too long.';
+  end if;
+
+  if jsonb_typeof(coalesce(p_attachments, '[]'::jsonb)) <> 'array'
+     or jsonb_array_length(coalesce(p_attachments, '[]'::jsonb)) > 5 then
+    raise exception 'Attach up to five images per message.';
+  end if;
+
+  if char_length(btrim(coalesce(p_body, ''))) = 0
+     and jsonb_array_length(coalesce(p_attachments, '[]'::jsonb)) = 0 then
+    raise exception 'Write a message or attach an image.';
+  end if;
+
+  if p_reply_to_message_id is not null and not exists (
+    select 1 from public.conversation_messages m
+    where m.id = p_reply_to_message_id and m.conversation_id = p_conversation_id
+  ) then
+    raise exception 'The message being replied to is unavailable.';
+  end if;
+
+  for v_attachment in
+    select value from jsonb_array_elements(coalesce(p_attachments, '[]'::jsonb))
+  loop
+    v_count := v_count + 1;
+    v_path := v_attachment ->> 'storage_path';
+    v_type := v_attachment ->> 'content_type';
+    v_size := (v_attachment ->> 'file_size')::bigint;
+
+    if v_path is null
+       or v_path not like p_conversation_id::text || '/' || p_message_id::text || '/%'
+       or v_type not in ('image/jpeg','image/png','image/webp','image/gif')
+       or v_size < 1 or v_size > 10485760
+       or not exists (
+         select 1 from storage.objects o
+         where o.bucket_id = 'message-media' and o.name = v_path
+       ) then
+      raise exception 'An image attachment is invalid or unavailable.';
+    end if;
+  end loop;
+
+  insert into public.conversation_messages
+    (id, conversation_id, sender_id, body, reply_to_message_id)
+  values
+    (p_message_id, p_conversation_id, auth.uid(), coalesce(p_body, ''), p_reply_to_message_id)
+  returning * into v_message;
+
+  for v_attachment in
+    select value from jsonb_array_elements(coalesce(p_attachments, '[]'::jsonb))
+  loop
+    insert into public.conversation_message_attachments
+      (message_id, conversation_id, sender_id, storage_path, file_name, content_type, file_size)
+    values
+      (p_message_id, p_conversation_id, auth.uid(),
+       v_attachment ->> 'storage_path',
+       left(coalesce(nullif(v_attachment ->> 'file_name', ''), 'image'), 255),
+       v_attachment ->> 'content_type',
+       (v_attachment ->> 'file_size')::bigint);
+  end loop;
+
+  return v_message;
+end;
+$function$;
+
+revoke all on function public.send_message_with_attachments(uuid,uuid,text,uuid,jsonb) from public, anon;
+grant execute on function public.send_message_with_attachments(uuid,uuid,text,uuid,jsonb) to authenticated;
+
 comment on table public.conversation_message_attachments is
   'Private image attachments for messages; storage access is restricted to the two conversation participants.';
 
