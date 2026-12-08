@@ -3074,8 +3074,12 @@ color:#b42318;
   border-radius:18px !important;
 }
 .message-bubble.mine {
-  background:#343b40;
+  background:#ff6a00;
+  color:#fff;
   border-radius:18px !important;
+}
+.message-bubble.mine a {
+  color:#fff;
 }
 .message-bubble:not(.mine) {
   background:#292d30;
@@ -3103,7 +3107,8 @@ color:#b42318;
   margin-top:-9px;
 }
 :root[data-theme="light"] .message-bubble.mine {
-  background:#e8edf1;
+  background:#ff6a00;
+  color:#fff;
 }
 :root[data-theme="light"] .message-bubble:not(.mine) {
   background:#f0f1f2;
