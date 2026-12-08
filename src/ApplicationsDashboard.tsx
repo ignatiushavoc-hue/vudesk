@@ -18,6 +18,55 @@ const statusLabels: Record<string, string> = {
 }
 const dateLabel = (value: string) => new Date(value).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' })
 
+type SharedContactMethod = { id: string; user_id: string; method_type: string; label: string | null; value: string }
+
+function ConnectionDetails({ request, currentUserId, peerId, onDisconnected }: { request: ContactRequest; currentUserId: string; peerId: string; onDisconnected: () => void }) {
+  const [methods, setMethods] = useState<SharedContactMethod[]>([])
+  const [busy, setBusy] = useState(true)
+  const [disconnecting, setDisconnecting] = useState(false)
+  const [error, setError] = useState('')
+
+  useEffect(() => {
+    let alive = true
+    async function load() {
+      if (!supabase || !peerId) { setBusy(false); return }
+      const { data, error: loadError } = await supabase.from('user_contact_methods')
+        .select('id,user_id,method_type,label,value')
+        .in('user_id', [currentUserId, peerId]).eq('is_enabled', true).order('created_at', { ascending: true })
+      if (!alive) return
+      if (loadError) setError(loadError.message)
+      else setMethods((data ?? []) as SharedContactMethod[])
+      setBusy(false)
+    }
+    void load()
+    return () => { alive = false }
+  }, [request.id, currentUserId, peerId])
+
+  async function disconnect() {
+    if (!supabase || disconnecting) return
+    setDisconnecting(true); setError('')
+    const { error: disconnectError } = await supabase.rpc('disconnect_contact_request', { p_request_id: request.id })
+    if (disconnectError) { setError(disconnectError.message); setDisconnecting(false); return }
+    onDisconnected()
+  }
+
+  const mine = methods.filter(method => method.user_id === currentUserId)
+  const theirs = methods.filter(method => method.user_id === peerId)
+  const renderMethods = (items: SharedContactMethod[]) => items.length
+    ? <ul>{items.map(method => <li key={method.id}><strong>{method.label || method.method_type}</strong><span>{method.value}</span></li>)}</ul>
+    : <p className="connection-no-methods">No contact details have been enabled for sharing.</p>
+
+  return <section className="connection-details">
+    <div className="connection-details-heading"><strong>You're connected</strong><span>Contact details are visible to both of you.</span></div>
+    {busy ? <p className="connection-no-methods">Loading shared details…</p> : <div className="connection-contact-grid">
+      <div><h4>Your details</h4>{renderMethods(mine)}</div>
+      <div><h4>Their details</h4>{renderMethods(theirs)}</div>
+    </div>}
+    {error && <p className="form-error">{error}</p>}
+    <button type="button" className="connection-disconnect" disabled={disconnecting} onClick={() => void disconnect()}>{disconnecting ? 'Disconnecting…' : 'Disconnect'}</button>
+  </section>
+}
+
 function ListingFilter({ value, onChange, jobs }: { value: string; onChange: (value: string) => void; jobs: PostedJob[] }) {
   const [open, setOpen] = useState(false)
   const options = [{ value: 'all', label: 'All your listings' }, ...jobs.map(job => ({ value: job.id, label: job.title }))]
@@ -43,6 +92,7 @@ export default function ApplicationsDashboard({ userId, selectedApplicationId, o
   const [busy, setBusy] = useState(true)
   const [error, setError] = useState('')
   const [updating, setUpdating] = useState(false)
+  const [connectionBusyId, setConnectionBusyId] = useState<string | null>(null)
   const [connectionBusyId, setConnectionBusyId] = useState<string | null>(null)
   const [lightboxImages, setLightboxImages] = useState<{ id: string; url: string; file_name: string }[]>([])
   const [lightboxIndex, setLightboxIndex] = useState(0)
