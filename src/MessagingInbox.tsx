@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { ArrowLeft, ImagePlus, MessageCircle, Reply, Send, Trash2, X } from 'lucide-react'
+import { ArrowLeft, MessageCircle, Reply, Send, Trash2, X } from 'lucide-react'
 import { supabase } from './lib/supabase'
 
 type Conversation = {
@@ -10,7 +10,6 @@ type Conversation = {
 }
 type Profile = { id: string; display_name: string | null; imvu_username: string | null; avatar_url: string | null }
 type Message = { id: string; conversation_id: string; sender_id: string; body: string; read_at: string | null; created_at: string; reply_to_message_id: string | null }
-type MessageAttachment = { id: string; message_id: string; storage_path: string; file_name: string; content_type: string; file_size: number; signed_url: string }
 
 function formatInboxTime(timestamp: string) {
   const date = new Date(timestamp)
@@ -42,10 +41,6 @@ export default function MessagingInbox({ userId, initialConversationId, onConver
   const [conversations, setConversations] = useState<Conversation[]>([])
   const [profiles, setProfiles] = useState<Profile[]>([])
   const [messages, setMessages] = useState<Message[]>([])
-  const [messageAttachments, setMessageAttachments] = useState<Record<string, MessageAttachment[]>>({})
-  const [imageFiles, setImageFiles] = useState<File[]>([])
-  const [uploadingImages, setUploadingImages] = useState(false)
-  const imageInputRef = useRef<HTMLInputElement | null>(null)
   const [latestMessages, setLatestMessages] = useState<Record<string, Message>>({})
   const [unreadConversationIds, setUnreadConversationIds] = useState<string[]>([])
   const [selectedId, setSelectedId] = useState<string | null>(initialConversationId ?? null)
@@ -132,25 +127,6 @@ export default function MessagingInbox({ userId, initialConversationId, onConver
     if (messageError) { setError('Messages could not be loaded.'); return }
     const rows = ((data ?? []) as Message[]).reverse()
     setMessages(rows)
-    if (rows.length) {
-      const { data: attachmentRows } = await supabase.from('conversation_message_attachments')
-        .select('id,message_id,storage_path,file_name,content_type,file_size')
-        .in('message_id', rows.map(message => message.id))
-      const attachmentList = attachmentRows ?? []
-      const grouped: Record<string, MessageAttachment[]> = {}
-      if (attachmentList.length) {
-        const { data: signedRows } = await supabase.storage.from('message-media')
-          .createSignedUrls(attachmentList.map(item => item.storage_path), 3600)
-        const signedByPath = new Map((signedRows ?? []).filter(item => item.signedUrl).map(item => [item.path, item.signedUrl]))
-        for (const attachment of attachmentList) {
-          const signedUrl = signedByPath.get(attachment.storage_path)
-          if (!signedUrl) continue
-          const item = { ...attachment, signed_url: signedUrl } as MessageAttachment
-          grouped[item.message_id] = [...(grouped[item.message_id] ?? []), item]
-        }
-      }
-      setMessageAttachments(grouped)
-    } else setMessageAttachments({})
     const unreadIds = rows.filter(message => message.sender_id !== userId && !message.read_at).map(message => message.id)
     if (unreadIds.length) {
       const readAt = new Date().toISOString()
@@ -257,19 +233,11 @@ export default function MessagingInbox({ userId, initialConversationId, onConver
     if (!supabase || !message || message.sender_id !== userId) return
     setMessagePendingDelete(null)
     setError('')
-    const { data: relatedMessages } = await supabase.from('conversation_messages').select('id').or(`id.eq.${message.id},reply_to_message_id.eq.${message.id}`)
-    const relatedIds = (relatedMessages ?? []).map(row => row.id as string)
-    const { data: attachmentRows } = relatedIds.length
-      ? await supabase.from('conversation_message_attachments').select('storage_path').in('message_id', relatedIds)
-      : { data: [] as { storage_path: string }[] }
     const { error: deleteError } = await supabase.from('conversation_messages').delete().eq('id', message.id)
     if (deleteError) {
       setError('This message could not be deleted. Please try again.')
       return
     }
-    const pathsToRemove = (attachmentRows ?? []).map(row => row.storage_path)
-    if (pathsToRemove.length) await supabase.storage.from('message-media').remove(pathsToRemove)
-    setMessageAttachments(current => { const next = { ...current }; relatedIds.forEach(id => delete next[id]); return next })
     setMessages(current => current.filter(item => item.id !== message.id && item.reply_to_message_id !== message.id))
     if (replyingTo?.id === message.id) setReplyingTo(null)
     await loadMessages(message.conversation_id)
@@ -284,79 +252,31 @@ export default function MessagingInbox({ userId, initialConversationId, onConver
     window.setTimeout(() => target.classList.remove('message-bubble-highlight'), 1100)
   }
 
-  function addImageFiles(files: FileList | null) {
-    if (!files) return
-    const allowed = new Set(['image/jpeg', 'image/png', 'image/webp', 'image/gif'])
-    const incoming = Array.from(files)
-    const invalid = incoming.find(file => !allowed.has(file.type) || file.size > 10 * 1024 * 1024)
-    if (invalid) { setError('Choose JPG, PNG, WebP or GIF images up to 10 MB each.'); return }
-    if (imageFiles.length + incoming.length > 5) { setError('You can attach up to 5 images to one message.'); return }
-    setError('')
-    setImageFiles(current => [...current, ...incoming])
-  }
-
   async function sendMessage(event: React.FormEvent) {
     event.preventDefault()
     const body = draft.trim()
-    if (!supabase || !selectedId || (!body && !imageFiles.length) || sending) return
-    setSending(true); setUploadingImages(Boolean(imageFiles.length)); setError('')
-    const messageId = crypto.randomUUID()
-    let sentMessage: Message | null = null
+    if (!supabase || !selectedId || !body || sending) return
+    setSending(true)
+    setError('')
+    const { data, error: sendError } = await supabase.from('conversation_messages').insert({
+      id: crypto.randomUUID(), conversation_id: selectedId, sender_id: userId, body,
+      reply_to_message_id: replyingTo?.id ?? null,
+    }).select('id,conversation_id,sender_id,body,read_at,created_at,reply_to_message_id').single()
 
-    if (imageFiles.length) {
-      const uploadedPaths: string[] = []
-      const attachmentRows: Array<{ storage_path:string; file_name:string; content_type:string; file_size:number }> = []
-      let uploadFailed = false
-      for (const [index, file] of imageFiles.entries()) {
-        const storagePath = `${selectedId}/${messageId}/${crypto.randomUUID()}-${index}`
-        const { error: uploadError } = await supabase.storage.from('message-media').upload(storagePath, file, {
-          contentType: file.type, cacheControl: '3600', upsert: false,
-        })
-        if (uploadError) { console.error('VUDesk image upload failed:', uploadError); setError(`Image upload failed: ${uploadError.message}`); uploadFailed = true; break }
-        uploadedPaths.push(storagePath)
-        attachmentRows.push({
-          storage_path: storagePath, file_name: file.name.slice(0, 255),
-          content_type: file.type, file_size: file.size,
-        })
-      }
-
-      if (!uploadFailed) {
-        const { data, error: sendError } = await supabase.rpc('send_message_with_attachments', {
-          p_message_id: messageId,
-          p_conversation_id: selectedId,
-          p_body: body,
-          p_reply_to_message_id: replyingTo?.id ?? null,
-          p_attachments: attachmentRows,
-        })
-        if (sendError || !data) { console.error('VUDesk image message RPC failed:', sendError); setError(sendError?.message ? `Image message could not be saved: ${sendError.message}` : 'Image message could not be saved.'); uploadFailed = true }
-        else sentMessage = data as Message
-      }
-
-      if (uploadFailed) {
-        if (uploadedPaths.length) await supabase.storage.from('message-media').remove(uploadedPaths)
-        }
+    if (sendError || !data) {
+      setError('Your message could not be sent. Please try again.')
     } else {
-      const { data, error: sendError } = await supabase.from('conversation_messages').insert({
-        id: messageId, conversation_id: selectedId, sender_id: userId, body,
-        reply_to_message_id: replyingTo?.id ?? null,
-      }).select('id,conversation_id,sender_id,body,read_at,created_at,reply_to_message_id').single()
-      if (sendError || !data) setError('Your message could not be sent. Please try again.')
-      else sentMessage = data as Message
-    }
-
-    if (sentMessage) {
-      setMessages(current => [...current.filter(message => message.id !== sentMessage!.id), sentMessage!].sort((a,b) => a.created_at.localeCompare(b.created_at)))
+      const sentMessage = data as Message
+      setMessages(current => [...current.filter(message => message.id !== sentMessage.id), sentMessage].sort((a,b) => a.created_at.localeCompare(b.created_at)))
       setDraft('')
-      setImageFiles([])
       setReplyingTo(null)
       if (composerRef.current) composerRef.current.style.height = '42px'
-      if (imageInputRef.current) imageInputRef.current.value = ''
       if (typingSendTimer.current) window.clearTimeout(typingSendTimer.current)
       broadcastTyping(false)
       await loadMessages(selectedId)
       await loadInbox()
     }
-    setSending(false); setUploadingImages(false)
+    setSending(false)
   }
 
   return <section className="messages-page">
@@ -434,14 +354,13 @@ export default function MessagingInbox({ userId, initialConversationId, onConver
                 setSwipeTargetMessageId(null)
               }}>
               <span className="message-swipe-reply-indicator" aria-hidden="true"><Reply size={17}/></span>
-              {parent && <button type="button" className="message-reply-preview" onClick={() => jumpToMessage(parent.id)}><strong>{parent.sender_id === userId ? 'You' : other?.display_name || 'Member'}</strong><span>{parent.body || 'Image attachment'}</span></button>}
-              {message.body && <p>{message.body}</p>}
-              {(messageAttachments[message.id] ?? []).length > 0 && <div className="message-image-grid">{messageAttachments[message.id].map(attachment => <a key={attachment.id} href={attachment.signed_url} target="_blank" rel="noreferrer" aria-label={`Open ${attachment.file_name}`}><img src={attachment.signed_url} alt={attachment.file_name} loading="lazy"/></a>)}</div>}
+              {parent && <button type="button" className="message-reply-preview" onClick={() => jumpToMessage(parent.id)}><strong>{parent.sender_id === userId ? 'You' : other?.display_name || 'Member'}</strong><span>{parent.body}</span></button>}
+              {message.body && <p>{message.body.split(/(https?:\\/\\/[^\\s]+)/gi).map((part, index) => /^https?:\\/\\//i.test(part) ? <a key={index} href={part} target="_blank" rel="noopener noreferrer">{part}</a> : part)}</p>}
               <div className="message-bubble-footer"><small>{new Date(message.created_at).toLocaleString([], { month:'short', day:'numeric', hour:'numeric', minute:'2-digit' })}</small><div className="message-actions"><button type="button" aria-label="Reply to message" title="Reply" onClick={() => setReplyingTo(message)}><Reply size={14}/></button>{message.sender_id === userId && <button type="button" aria-label="Delete message" title="Delete message" onClick={() => void deleteMessage(message)}><Trash2 size={14}/></button>}</div></div>
               {mobileActionMessageId === message.id && <div className="message-touch-menu"><button type="button" onClick={() => { setReplyingTo(message); setMobileActionMessageId(null) }}><Reply size={15}/>Reply</button>{message.sender_id === userId && <button type="button" className="delete" onClick={() => { setMobileActionMessageId(null); void deleteMessage(message) }}><Trash2 size={15}/>Delete</button>}</div>}
             </div>
           }) : <div className="messages-empty">Start the conversation.</div>}</div>
-          <form className="messages-composer" onSubmit={sendMessage}>{replyingTo && <div className="messages-replying-to"><div><strong>Replying to {replyingTo.sender_id === userId ? 'yourself' : other?.display_name || 'member'}</strong><span>{replyingTo.body || 'Image attachment'}</span></div><button type="button" aria-label="Cancel reply" onClick={() => setReplyingTo(null)}><X size={16}/></button></div>}{imageFiles.length > 0 && <div className="messages-image-queue">{imageFiles.map((file, index) => <div key={`${file.name}-${file.size}-${index}`}><span>{file.name}</span><button type="button" aria-label={`Remove ${file.name}`} onClick={() => setImageFiles(current => current.filter((_, itemIndex) => itemIndex !== index))}><X size={14}/></button></div>)}</div>}<div className="messages-composer-field"><input ref={imageInputRef} className="messages-image-input" type="file" accept="image/jpeg,image/png,image/webp,image/gif" multiple onChange={event => { addImageFiles(event.currentTarget.files); event.currentTarget.value = '' }}/><button type="button" className="messages-attach-button" aria-label="Attach images" title="Attach images" onClick={() => imageInputRef.current?.click()} disabled={sending}><ImagePlus size={18}/></button><textarea ref={composerRef} value={draft} onChange={event => {
+          <form className="messages-composer" onSubmit={sendMessage}>{replyingTo && <div className="messages-replying-to"><div><strong>Replying to {replyingTo.sender_id === userId ? 'yourself' : other?.display_name || 'member'}</strong><span>{replyingTo.body}</span></div><button type="button" aria-label="Cancel reply" onClick={() => setReplyingTo(null)}><X size={16}/></button></div>}<div className="messages-composer-field"><textarea ref={composerRef} value={draft} onChange={event => {
             const value = event.target.value
             setDraft(value)
             event.currentTarget.style.height = '42px'
@@ -451,7 +370,7 @@ export default function MessagingInbox({ userId, initialConversationId, onConver
             if (value.trim()) typingSendTimer.current = window.setTimeout(() => {
               broadcastTyping(false)
             }, 1300)
-          }} onKeyDown={event => { if (event.key === "Enter" && !event.shiftKey) { event.preventDefault(); event.currentTarget.form?.requestSubmit() } }} placeholder="Write a message…" maxLength={5000} rows={1} aria-label="Write a message"/><button className="post-button messages-send-button" type="submit" aria-label="Send message" title="Send message" disabled={(!draft.trim() && !imageFiles.length) || sending}>{uploadingImages ? <span className="messages-upload-spinner" aria-label="Uploading images"/> : <Send size={17}/>}</button></div></form>
+          }} onKeyDown={event => { if (event.key === "Enter" && !event.shiftKey) { event.preventDefault(); event.currentTarget.form?.requestSubmit() } }} placeholder="Write a message…" maxLength={5000} rows={1} aria-label="Write a message"/><button className="post-button messages-send-button" type="submit" aria-label="Send message" title="Send message" disabled={!draft.trim() || sending}><Send size={17}/></button></div></form>
         </> : <div className="messages-thread-empty"><MessageCircle size={28}/><strong>Select a conversation</strong><span>Your messages will appear here.</span></div>}
       </section>
     </div>
