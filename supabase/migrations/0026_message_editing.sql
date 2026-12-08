@@ -17,7 +17,7 @@ create policy "Senders can edit their own messages"
 create or replace function public.guard_conversation_message_updates()
 returns trigger
 language plpgsql
-as $
+as $function$
 begin
   if new.id is distinct from old.id
     or new.conversation_id is distinct from old.conversation_id
@@ -38,7 +38,7 @@ begin
 
   return new;
 end;
-$;
+$function$;
 
 drop trigger if exists guard_conversation_message_updates on public.conversation_messages;
 create trigger guard_conversation_message_updates
