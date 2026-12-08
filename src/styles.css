@@ -3803,8 +3803,24 @@ textarea {
   box-shadow:0 22px 60px color-mix(in srgb, var(--text) 16%, transparent);
 }
 .creator-profile-banner {
+  position:relative;
+  isolation:isolate;
   border-radius:15px 15px 0 0;
   background:linear-gradient(120deg,var(--panel-soft),var(--panel-raised));
+}
+.creator-profile-banner::after {
+  content:"";
+  position:absolute;
+  inset:0;
+  z-index:1;
+  pointer-events:none;
+  background:linear-gradient(
+    to top,
+    var(--panel) 0%,
+    color-mix(in srgb,var(--panel) 72%,transparent) 28%,
+    color-mix(in srgb,var(--panel) 28%,transparent) 58%,
+    transparent 100%
+  );
 }
 .creator-profile-heading { padding-left:28px; padding-right:28px; }
 .creator-profile-avatar {
