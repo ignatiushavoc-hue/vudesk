@@ -17,6 +17,15 @@ const statusLabels: Record<string, string> = {
   declined: 'Declined', withdrawn: 'Withdrawn',
 }
 const dateLabel = (value: string) => new Date(value).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' })
+const connectionStatusLabel = (request: ContactRequest | null, fallback: string) => {
+  if (!request) return fallback
+  if (request.status === 'pending') return 'Interested'
+  if (request.status === 'declined') return 'Connection declined'
+  if (request.status === 'expired') return 'Request expired'
+  if (request.status === 'accepted' && request.disconnected_at) return 'Disconnected'
+  if (request.status === 'accepted') return 'Connected'
+  return fallback
+}
 
 type SharedContactMethod = { id: string; user_id: string; method_type: string; label: string | null; value: string }
 
@@ -253,9 +262,9 @@ export default function ApplicationsDashboard({ userId, selectedApplicationId, o
         <div className="sent-applications-list">{sentItems.map(application => <article className="sent-application-card" key={application.id}>
           <div className="sent-application-main">
             <div><span className="sent-application-category">{application.job?.category ? application.job.category.replace(/_/g, ' ') : 'Job application'}</span><h3>{application.job?.title ?? 'Listing unavailable'}</h3><p>To {application.poster?.display_name || 'IMVU member'}{application.poster?.imvu_username ? <span> · @{application.poster.imvu_username}</span> : null}</p></div>
-            <span className={'application-status status-' + application.status}>{application.contactRequest?.status === 'pending' ? 'Interested' : statusLabels[application.status] ?? application.status}</span>
+            <span className={'application-status status-' + application.status}>{connectionStatusLabel(application.contactRequest, statusLabels[application.status] ?? application.status)}</span>
           </div>
-          <div className="sent-application-footer"><span>Sent {dateLabel(application.created_at)}</span><span>{application.contactRequest?.status === 'pending' ? 'The poster is interested and has requested a connection.' : application.status === 'submitted' ? 'Waiting for the poster to review your application.' : application.status === 'viewed' ? 'The poster has viewed your application.' : application.status === 'shortlisted' ? 'The poster has shortlisted your application.' : application.status === 'awaiting_response' ? 'The poster would like to discuss next steps.' : application.status === 'connected' ? 'You are connected.' : application.status === 'declined' ? 'The poster declined this application.' : application.status === 'withdrawn' ? 'You withdrew this application.' : ''}</span></div>
+          <div className="sent-application-footer"><span>Sent {dateLabel(application.created_at)}</span><span>{application.contactRequest?.status === 'pending' ? 'The poster is interested and has requested a connection.' : application.contactRequest?.status === 'declined' ? 'You declined the poster’s connection request.' : application.contactRequest?.status === 'expired' ? 'The connection request expired.' : application.status === 'submitted' ? 'Waiting for the poster to review your application.' : application.status === 'viewed' ? 'The poster has viewed your application.' : application.status === 'shortlisted' ? 'The poster has shortlisted your application.' : application.status === 'awaiting_response' ? 'The poster would like to discuss next steps.' : application.status === 'connected' ? 'You are connected.' : application.status === 'declined' ? 'The poster declined this application.' : application.status === 'withdrawn' ? 'You withdrew this application.' : ''}</span></div>
           {application.contactRequest?.status === 'pending' && application.contactRequest.recipient_id === userId && <div className="connection-response-actions"><span>The poster wants to connect about this job. Accept to share the contact details you enabled in Settings.</span><div><button type="button" className="post-button" disabled={connectionBusyId !== null} onClick={() => void respondToConnection(application.contactRequest!.id,true)}>{connectionBusyId === application.contactRequest.id ? 'Saving…' : 'Accept'}</button><button type="button" className="application-decline" disabled={connectionBusyId !== null} onClick={() => void respondToConnection(application.contactRequest!.id,false)}>Decline</button></div></div>}
           {application.contactRequest?.status === 'pending' && application.contactRequest.requester_id === userId && <p className="connection-inline-note">Waiting for the creator to accept or decline your connection request.</p>}
           {application.contactRequest?.status === 'accepted' && !application.contactRequest.disconnected_at && <ConnectionDetails request={application.contactRequest} currentUserId={userId} peerId={application.contactRequest.requester_id} onDisconnected={refreshConnections}/>}
