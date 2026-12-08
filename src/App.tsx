@@ -513,7 +513,7 @@ function ProfileEditorModal({ userId, onClose, onSaved }: { userId: string; onCl
     async function load() {
       if (!supabase) { setError('Database connection is unavailable.'); setBusy(false); return }
       const { data, error: loadError } = await supabase.from('profiles')
-        .select('id, display_name, imvu_username, avatar_url, banner_url, bio, specialties, services, availability')
+        .select('id, display_name, imvu_username, avatar_url, bio, specialties, services, availability')
         .eq('id', userId).single()
       if (!alive) return
       if (loadError) setError(loadError.message)
@@ -592,7 +592,7 @@ function ProfileEditorModal({ userId, onClose, onSaved }: { userId: string; onCl
     }
     const { data, error: saveError } = await supabase.from('profiles').update(payload)
       .eq('id', userId)
-      .select('id, display_name, imvu_username, avatar_url, banner_url, bio, specialties, services, profile_visibility, availability')
+      .select('id, display_name, imvu_username, avatar_url, bio, specialties, services, profile_visibility, availability')
       .single()
     if (saveError) { setError(saveError.message); setSaving(false); return }
     onSaved(data as Profile)
@@ -618,19 +618,6 @@ function ProfileEditorModal({ userId, onClose, onSaved }: { userId: string; onCl
             </div>
           </div>
           <div className="profile-media-field">
-            <span className="profile-media-label">Profile banner <span className="optional">Optional</span></span>
-            <div className="profile-media-control banner-control">
-              <label className="profile-media-preview banner-preview" aria-label="Tap to add or change profile banner">
-                {form.banner_url ? <img src={form.banner_url} alt="Banner preview"/> : <span className="media-prompt">Tap to add banner</span>}
-                <input className="media-file-input" type="file" accept="image/jpeg,image/png,image/webp,image/gif" disabled={uploading !== null} onChange={event => { void uploadProfileImage('banner', event.target.files?.[0]); event.currentTarget.value = '' }}/>
-              </label>
-              <div className="profile-media-actions">
-                {uploading === 'banner' && <span className="profile-media-help">Uploading…</span>}
-                {form.banner_url && <button type="button" className="media-remove-button" disabled={uploading !== null} onClick={() => void removeProfileImage('banner')}>Remove banner</button>}
-                <span className="profile-media-help">Tap the banner to upload · JPG, PNG, WebP or GIF · Max 8 MB</span>
-              </div>
-            </div>
-          </div>
         </div>
         <div className="form-two">
           <label>Display name<input value={form.display_name} onChange={event => set('display_name', event.target.value)} required maxLength={60}/></label>
