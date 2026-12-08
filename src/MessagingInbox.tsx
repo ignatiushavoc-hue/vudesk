@@ -1,5 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
-import { createPortal } from 'react-dom'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { ArrowLeft, Ban, Flag, MessageCircle, Pencil, Reply, Send, Trash2, X } from 'lucide-react'
 import { supabase } from './lib/supabase'
 
@@ -320,15 +319,16 @@ export default function MessagingInbox({ userId, initialConversationId, onConver
     if (initialConversationId && conversations.some(item => item.id === initialConversationId)) setSelectedId(initialConversationId)
   }, [initialConversationId, conversations])
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const history = historyRef.current
     const conversationChanged = previousSelectedIdRef.current !== selectedId
     previousSelectedIdRef.current = selectedId
-    if (history && (conversationChanged || historyAtBottomRef.current)) {
+    if (history && (conversationChanged || historyAtBottomRef.current || history.dataset.initialPositioned !== 'true')) {
       history.scrollTop = history.scrollHeight
+      history.dataset.initialPositioned = 'true'
       historyAtBottomRef.current = true
     }
-  }, [messages, selectedId])
+  }, [messages, selectedId, selected?.id])
 
   async function deleteMessage(message: Message) {
     if (!supabase || message.sender_id !== userId) return
@@ -459,10 +459,6 @@ export default function MessagingInbox({ userId, initialConversationId, onConver
             const sameSenderAsPrevious = previousMessage?.sender_id === message.sender_id
             const sameSenderAsNext = nextMessage?.sender_id === message.sender_id
             const parent = message.reply_to_message_id ? messages.find(item => item.id === message.reply_to_message_id) : null
-            const menuRect = mobileActionMessageId === message.id ? messageRefs.current[message.id]?.getBoundingClientRect() : null
-            const threadRect = messagesThreadRef.current?.getBoundingClientRect()
-            const menuTop = menuRect && threadRect ? (menuRect.top - threadRect.top >= 56 ? menuRect.top - threadRect.top - 48 : menuRect.bottom - threadRect.top + 8) : 0
-            const menuLeft = menuRect && threadRect ? Math.max(8, Math.min(menuRect.right - threadRect.left - 190, threadRect.width - 198)) : 0
             return <div key={message.id} ref={node => { messageRefs.current[message.id] = node }} className={`message-bubble${message.sender_id === userId ? ' mine' : ''}${sameSenderAsPrevious ? ' group-continuation' : ' group-start'}${sameSenderAsNext ? ' group-continues' : ' group-end'}${mobileActionMessageId === message.id ? ' has-touch-menu' : ''}${swipeReplyId === message.id ? ' swipe-reply-triggered' : ''}`} style={{ '--swipe-offset': swipeTargetMessageId === message.id ? `${swipeOffset}px` : '0px', '--swipe-progress': swipeTargetMessageId === message.id ? Math.min(1, swipeOffset / 76) : 0 } as React.CSSProperties}
               onContextMenu={event => { event.preventDefault(); setMobileActionMessageId(current => current === message.id ? null : message.id) }}
               onTouchStart={event => {
@@ -514,7 +510,7 @@ export default function MessagingInbox({ userId, initialConversationId, onConver
               {parent && <button type="button" className="message-reply-preview" onClick={() => jumpToMessage(parent.id)}><strong>{parent.sender_id === userId ? 'You' : other?.display_name || 'Member'}</strong><span>{parent.body}</span></button>}
               {editingMessageId === message.id ? <div className="message-edit-form"><textarea value={editDraft} maxLength={5000} autoFocus aria-label="Edit message" onChange={event => setEditDraft(event.target.value)} onKeyDown={event => { if (event.key === 'Escape') { event.preventDefault(); cancelEditingMessage() } else if (event.key === 'Enter' && !event.shiftKey) { event.preventDefault(); void saveEditedMessage(message) } }}/><div><span>Enter to save · Shift+Enter for a new line</span><button type="button" onClick={cancelEditingMessage} disabled={savingEdit}>Cancel</button><button type="button" className="save" onClick={() => void saveEditedMessage(message)} disabled={!editDraft.trim() || savingEdit}>{savingEdit ? 'Saving…' : 'Save'}</button></div></div> : message.body && <p>{message.body.split(/(\s+)/).map((part, index) => part.startsWith('https://') || part.startsWith('http://') ? <a key={index} href={part} target="_blank" rel="noopener noreferrer">{part}</a> : part)}</p>}
               <div className="message-bubble-footer"><small>{new Date(message.created_at).toLocaleString([], { month:'short', day:'numeric', hour:'numeric', minute:'2-digit' })}{message.edited_at && <span className="message-edited-label"> · Edited</span>}</small><div className="message-actions"><button type="button" aria-label="Reply to message" title="Reply" onClick={() => setReplyingTo(message)}><Reply size={14}/></button>{message.sender_id === userId && <><button type="button" aria-label="Edit message" title="Edit message" onClick={() => startEditingMessage(message)}><Pencil size={14}/></button><button type="button" aria-label="Delete message" title="Delete message" onClick={() => void deleteMessage(message)}><Trash2 size={14}/></button></>}</div></div>
-              {mobileActionMessageId === message.id && menuRect && createPortal(<div className="message-touch-menu" style={{ top: menuTop, left: menuLeft }}><button type="button" onClick={() => { setReplyingTo(message); setMobileActionMessageId(null) }}><Reply size={15}/>Reply</button>{message.sender_id === userId ? <><button type="button" onClick={() => startEditingMessage(message)}><Pencil size={14}/>Edit</button><button type="button" className="delete" onClick={() => { setMobileActionMessageId(null); void deleteMessage(message) }}><Trash2 size={15}/>Delete</button></> : <button type="button" onClick={() => openReport({ type:'message', message })}><Flag size={14}/>Report</button>}</div>, messagesThreadRef.current)}
+              {mobileActionMessageId === message.id && <div className="message-touch-menu"><button type="button" onClick={() => { setReplyingTo(message); setMobileActionMessageId(null) }}><Reply size={15}/>Reply</button>{message.sender_id === userId ? <><button type="button" onClick={() => startEditingMessage(message)}><Pencil size={14}/>Edit</button><button type="button" className="delete" onClick={() => { setMobileActionMessageId(null); void deleteMessage(message) }}><Trash2 size={15}/>Delete</button></> : <button type="button" onClick={() => openReport({ type:'message', message })}><Flag size={14}/>Report</button>}</div>}
             </div>
           }) : <div className="messages-empty">Start the conversation.</div>}</div>
           {isBlockedPair && <div className="messages-blocked-notice">Messaging is unavailable because one of you has blocked the other.</div>}<form className="messages-composer" onSubmit={sendMessage}>{replyingTo && <div className="messages-replying-to"><div><strong>Replying to {replyingTo.sender_id === userId ? 'yourself' : other?.display_name || 'member'}</strong><span>{replyingTo.body}</span></div><button type="button" aria-label="Cancel reply" onClick={() => setReplyingTo(null)}><X size={16}/></button></div>}<div className="messages-composer-field"><textarea ref={composerRef} value={draft} disabled={isBlockedPair} onChange={event => {
@@ -531,7 +527,7 @@ export default function MessagingInbox({ userId, initialConversationId, onConver
         </> : <div className="messages-thread-empty"><MessageCircle size={28}/><strong>Select a conversation</strong><span>Your messages will appear here.</span></div>}
       </section>
     </div>
-    {reportTarget && messagesThreadRef.current && createPortal(<div className="message-delete-backdrop" onMouseDown={event => { if (event.target === event.currentTarget && !submittingReport) setReportTarget(null) }}>
+    {reportTarget && <div className="message-delete-backdrop" onMouseDown={event => { if (event.target === event.currentTarget && !submittingReport) setReportTarget(null) }}>
       <form className="message-delete-dialog message-report-dialog" role="dialog" aria-modal="true" aria-labelledby="message-report-title" onSubmit={submitReport}>
         <div className="message-delete-icon"><Flag size={19}/></div>
         <h2 id="message-report-title">{reportTarget.type === 'message' ? 'Report message' : 'Report account'}</h2>
@@ -545,8 +541,8 @@ export default function MessagingInbox({ userId, initialConversationId, onConver
         <textarea id="message-report-details" value={reportDetails} onChange={event => setReportDetails(event.target.value)} maxLength={2000} rows={3} placeholder="Add context that may help us review this report."/>
         <div className="message-delete-actions"><button type="button" className="message-delete-cancel" onClick={() => setReportTarget(null)} disabled={submittingReport}>Cancel</button><button type="submit" className="message-delete-confirm" disabled={submittingReport}>{submittingReport ? 'Submitting…' : 'Submit report'}</button></div>
       </form>
-    </div>, messagesThreadRef.current)}
-    {messagePendingDelete && messagesThreadRef.current && createPortal(<div className="message-delete-backdrop" onMouseDown={event => { if (event.target === event.currentTarget) setMessagePendingDelete(null) }}>
+    </div>}
+    {messagePendingDelete && <div className="message-delete-backdrop" onMouseDown={event => { if (event.target === event.currentTarget) setMessagePendingDelete(null) }}>
       <section className="message-delete-dialog" role="dialog" aria-modal="true" aria-labelledby="message-delete-title" aria-describedby="message-delete-description">
         <div className="message-delete-icon"><Trash2 size={19}/></div>
         <h2 id="message-delete-title">Delete message?</h2>
@@ -556,6 +552,6 @@ export default function MessagingInbox({ userId, initialConversationId, onConver
           <button type="button" className="message-delete-confirm" onClick={() => void confirmDeleteMessage()}>Delete</button>
         </div>
       </section>
-    </div>, messagesThreadRef.current)}
+    </div>}
   </section>
 }
