@@ -136,12 +136,18 @@ export default function MessagingInbox({ userId, initialConversationId, onConver
       const { data: attachmentRows } = await supabase.from('conversation_message_attachments')
         .select('id,message_id,storage_path,file_name,content_type,file_size')
         .in('message_id', rows.map(message => message.id))
+      const attachmentList = attachmentRows ?? []
       const grouped: Record<string, MessageAttachment[]> = {}
-      for (const attachment of attachmentRows ?? []) {
-        const { data: signed } = await supabase.storage.from('message-media').createSignedUrl(attachment.storage_path, 3600)
-        if (!signed?.signedUrl) continue
-        const item = { ...attachment, signed_url: signed.signedUrl } as MessageAttachment
-        grouped[item.message_id] = [...(grouped[item.message_id] ?? []), item]
+      if (attachmentList.length) {
+        const { data: signedRows } = await supabase.storage.from('message-media')
+          .createSignedUrls(attachmentList.map(item => item.storage_path), 3600)
+        const signedByPath = new Map((signedRows ?? []).filter(item => item.signedUrl).map(item => [item.path, item.signedUrl]))
+        for (const attachment of attachmentList) {
+          const signedUrl = signedByPath.get(attachment.storage_path)
+          if (!signedUrl) continue
+          const item = { ...attachment, signed_url: signedUrl } as MessageAttachment
+          grouped[item.message_id] = [...(grouped[item.message_id] ?? []), item]
+        }
       }
       setMessageAttachments(grouped)
     } else setMessageAttachments({})
