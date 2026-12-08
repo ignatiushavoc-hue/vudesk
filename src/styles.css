@@ -3113,3 +3113,56 @@ color:#b42318;
 :root[data-theme="light"] .message-bubble:not(.mine) {
   background:#f0f1f2;
 }
+
+
+/* Keep message metadata readable; reveal actions only on explicit hold/right-click. */
+.message-bubble-footer > small {
+  color:var(--soft);
+  font-size:11px;
+  font-weight:550;
+  line-height:1.4;
+  opacity:1;
+}
+.message-bubble.mine .message-bubble-footer > small {
+  color:rgba(255,255,255,.88);
+}
+.message-actions {
+  display:none !important;
+}
+.message-touch-menu {
+  position:absolute;
+  z-index:8;
+  top:-44px;
+  right:0;
+  display:flex;
+  align-items:center;
+  gap:4px;
+  padding:5px;
+  border:1px solid var(--line-strong);
+  border-radius:9px;
+  background:var(--panel);
+  box-shadow:0 8px 24px rgba(0,0,0,.28);
+  animation:message-touch-menu-in .14s ease-out;
+}
+.message-touch-menu button {
+  min-height:32px;
+  display:inline-flex;
+  align-items:center;
+  gap:6px;
+  padding:0 9px;
+  border:0;
+  border-radius:6px;
+  background:transparent;
+  color:var(--text);
+  font:inherit;
+  font-size:11px;
+  font-weight:650;
+  white-space:nowrap;
+}
+.message-touch-menu button:hover,
+.message-touch-menu button:focus-visible {
+  background:var(--panel-raised);
+}
+.message-touch-menu button.delete {
+  color:var(--accent);
+}
