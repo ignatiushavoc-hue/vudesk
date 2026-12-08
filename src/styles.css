@@ -4220,3 +4220,95 @@ textarea {
   z-index:5;
   pointer-events:auto;
 }
+
+
+/* Sent applications: switch between incoming and outgoing applications. */
+.applications-view-tabs {
+  display:flex;
+  align-items:center;
+  gap:6px;
+  margin:0 0 22px;
+  border-bottom:1px solid var(--line);
+}
+.applications-view-tabs button {
+  min-height:40px;
+  display:inline-flex;
+  align-items:center;
+  gap:8px;
+  padding:0 13px;
+  border:0;
+  border-bottom:2px solid transparent;
+  margin-bottom:-1px;
+  background:transparent;
+  color:var(--muted);
+  font:600 11px Manrope,sans-serif;
+  cursor:pointer;
+}
+.applications-view-tabs button.active {
+  border-bottom-color:var(--accent);
+  color:var(--text);
+}
+.applications-view-tabs button span {
+  min-width:19px;
+  padding:2px 5px;
+  border-radius:10px;
+  background:var(--panel-soft);
+  color:var(--muted);
+  font-size:9px;
+  text-align:center;
+}
+.sent-applications-list { display:grid; gap:10px; }
+.sent-application-card {
+  padding:17px 18px;
+  border:1px solid var(--line);
+  border-radius:9px;
+  background:var(--panel);
+}
+.sent-application-main {
+  display:flex;
+  align-items:flex-start;
+  justify-content:space-between;
+  gap:14px;
+}
+.sent-application-main > div { min-width:0; }
+.sent-application-category {
+  color:var(--muted);
+  font-size:9px;
+  text-transform:capitalize;
+}
+.sent-application-main h3 {
+  margin:6px 0 5px;
+  color:var(--text);
+  font:700 14px/1.35 Manrope,sans-serif;
+  overflow-wrap:anywhere;
+}
+.sent-application-main p {
+  margin:0;
+  color:var(--muted);
+  font-size:10px;
+}
+.sent-application-main p span { color:var(--soft); }
+.sent-application-main .application-status { flex:0 0 auto; }
+.sent-application-footer {
+  display:flex;
+  justify-content:space-between;
+  gap:16px;
+  margin-top:14px;
+  padding-top:11px;
+  border-top:1px solid var(--line);
+  color:var(--muted);
+  font-size:10px;
+  line-height:1.55;
+}
+.sent-application-footer span:last-child {
+  max-width:62%;
+  color:var(--soft);
+  text-align:right;
+}
+@media(max-width:600px) {
+  .applications-view-tabs { margin-bottom:17px; }
+  .sent-application-card { padding:14px; }
+  .sent-application-main { flex-direction:column; gap:9px; }
+  .sent-application-footer { flex-direction:column; gap:5px; }
+  .sent-application-footer span:last-child { max-width:none; text-align:left; }
+}
