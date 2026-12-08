@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { ArrowLeft, MessageCircle, Reply, Send, Trash2, X } from 'lucide-react'
+import { ArrowLeft, MessageCircle, Pencil, Reply, Send, Trash2, X } from 'lucide-react'
 import { supabase } from './lib/supabase'
 
 type Conversation = {
@@ -9,7 +9,7 @@ type Conversation = {
   last_message_at: string | null
 }
 type Profile = { id: string; display_name: string | null; imvu_username: string | null; avatar_url: string | null }
-type Message = { id: string; conversation_id: string; sender_id: string; body: string; read_at: string | null; created_at: string; reply_to_message_id: string | null }
+type Message = { id: string; conversation_id: string; sender_id: string; body: string; read_at: string | null; created_at: string; edited_at: string | null; reply_to_message_id: string | null }
 
 function formatInboxTime(timestamp: string) {
   const date = new Date(timestamp)
@@ -47,6 +47,9 @@ export default function MessagingInbox({ userId, initialConversationId, onConver
   const [draft, setDraft] = useState('')
   const [replyingTo, setReplyingTo] = useState<Message | null>(null)
   const [messagePendingDelete, setMessagePendingDelete] = useState<Message | null>(null)
+  const [editingMessageId, setEditingMessageId] = useState<string | null>(null)
+  const [editDraft, setEditDraft] = useState('')
+  const [savingEdit, setSavingEdit] = useState(false)
   const [mobileActionMessageId, setMobileActionMessageId] = useState<string | null>(null)
   const [swipeReplyId, setSwipeReplyId] = useState<string | null>(null)
   const [swipeTargetMessageId, setSwipeTargetMessageId] = useState<string | null>(null)
@@ -94,7 +97,7 @@ export default function MessagingInbox({ userId, initialConversationId, onConver
     if (conversationIds.length) {
       const [latestResults, unreadResult] = await Promise.all([
         Promise.all(conversationIds.map(id => client.from('conversation_messages')
-          .select('id,conversation_id,sender_id,body,read_at,created_at,reply_to_message_id')
+          .select('id,conversation_id,sender_id,body,read_at,created_at,edited_at,reply_to_message_id')
           .eq('conversation_id', id).order('created_at', { ascending: false }).limit(1).maybeSingle())),
         client.from('conversation_messages').select('conversation_id')
           .in('conversation_id', conversationIds).neq('sender_id', userId).is('read_at', null),
@@ -122,7 +125,7 @@ export default function MessagingInbox({ userId, initialConversationId, onConver
   async function loadMessages(conversationId: string) {
     if (!supabase) return
     const { data, error: messageError } = await supabase.from('conversation_messages')
-      .select('id,conversation_id,sender_id,body,read_at,created_at,reply_to_message_id')
+      .select('id,conversation_id,sender_id,body,read_at,created_at,edited_at,reply_to_message_id')
       .eq('conversation_id', conversationId).order('created_at', { ascending: false }).limit(200)
     if (messageError) { setError('Messages could not be loaded.'); return }
     const rows = ((data ?? []) as Message[]).reverse()
@@ -244,6 +247,42 @@ export default function MessagingInbox({ userId, initialConversationId, onConver
     await loadInbox()
   }
 
+  function startEditingMessage(message: Message) {
+    if (message.sender_id !== userId) return
+    setEditingMessageId(message.id)
+    setEditDraft(message.body)
+    setMobileActionMessageId(null)
+    setError('')
+  }
+
+  function cancelEditingMessage() {
+    setEditingMessageId(null)
+    setEditDraft('')
+    setSavingEdit(false)
+  }
+
+  async function saveEditedMessage(message: Message) {
+    const body = editDraft.trim()
+    if (!supabase || message.sender_id !== userId || !body || body.length > 5000 || savingEdit) return
+    if (body === message.body) { cancelEditingMessage(); return }
+    setSavingEdit(true)
+    setError('')
+    const { data, error: updateError } = await supabase.from('conversation_messages')
+      .update({ body, edited_at: new Date().toISOString() })
+      .eq('id', message.id)
+      .eq('sender_id', userId)
+      .select('id,conversation_id,sender_id,body,read_at,created_at,edited_at,reply_to_message_id')
+      .maybeSingle()
+    if (updateError || !data) {
+      setError('This message could not be edited. Please try again.')
+      setSavingEdit(false)
+      return
+    }
+    setMessages(current => current.map(item => item.id === message.id ? data as Message : item))
+    cancelEditingMessage()
+    await loadInbox()
+  }
+
   function jumpToMessage(messageId: string) {
     const target = messageRefs.current[messageId]
     if (!target) return
@@ -261,7 +300,7 @@ export default function MessagingInbox({ userId, initialConversationId, onConver
     const { data, error: sendError } = await supabase.from('conversation_messages').insert({
       id: crypto.randomUUID(), conversation_id: selectedId, sender_id: userId, body,
       reply_to_message_id: replyingTo?.id ?? null,
-    }).select('id,conversation_id,sender_id,body,read_at,created_at,reply_to_message_id').single()
+    }).select('id,conversation_id,sender_id,body,read_at,created_at,edited_at,reply_to_message_id').single()
 
     if (sendError || !data) {
       setError('Your message could not be sent. Please try again.')
@@ -355,9 +394,9 @@ export default function MessagingInbox({ userId, initialConversationId, onConver
               }}>
               <span className="message-swipe-reply-indicator" aria-hidden="true"><Reply size={17}/></span>
               {parent && <button type="button" className="message-reply-preview" onClick={() => jumpToMessage(parent.id)}><strong>{parent.sender_id === userId ? 'You' : other?.display_name || 'Member'}</strong><span>{parent.body}</span></button>}
-              {message.body && <p>{message.body.split(/(\s+)/).map((part, index) => part.startsWith('https://') || part.startsWith('http://') ? <a key={index} href={part} target="_blank" rel="noopener noreferrer">{part}</a> : part)}</p>}
-              <div className="message-bubble-footer"><small>{new Date(message.created_at).toLocaleString([], { month:'short', day:'numeric', hour:'numeric', minute:'2-digit' })}</small><div className="message-actions"><button type="button" aria-label="Reply to message" title="Reply" onClick={() => setReplyingTo(message)}><Reply size={14}/></button>{message.sender_id === userId && <button type="button" aria-label="Delete message" title="Delete message" onClick={() => void deleteMessage(message)}><Trash2 size={14}/></button>}</div></div>
-              {mobileActionMessageId === message.id && <div className="message-touch-menu"><button type="button" onClick={() => { setReplyingTo(message); setMobileActionMessageId(null) }}><Reply size={15}/>Reply</button>{message.sender_id === userId && <button type="button" className="delete" onClick={() => { setMobileActionMessageId(null); void deleteMessage(message) }}><Trash2 size={15}/>Delete</button>}</div>}
+              {editingMessageId === message.id ? <div className="message-edit-form"><textarea value={editDraft} maxLength={5000} autoFocus aria-label="Edit message" onChange={event => setEditDraft(event.target.value)} onKeyDown={event => { if (event.key === 'Escape') { event.preventDefault(); cancelEditingMessage() } else if (event.key === 'Enter' && !event.shiftKey) { event.preventDefault(); void saveEditedMessage(message) } }}/><div><span>Enter to save · Shift+Enter for a new line</span><button type="button" onClick={cancelEditingMessage} disabled={savingEdit}>Cancel</button><button type="button" className="save" onClick={() => void saveEditedMessage(message)} disabled={!editDraft.trim() || savingEdit}>{savingEdit ? 'Saving…' : 'Save'}</button></div></div> : message.body && <p>{message.body.split(/(\s+)/).map((part, index) => part.startsWith('https://') || part.startsWith('http://') ? <a key={index} href={part} target="_blank" rel="noopener noreferrer">{part}</a> : part)}</p>}
+              <div className="message-bubble-footer"><small>{new Date(message.created_at).toLocaleString([], { month:'short', day:'numeric', hour:'numeric', minute:'2-digit' })}{message.edited_at && <span className="message-edited-label"> · Edited</span>}</small><div className="message-actions"><button type="button" aria-label="Reply to message" title="Reply" onClick={() => setReplyingTo(message)}><Reply size={14}/></button>{message.sender_id === userId && <><button type="button" aria-label="Edit message" title="Edit message" onClick={() => startEditingMessage(message)}><Pencil size={14}/></button><button type="button" aria-label="Delete message" title="Delete message" onClick={() => void deleteMessage(message)}><Trash2 size={14}/></button></>}</div></div>
+              {mobileActionMessageId === message.id && <div className="message-touch-menu"><button type="button" onClick={() => { setReplyingTo(message); setMobileActionMessageId(null) }}><Reply size={15}/>Reply</button>{message.sender_id === userId && <><button type="button" onClick={() => startEditingMessage(message)}><Pencil size={14}/>Edit</button><button type="button" className="delete" onClick={() => { setMobileActionMessageId(null); void deleteMessage(message) }}><Trash2 size={15}/>Delete</button></>}</div>}
             </div>
           }) : <div className="messages-empty">Start the conversation.</div>}</div>
           <form className="messages-composer" onSubmit={sendMessage}>{replyingTo && <div className="messages-replying-to"><div><strong>Replying to {replyingTo.sender_id === userId ? 'yourself' : other?.display_name || 'member'}</strong><span>{replyingTo.body}</span></div><button type="button" aria-label="Cancel reply" onClick={() => setReplyingTo(null)}><X size={16}/></button></div>}<div className="messages-composer-field"><textarea ref={composerRef} value={draft} onChange={event => {
