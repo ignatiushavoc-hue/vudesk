@@ -2964,8 +2964,8 @@ color:#b42318;
     border-radius:50%;
     background:var(--accent-wash);
     color:var(--accent);
-    opacity:calc(var(--swipe-offset, 0) / 76);
-    transform:translateY(-50%) scale(calc(.65 + var(--swipe-offset, 0) / 220));
+    opacity:var(--swipe-progress, 0);
+    transform:translateY(-50%) scale(calc(.65 + var(--swipe-progress, 0) * .35));
     pointer-events:none;
     transition:opacity .12s ease,transform .12s ease;
   }
