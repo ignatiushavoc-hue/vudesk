@@ -312,7 +312,7 @@ export default function MessagingInbox({ userId, initialConversationId, onConver
         const { error: uploadError } = await supabase.storage.from('message-media').upload(storagePath, file, {
           contentType: file.type, cacheControl: '3600', upsert: false,
         })
-        if (uploadError) { uploadFailed = true; break }
+        if (uploadError) { console.error('VUDesk image upload failed:', uploadError); setError(`Image upload failed: ${uploadError.message}`); uploadFailed = true; break }
         uploadedPaths.push(storagePath)
         attachmentRows.push({
           storage_path: storagePath, file_name: file.name.slice(0, 255),
@@ -328,13 +328,13 @@ export default function MessagingInbox({ userId, initialConversationId, onConver
           p_reply_to_message_id: replyingTo?.id ?? null,
           p_attachments: attachmentRows,
         })
-        if (sendError || !data) uploadFailed = true
+        if (sendError || !data) { console.error('VUDesk image message RPC failed:', sendError); setError(sendError?.message ? `Image message could not be saved: ${sendError.message}` : 'Image message could not be saved.'); uploadFailed = true }
         else sentMessage = data as Message
       }
 
       if (uploadFailed) {
         if (uploadedPaths.length) await supabase.storage.from('message-media').remove(uploadedPaths)
-        setError('The images could not be sent. Please check the file types and sizes, then try again.')
+        if (!error) setError('The images could not be sent. Please try again.')
       }
     } else {
       const { data, error: sendError } = await supabase.from('conversation_messages').insert({
