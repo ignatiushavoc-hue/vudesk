@@ -115,6 +115,31 @@ create policy "Senders can delete their message images"
   );
 
 
+-- Reject empty messages unless at least one image attachment is committed with them.
+create or replace function public.enforce_conversation_message_content()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $function$
+begin
+  if char_length(btrim(coalesce(new.body, ''))) = 0
+     and not exists (
+       select 1 from public.conversation_message_attachments a
+       where a.message_id = new.id
+     ) then
+    raise exception 'Write a message or attach an image.';
+  end if;
+  return new;
+end;
+$function$;
+
+drop trigger if exists conversation_messages_require_content on public.conversation_messages;
+create constraint trigger conversation_messages_require_content
+  after insert or update on public.conversation_messages
+  deferrable initially deferred
+  for each row execute function public.enforce_conversation_message_content();
+
 -- Insert the message and its attachment metadata atomically, so a failed
 -- image send never creates a notification for a message that is rolled back.
 create or replace function public.send_message_with_attachments(
@@ -184,7 +209,9 @@ begin
        or v_size < 1 or v_size > 10485760
        or not exists (
          select 1 from storage.objects o
-         where o.bucket_id = 'message-media' and o.name = v_path
+         where o.bucket_id = 'message-media'
+           and o.name = v_path
+           and o.owner_id = auth.uid()::text
        ) then
       raise exception 'An image attachment is invalid or unavailable.';
     end if;
