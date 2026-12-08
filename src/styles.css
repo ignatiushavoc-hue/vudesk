@@ -3883,3 +3883,24 @@ textarea {
   .creator-profile-heading { padding-left:17px; padding-right:17px; }
   .creator-profile-job { padding:10px; border-radius:8px; }
 }
+
+
+/* Keep creator profile banners visually consistent across viewport sizes. */
+.creator-profile-banner {
+  height:150px !important;
+  min-height:150px;
+  border-radius:15px 15px 0 0 !important;
+}
+.creator-profile-banner img {
+  width:100%;
+  height:100%;
+  object-fit:cover;
+  border-radius:inherit;
+}
+@media(max-width:600px) {
+  .creator-profile-banner {
+    height:150px !important;
+    min-height:150px;
+    border-radius:15px 15px 0 0 !important;
+  }
+}
