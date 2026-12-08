@@ -105,7 +105,7 @@ export default function ApplicationsDashboard({ userId, selectedApplicationId, o
     if (!supabase) { setError('Database connection is unavailable.'); setBusy(false); return }
     setBusy(true); setError('')
     const { data: jobRows, error: jobError } = await supabase.from('jobs')
-      .select('id,title,category,status,created_at').eq('poster_id', userId).order('created_at', { ascending: true })
+      .select('id,title,category,status,created_at').eq('poster_id', userId).order('created_at', { ascending: false })
     if (jobError) { setError(jobError.message); setBusy(false); return }
     const postedJobs = (jobRows ?? []) as PostedJob[]
     setJobs(postedJobs)
@@ -122,7 +122,7 @@ export default function ApplicationsDashboard({ userId, selectedApplicationId, o
       supabase.from('profiles').select('id,display_name,imvu_username,avatar_url').in('id', applicantIds),
       supabase.from('job_application_links').select('id,application_id,link_type,url,label').in('application_id', applicationIds),
       supabase.from('job_application_media').select('id,application_id,file_name,storage_path').in('application_id', applicationIds),
-      supabase.from('contact_requests').select('id,application_id,requester_id,recipient_id,status,expires_at,disconnected_at').in('application_id', applicationIds).order('created_at', { ascending: false }),
+      supabase.from('contact_requests').select('id,application_id,requester_id,recipient_id,status,expires_at,disconnected_at').in('application_id', applicationIds).order('created_at', { ascending: true }),
     ])
     const relatedError = peopleResult.error || linksResult.error || mediaResult.error || contactsResult.error
     if (relatedError) { setError(relatedError.message); setBusy(false); return }
@@ -166,7 +166,7 @@ export default function ApplicationsDashboard({ userId, selectedApplicationId, o
       : { data: [], error: null }
     if (peopleResult.error) { setError(peopleResult.error.message); setSentBusy(false); return }
     const { data: contactRows, error: contactError } = await supabase.from('contact_requests')
-      .select('id,application_id,requester_id,recipient_id,status,expires_at,disconnected_at').in('application_id', applications.map(application => application.id)).order('created_at', { ascending: false })
+      .select('id,application_id,requester_id,recipient_id,status,expires_at,disconnected_at').in('application_id', applications.map(application => application.id)).order('created_at', { ascending: true })
     if (contactError) { setError(contactError.message); setSentBusy(false); return }
     const jobsById = new Map(jobRows.map(job => [job.id, job]))
     const peopleById = new Map(((peopleResult.data ?? []) as Applicant[]).map(person => [person.id, person]))
