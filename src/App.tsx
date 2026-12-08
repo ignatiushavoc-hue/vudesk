@@ -271,9 +271,22 @@ export default function App() {
     if (!session || !supabase) { setUnreadMessageCount(0); return }
     let alive = true
     const loadUnreadMessages = async () => {
+      // Only count unread messages in conversations this account actually belongs to.
+      // This prevents unrelated/orphaned rows from creating a phantom Messages dot.
+      const { data: ownConversations, error: conversationsError } = await supabase!
+        .from('conversations')
+        .select('id')
+        .or(`participant_one.eq.${session.user.id},participant_two.eq.${session.user.id}`)
+      if (conversationsError) return
+      const conversationIds = (ownConversations ?? []).map(item => item.id)
+      if (!conversationIds.length) {
+        if (alive) setUnreadMessageCount(0)
+        return
+      }
       const { count, error: unreadError } = await supabase!
         .from('conversation_messages')
         .select('id', { count: 'exact', head: true })
+        .in('conversation_id', conversationIds)
         .neq('sender_id', session.user.id)
         .is('read_at', null)
       if (alive && !unreadError) setUnreadMessageCount(count ?? 0)
