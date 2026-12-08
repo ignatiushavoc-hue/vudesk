@@ -58,6 +58,18 @@ export default function MessagingInbox({ userId, initialConversationId, onConver
   const [editDraft, setEditDraft] = useState('')
   const [savingEdit, setSavingEdit] = useState(false)
   const [mobileActionMessageId, setMobileActionMessageId] = useState<string | null>(null)
+
+  useEffect(() => {
+    if (!mobileActionMessageId) return
+    const closeMenuOnOutsideClick = (event: PointerEvent) => {
+      const target = event.target
+      if (target instanceof Element && !target.closest('.message-touch-menu')) {
+        setMobileActionMessageId(null)
+      }
+    }
+    document.addEventListener('pointerdown', closeMenuOnOutsideClick)
+    return () => document.removeEventListener('pointerdown', closeMenuOnOutsideClick)
+  }, [mobileActionMessageId])
   const [swipeReplyId, setSwipeReplyId] = useState<string | null>(null)
   const [swipeTargetMessageId, setSwipeTargetMessageId] = useState<string | null>(null)
   const [swipeOffset, setSwipeOffset] = useState(0)
