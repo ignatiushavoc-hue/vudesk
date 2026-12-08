@@ -525,8 +525,6 @@ export default function MessagingInbox({ userId, initialConversationId, onConver
             }, 1300)
           }} onKeyDown={event => { if (event.key === "Enter" && !event.shiftKey) { event.preventDefault(); event.currentTarget.form?.requestSubmit() } }} placeholder="Write a message…" maxLength={5000} rows={1} aria-label="Write a message"/><button className="post-button messages-send-button" type="submit" aria-label="Send message" title="Send message" disabled={!draft.trim() || sending || isBlockedPair}><Send size={17}/></button></div></form>
         </> : <div className="messages-thread-empty"><MessageCircle size={28}/><strong>Select a conversation</strong><span>Your messages will appear here.</span></div>}
-      </section>
-    </div>
     {reportTarget && <div className="message-delete-backdrop" onMouseDown={event => { if (event.target === event.currentTarget && !submittingReport) setReportTarget(null) }}>
       <form className="message-delete-dialog message-report-dialog" role="dialog" aria-modal="true" aria-labelledby="message-report-title" onSubmit={submitReport}>
         <div className="message-delete-icon"><Flag size={19}/></div>
@@ -553,5 +551,8 @@ export default function MessagingInbox({ userId, initialConversationId, onConver
         </div>
       </section>
     </div>}
+
+      </section>
+    </div>
   </section>
 }
