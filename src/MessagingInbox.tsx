@@ -268,13 +268,13 @@ export default function MessagingInbox({ userId, initialConversationId, onConver
     setSavingEdit(true)
     setError('')
     const { data, error: updateError } = await supabase.from('conversation_messages')
-      .update({ body, edited_at: new Date().toISOString() })
+      .update({ body })
       .eq('id', message.id)
       .eq('sender_id', userId)
       .select('id,conversation_id,sender_id,body,read_at,created_at,edited_at,reply_to_message_id')
       .maybeSingle()
     if (updateError || !data) {
-      setError('This message could not be edited. Please try again.')
+      setError(updateError?.message || 'The database did not return the updated message. Check the message permissions and try again.')
       setSavingEdit(false)
       return
     }
