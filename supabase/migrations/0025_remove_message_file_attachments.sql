@@ -15,9 +15,11 @@ drop trigger if exists conversation_messages_require_content on public.conversat
 drop function if exists public.enforce_conversation_message_content();
 drop function if exists public.send_message_with_attachments(uuid, uuid, text, uuid, jsonb);
 
--- Remove stored objects first so the private bucket can be deleted.
-delete from storage.objects where bucket_id = 'message-media';
-delete from storage.buckets where id = 'message-media';
+-- Storage objects and buckets must be removed through the Supabase Storage API,
+-- never by deleting directly from storage.objects or storage.buckets.
+drop policy if exists "Conversation participants can view message images" on storage.objects;
+drop policy if exists "Conversation participants can upload message images" on storage.objects;
+drop policy if exists "Senders can delete their message images" on storage.objects;
 
 drop table if exists public.conversation_message_attachments;
 
