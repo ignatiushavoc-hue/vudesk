@@ -49,6 +49,7 @@ export default function MessagingInbox({ userId, initialConversationId, onConver
   const [messagePendingDelete, setMessagePendingDelete] = useState<Message | null>(null)
   const [mobileActionMessageId, setMobileActionMessageId] = useState<string | null>(null)
   const [swipeReplyId, setSwipeReplyId] = useState<string | null>(null)
+  const [swipeTargetMessageId, setSwipeTargetMessageId] = useState<string | null>(null)
   const [swipeOffset, setSwipeOffset] = useState(0)
   const touchHoldTimerRef = useRef<ReturnType<typeof window.setTimeout> | null>(null)
   const messageRefs = useRef<Record<string, HTMLDivElement | null>>({})
@@ -298,11 +299,12 @@ export default function MessagingInbox({ userId, initialConversationId, onConver
             historyAtBottomRef.current = element.scrollHeight - element.scrollTop - element.clientHeight < 80
           }}>{messages.length ? messages.map(message => {
             const parent = message.reply_to_message_id ? messages.find(item => item.id === message.reply_to_message_id) : null
-            return <div key={message.id} ref={node => { messageRefs.current[message.id] = node }} className={`message-bubble${message.sender_id === userId ? ' mine' : ''}${mobileActionMessageId === message.id ? ' has-touch-menu' : ''}${swipeReplyId === message.id ? ' swipe-reply-triggered' : ''}`} style={{ '--swipe-offset': `${swipeOffset}px`, '--swipe-progress': Math.min(1, swipeOffset / 76) } as React.CSSProperties}
+            return <div key={message.id} ref={node => { messageRefs.current[message.id] = node }} className={`message-bubble${message.sender_id === userId ? ' mine' : ''}${mobileActionMessageId === message.id ? ' has-touch-menu' : ''}${swipeReplyId === message.id ? ' swipe-reply-triggered' : ''}`} style={{ '--swipe-offset': swipeTargetMessageId === message.id ? `${swipeOffset}px` : '0px', '--swipe-progress': swipeTargetMessageId === message.id ? Math.min(1, swipeOffset / 76) : 0 } as React.CSSProperties}
               onContextMenu={event => { if (window.matchMedia('(max-width: 760px)').matches) event.preventDefault() }}
               onTouchStart={event => {
                 const touch = event.touches[0]
                 touchStartRef.current = { x: touch.clientX, y: touch.clientY }
+                setSwipeTargetMessageId(message.id)
                 if (touchHoldTimerRef.current) window.clearTimeout(touchHoldTimerRef.current)
                 touchHoldTimerRef.current = window.setTimeout(() => {
                   setMobileActionMessageId(message.id)
@@ -336,12 +338,14 @@ export default function MessagingInbox({ userId, initialConversationId, onConver
                 }
                 touchStartRef.current = null
                 setSwipeOffset(0)
+                setSwipeTargetMessageId(null)
               }}
               onTouchCancel={() => {
                 if (touchHoldTimerRef.current) window.clearTimeout(touchHoldTimerRef.current)
                 touchHoldTimerRef.current = null
                 touchStartRef.current = null
                 setSwipeOffset(0)
+                setSwipeTargetMessageId(null)
               }}>
               <span className="message-swipe-reply-indicator" aria-hidden="true"><Reply size={17}/></span>
               {parent && <button type="button" className="message-reply-preview" onClick={() => jumpToMessage(parent.id)}><strong>{parent.sender_id === userId ? 'You' : other?.display_name || 'Member'}</strong><span>{parent.body || 'Attachment'}</span></button>}
