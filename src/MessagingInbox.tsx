@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import { ArrowLeft, Ban, Flag, MessageCircle, Pencil, Reply, Send, Trash2, X } from 'lucide-react'
+import { ArrowLeft, Ban, Copy, Flag, MessageCircle, Pencil, Reply, Send, Trash2, X } from 'lucide-react'
 import { supabase } from './lib/supabase'
 
 type Conversation = {
@@ -387,6 +387,16 @@ export default function MessagingInbox({ userId, initialConversationId, onConver
     await loadInbox()
   }
 
+  async function copyMessage(message: Message) {
+    try {
+      await navigator.clipboard.writeText(message.body)
+      setMobileActionMessageId(null)
+      setNotice('Message copied.')
+    } catch {
+      setError('Could not copy this message on your device.')
+    }
+  }
+
   function jumpToMessage(messageId: string) {
     const target = messageRefs.current[messageId]
     if (!target) return
@@ -510,7 +520,12 @@ export default function MessagingInbox({ userId, initialConversationId, onConver
               {parent && <button type="button" className="message-reply-preview" onClick={() => jumpToMessage(parent.id)}><strong>{parent.sender_id === userId ? 'You' : other?.display_name || 'Member'}</strong><span>{parent.body}</span></button>}
               {editingMessageId === message.id ? <div className="message-edit-form"><textarea value={editDraft} maxLength={5000} autoFocus aria-label="Edit message" onChange={event => setEditDraft(event.target.value)} onKeyDown={event => { if (event.key === 'Escape') { event.preventDefault(); cancelEditingMessage() } else if (event.key === 'Enter' && !event.shiftKey) { event.preventDefault(); void saveEditedMessage(message) } }}/><div><span>Enter to save · Shift+Enter for a new line</span><button type="button" onClick={cancelEditingMessage} disabled={savingEdit}>Cancel</button><button type="button" className="save" onClick={() => void saveEditedMessage(message)} disabled={!editDraft.trim() || savingEdit}>{savingEdit ? 'Saving…' : 'Save'}</button></div></div> : message.body && <p>{message.body.split(/(\s+)/).map((part, index) => part.startsWith('https://') || part.startsWith('http://') ? <a key={index} href={part} target="_blank" rel="noopener noreferrer">{part}</a> : part)}</p>}
               <div className="message-bubble-footer"><small>{new Date(message.created_at).toLocaleString([], { month:'short', day:'numeric', hour:'numeric', minute:'2-digit' })}{message.edited_at && <span className="message-edited-label"> · Edited</span>}</small><div className="message-actions"><button type="button" aria-label="Reply to message" title="Reply" onClick={() => setReplyingTo(message)}><Reply size={14}/></button>{message.sender_id === userId && <><button type="button" aria-label="Edit message" title="Edit message" onClick={() => startEditingMessage(message)}><Pencil size={14}/></button><button type="button" aria-label="Delete message" title="Delete message" onClick={() => void deleteMessage(message)}><Trash2 size={14}/></button></>}</div></div>
-              {mobileActionMessageId === message.id && <div className="message-touch-menu"><button type="button" onClick={() => { setReplyingTo(message); setMobileActionMessageId(null) }}><Reply size={15}/>Reply</button>{message.sender_id === userId ? <><button type="button" onClick={() => startEditingMessage(message)}><Pencil size={14}/>Edit</button><button type="button" className="delete" onClick={() => { setMobileActionMessageId(null); void deleteMessage(message) }}><Trash2 size={15}/>Delete</button></> : <button type="button" onClick={() => openReport({ type:'message', message })}><Flag size={14}/>Report</button>}</div>}
+              {mobileActionMessageId === message.id && <div className="message-touch-menu" role="menu" aria-label="Message actions">
+                <div className="message-touch-menu-time">{new Date(message.created_at).toLocaleTimeString([], { hour:'numeric', minute:'2-digit' })}</div>
+                <button type="button" role="menuitem" onClick={() => { setReplyingTo(message); setMobileActionMessageId(null) }}><span>Reply</span><Reply size={19}/></button>
+                <button type="button" role="menuitem" onClick={() => void copyMessage(message)}><span>Copy</span><Copy size={18}/></button>
+                {message.sender_id === userId ? <><button type="button" role="menuitem" onClick={() => startEditingMessage(message)}><span>Edit</span><Pencil size={18}/></button><button type="button" role="menuitem" className="delete" onClick={() => { setMobileActionMessageId(null); void deleteMessage(message) }}><span>Delete</span><Trash2 size={18}/></button></> : <button type="button" role="menuitem" className="report" onClick={() => openReport({ type:'message', message })}><span>Report</span><Flag size={18}/></button>}
+              </div>}
             </div>
           }) : <div className="messages-empty">Start the conversation.</div>}</div>
           {isBlockedPair && <div className="messages-blocked-notice">Messaging is unavailable because one of you has blocked the other.</div>}<form className="messages-composer" onSubmit={sendMessage}>{replyingTo && <div className="messages-replying-to"><div><strong>Replying to {replyingTo.sender_id === userId ? 'yourself' : other?.display_name || 'member'}</strong><span>{replyingTo.body}</span></div><button type="button" aria-label="Cancel reply" onClick={() => setReplyingTo(null)}><X size={16}/></button></div>}<div className="messages-composer-field"><textarea ref={composerRef} value={draft} disabled={isBlockedPair} onChange={event => {
