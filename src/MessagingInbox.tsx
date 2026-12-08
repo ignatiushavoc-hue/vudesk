@@ -366,7 +366,7 @@ export default function MessagingInbox({ userId, initialConversationId, onConver
             const sameSenderAsNext = nextMessage?.sender_id === message.sender_id
             const parent = message.reply_to_message_id ? messages.find(item => item.id === message.reply_to_message_id) : null
             return <div key={message.id} ref={node => { messageRefs.current[message.id] = node }} className={`message-bubble${message.sender_id === userId ? ' mine' : ''}${sameSenderAsPrevious ? ' group-continuation' : ' group-start'}${sameSenderAsNext ? ' group-continues' : ' group-end'}${mobileActionMessageId === message.id ? ' has-touch-menu' : ''}${swipeReplyId === message.id ? ' swipe-reply-triggered' : ''}`} style={{ '--swipe-offset': swipeTargetMessageId === message.id ? `${swipeOffset}px` : '0px', '--swipe-progress': swipeTargetMessageId === message.id ? Math.min(1, swipeOffset / 76) : 0 } as React.CSSProperties}
-              onContextMenu={event => { if (window.matchMedia('(max-width: 760px)').matches) event.preventDefault() }}
+              onContextMenu={event => { event.preventDefault(); setMobileActionMessageId(current => current === message.id ? null : message.id) }}
               onTouchStart={event => {
                 const touch = event.touches[0]
                 touchStartRef.current = { x: touch.clientX, y: touch.clientY }
