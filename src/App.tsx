@@ -180,7 +180,7 @@ export default function App() {
 
   // Lock the document behind every modal while preserving the page's scroll position.
   useEffect(() => {
-    const modalOpen = Boolean(selectedJob || profileEditOpen || settingsOpen || postOpen || applyOpen || mobileMenuOpen)
+    const modalOpen = Boolean(selectedJob || selectedCreator || profileEditOpen || settingsOpen || postOpen || applyOpen || mobileMenuOpen)
     if (!modalOpen) return
 
     const scrollY = window.scrollY
@@ -211,7 +211,7 @@ export default function App() {
       body.style.width = previous.bodyWidth
       window.scrollTo(0, scrollY)
     }
-  }, [selectedJob, profileEditOpen, settingsOpen, postOpen, applyOpen, mobileMenuOpen])
+  }, [selectedJob, selectedCreator, profileEditOpen, settingsOpen, postOpen, applyOpen, mobileMenuOpen])
 
   useEffect(() => {
     if (!supabase) { setChecking(false); return }
