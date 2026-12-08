@@ -16,7 +16,7 @@ type Job = {
 }
 type Profile = {
   id: string; display_name: string | null; imvu_username: string | null
-  avatar_url: string | null; bio: string | null; specialties: string[] | null
+  avatar_url: string | null; banner_url?: string | null; bio: string | null; specialties: string[] | null
   services: string[] | null; profile_visibility: string; availability: 'available' | 'limited' | 'unavailable'
 }
 const categories = [
@@ -94,6 +94,7 @@ export default function App() {
   const [sort, setSort] = useState('newest')
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false)
   const [selectedJob, setSelectedJob] = useState<Job | null>(null)
+  const [selectedCreator, setSelectedCreator] = useState<Profile | null>(null)
   const [applicationCheck, setApplicationCheck] = useState<'idle' | 'checking' | 'eligible' | 'applied' | 'error'>('idle')
   const [existingApplicationId, setExistingApplicationId] = useState<string | null>(null)
   const [profileMenu, setProfileMenu] = useState(false)
@@ -233,7 +234,7 @@ export default function App() {
       const rows = (data ?? []) as Job[]
       setJobs(rows)
       const { data: people } = await supabase.from('profiles')
-        .select('id, display_name, imvu_username, avatar_url, bio, specialties, services, profile_visibility, availability')
+        .select('id, display_name, imvu_username, avatar_url, banner_url, bio, specialties, services, profile_visibility, availability')
         .eq('profile_visibility', 'public').limit(200)
       if (alive) setProfiles((people ?? []) as Profile[])
       setLoading(false)
@@ -443,16 +444,16 @@ export default function App() {
         {!loading && !error && filteredJobs.length > pageSize && <div className="pagination"><span>Page {pageNumber} of {totalPages}</span><div><button disabled={pageNumber === 1} onClick={() => setPageNumber(v => v - 1)}><ChevronLeft size={16}/></button><button disabled={pageNumber === totalPages} onClick={() => setPageNumber(v => v + 1)}><ChevronRight size={16}/></button></div></div>}
       </section> : <section className="results-section">
         <div className="results-heading"><div><h2>Creator profiles</h2><span>{talent.length} public profiles</span></div></div>
-        {loading ? <div className="empty-results">Loading profiles…</div> : <div className="talent-list">{talent.map(person => <article className="talent-row" key={person.id}>
+        {loading ? <div className="empty-results">Loading profiles…</div> : <div className="talent-list">{talent.map(person => <article className="talent-row" key={person.id} role="button" tabIndex={0} onClick={() => setSelectedCreator(person)} onKeyDown={event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); setSelectedCreator(person) } }}>
           <div className={`talent-avatar availability-${person.availability || 'available'}`} title={person.availability === 'limited' ? 'Limited availability' : person.availability === 'unavailable' ? 'Unavailable' : 'Available'} aria-label={`Availability: ${person.availability || 'available'}`}>{person.avatar_url ? <img src={person.avatar_url} alt=""/> : (person.display_name || 'U').slice(0,1).toUpperCase()}<span className="availability-indicator" aria-hidden="true"/></div>
           <div className="talent-info"><h3>{person.display_name || 'IMVU member'} <span>@{person.imvu_username || 'username'}</span></h3><p>{person.bio || 'No bio added yet.'}</p><div className="skill-tags">{(person.specialties ?? []).slice(0,4).map(skill => <span key={skill}>{skill}</span>)}</div></div>
         </article>)}</div>}
       </section>}
-      {page === 'jobs' && talent.length > 0 && <section className="results-section talent-preview-section"><div className="results-heading"><div><h2>Discover creators</h2><span>Discover creators from IMVU</span></div><button className="text-link" onClick={() => setPage('talent')}>View all creators</button></div><div className="talent-list">{talent.slice(0,5).map(person => <article className="talent-row" key={person.id}><div className={`talent-avatar availability-${person.availability || 'available'}`} title={person.availability === 'limited' ? 'Limited availability' : person.availability === 'unavailable' ? 'Unavailable' : 'Available'} aria-label={`Availability: ${person.availability || 'available'}`}>{person.avatar_url ? <img src={person.avatar_url} alt=""/> : (person.display_name || 'U').slice(0,1).toUpperCase()}<span className="availability-indicator" aria-hidden="true"/></div><div className="talent-info"><h3>{person.display_name || 'IMVU member'} <span>@{person.imvu_username || 'username'}</span></h3><p>{person.bio || 'No bio added yet.'}</p><div className="skill-tags">{(person.specialties ?? []).slice(0,4).map(skill => <span key={skill}>{skill}</span>)}</div></div></article>)}</div></section>}
+      {page === 'jobs' && talent.length > 0 && <section className="results-section talent-preview-section"><div className="results-heading"><div><h2>Discover creators</h2><span>Discover creators from IMVU</span></div><button className="text-link" onClick={() => setPage('talent')}>View all creators</button></div><div className="talent-list">{talent.slice(0,5).map(person => <article className="talent-row" key={person.id} role="button" tabIndex={0} onClick={() => setSelectedCreator(person)} onKeyDown={event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); setSelectedCreator(person) } }}><div className={`talent-avatar availability-${person.availability || 'available'}`} title={person.availability === 'limited' ? 'Limited availability' : person.availability === 'unavailable' ? 'Unavailable' : 'Available'} aria-label={`Availability: ${person.availability || 'available'}`}>{person.avatar_url ? <img src={person.avatar_url} alt=""/> : (person.display_name || 'U').slice(0,1).toUpperCase()}<span className="availability-indicator" aria-hidden="true"/></div><div className="talent-info"><h3>{person.display_name || 'IMVU member'} <span>@{person.imvu_username || 'username'}</span></h3><p>{person.bio || 'No bio added yet.'}</p><div className="skill-tags">{(person.specialties ?? []).slice(0,4).map(skill => <span key={skill}>{skill}</span>)}</div></div></article>)}</div></section>}
       {page !== 'messages' && <footer className="site-footer"><span>VUDesk is an independent platform and is not affiliated with IMVU.</span><span>Find the work. Find your people.</span></footer>}
     </main>
 
-    {selectedJob && <div className="detail-backdrop" onMouseDown={e => { if (e.target === e.currentTarget) setSelectedJob(null) }}>
+    {selectedCreator && <CreatorProfileModal profile={selectedCreator} jobs={jobs.filter(job => job.poster_id === selectedCreator.id && job.status === 'open')} onClose={() => setSelectedCreator(null)} onOpenJob={job => { setSelectedCreator(null); setSelectedJob(job) }}/>}\n    {selectedJob && <div className="detail-backdrop" onMouseDown={e => { if (e.target === e.currentTarget) setSelectedJob(null) }}>
       <section className="job-detail" role="dialog" aria-modal="true">
         <button className="detail-close" onClick={() => setSelectedJob(null)} aria-label="Close"><X size={18}/></button>
         <span className="job-category detail-category">{categoryName(selectedJob.category)}</span>
@@ -473,6 +474,30 @@ export default function App() {
   </div>
 }
 
+
+function CreatorProfileModal({ profile, jobs, onClose, onOpenJob }: { profile: Profile; jobs: Job[]; onClose: () => void; onOpenJob: (job: Job) => void }) {
+  const availability = profile.availability ?? 'available'
+  const availabilityLabel = availability === 'limited' ? 'Limited availability' : availability === 'unavailable' ? 'Unavailable' : 'Available'
+  return <div className="detail-backdrop creator-profile-backdrop" onMouseDown={event => { if (event.target === event.currentTarget) onClose() }}>
+    <section className="creator-profile-modal" role="dialog" aria-modal="true" aria-labelledby="creator-profile-name">
+      <button className="detail-close" type="button" onClick={onClose} aria-label="Close creator profile"><X size={18}/></button>
+      <div className="creator-profile-banner">{profile.banner_url && <img src={profile.banner_url} alt=""/>}</div>
+      <div className="creator-profile-heading">
+        <div className={`creator-profile-avatar availability-${availability}`}>{profile.avatar_url ? <img src={profile.avatar_url} alt=""/> : (profile.display_name || 'U').slice(0,1).toUpperCase()}</div>
+        <div className="creator-profile-identity"><h2 id="creator-profile-name">{profile.display_name || 'IMVU member'}</h2><span className="creator-profile-username">@{profile.imvu_username || 'username'}</span><span className={`creator-profile-availability availability-${availability}`}>{availabilityLabel}</span></div>
+      </div>
+      <div className="creator-profile-body">
+        <section className="creator-profile-section"><h3>About</h3><p>{profile.bio?.trim() || 'This creator has not added a bio yet.'}</p></section>
+        {(profile.specialties?.length ?? 0) > 0 && <section className="creator-profile-section"><h3>Specialties</h3><div className="skill-tags">{profile.specialties!.map(item => <span key={item}>{item}</span>)}</div></section>}
+        {(profile.services?.length ?? 0) > 0 && <section className="creator-profile-section"><h3>Services</h3><div className="skill-tags">{profile.services!.map(item => <span key={item}>{item}</span>)}</div></section>}
+        <section className="creator-profile-section creator-profile-jobs"><div className="creator-profile-jobs-heading"><h3>Open opportunities</h3><span>{jobs.length}</span></div>
+          {jobs.length ? jobs.map(job => <button type="button" className="creator-profile-job" key={job.id} onClick={() => onOpenJob(job)}><span><strong>{job.title}</strong><small>{categoryName(job.category)}</small></span><span className="creator-profile-job-budget">{money(job)} <ArrowUpRight size={14}/></span></button>) : <p className="creator-profile-muted">No open job listings from this creator.</p>}
+        </section>
+      </div>
+      <div className="creator-profile-foot"><span>Public VUDesk profile</span><button type="button" className="outline-button" onClick={onClose}>Close profile</button></div>
+    </section>
+  </div>
+}
 
 function ProfileEditorModal({ userId, onClose, onSaved }: { userId: string; onClose: () => void; onSaved: (profile: Profile) => void }) {
   const [form, setForm] = useState<{ display_name: string; imvu_username: string; avatar_url: string; banner_url: string; bio: string; specialties: string[]; services: string[]; availability: 'available' | 'limited' | 'unavailable' }>({ display_name: '', imvu_username: '', avatar_url: '', banner_url: '', bio: '', specialties: [], services: [], availability: 'available' })
