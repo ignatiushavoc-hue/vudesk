@@ -8,6 +8,7 @@ type Applicant = { id: string; display_name: string | null; imvu_username: strin
 type LinkRow = { id: string; application_id: string; link_type: string; url: string; label: string | null }
 type MediaRow = { id: string; application_id: string; file_name: string; storage_path: string }
 type ReviewItem = Application & { applicant: Applicant | null; job: PostedJob; links: LinkRow[]; images: { id: string; file_name: string; url: string }[] }
+type SentReviewItem = Application & { job: PostedJob | null; poster: Applicant | null }
 
 const statusLabels: Record<string, string> = {
   submitted: 'Submitted', viewed: 'Viewed', shortlisted: 'Shortlisted',
@@ -32,6 +33,8 @@ function ListingFilter({ value, onChange, jobs }: { value: string; onChange: (va
 
 export default function ApplicationsDashboard({ userId, selectedApplicationId, onMessageApplication }: { userId: string; selectedApplicationId?: string | null; onMessageApplication: (applicationId: string) => void }) {
   const [items, setItems] = useState<ReviewItem[]>([])
+  const [sentItems, setSentItems] = useState<SentReviewItem[]>([])
+  const [view, setView] = useState<'received' | 'sent'>('received')
   const [jobs, setJobs] = useState<PostedJob[]>([])
   const [filter, setFilter] = useState('all')
   const [selectedId, setSelectedId] = useState<string | null>(null)
@@ -90,7 +93,35 @@ export default function ApplicationsDashboard({ userId, selectedApplicationId, o
     setBusy(false)
   }
 
-  useEffect(() => { void load() }, [userId])
+  async function loadSentApplications() {
+    if (!supabase) return
+    const { data, error: sentError } = await supabase.from('job_applications')
+      .select('id,job_id,applicant_id,introduction,status,created_at')
+      .eq('applicant_id', userId).order('created_at', { ascending: false })
+    if (sentError) { setError(sentError.message); return }
+    const applications = (data ?? []) as Application[]
+    if (!applications.length) { setSentItems([]); return }
+    const jobIds = [...new Set(applications.map(application => application.job_id))]
+    const [jobsResult, profilesResult] = await Promise.all([
+      supabase.from('jobs').select('id,title,category,status,created_at,poster_id').in('id', jobIds),
+      supabase.from('jobs').select('id,poster_id').in('id', jobIds),
+    ])
+    if (jobsResult.error) { setError(jobsResult.error.message); return }
+    const jobRows = (jobsResult.data ?? []) as (PostedJob & { poster_id: string })[]
+    const posterIds = [...new Set(jobRows.map(job => job.poster_id))]
+    const peopleResult = posterIds.length
+      ? await supabase.from('profiles').select('id,display_name,imvu_username,avatar_url').in('id', posterIds)
+      : { data: [], error: null }
+    if (peopleResult.error) { setError(peopleResult.error.message); return }
+    const jobsById = new Map(jobRows.map(job => [job.id, job]))
+    const peopleById = new Map(((peopleResult.data ?? []) as Applicant[]).map(person => [person.id, person]))
+    setSentItems(applications.map(application => {
+      const job = jobsById.get(application.job_id) ?? null
+      return { ...application, job, poster: job ? peopleById.get(job.poster_id) ?? null : null }
+    }))
+  }
+
+  useEffect(() => { void load(); void loadSentApplications() }, [userId])
   useEffect(() => { if (selectedApplicationId) setSelectedId(selectedApplicationId) }, [selectedApplicationId])
 
   useEffect(() => {
@@ -129,11 +160,24 @@ export default function ApplicationsDashboard({ userId, selectedApplicationId, o
 
   return <section className="applications-page">
     <div className="applications-heading">
-      <div><h1>Applications</h1><p>Review the people who have applied to your jobs.</p></div>
-      <button className="outline-button applications-refresh" onClick={() => void load()} disabled={busy}><RefreshCw size={15}/> Refresh</button>
+      <div><h1>Applications</h1><p>{view === 'received' ? 'Review people who have applied to your jobs.' : 'Track the applications you have sent.'}</p></div>
+      <button className="outline-button applications-refresh" onClick={() => { if (view === 'received') void load(); else void loadSentApplications() }} disabled={busy}><RefreshCw size={15}/> Refresh</button>
+    </div>
+    <div className="applications-view-tabs" role="tablist" aria-label="Application type">
+      <button type="button" role="tab" aria-selected={view === 'received'} className={view === 'received' ? 'active' : ''} onClick={() => setView('received')}>Received <span>{items.length}</span></button>
+      <button type="button" role="tab" aria-selected={view === 'sent'} className={view === 'sent' ? 'active' : ''} onClick={() => setView('sent')}>Sent <span>{sentItems.length}</span></button>
     </div>
     {error && <p className="form-error applications-error">{error}</p>}
-    {busy ? <div className="empty-results">Loading applications…</div> : jobs.length === 0 ? <div className="applications-empty"><BriefcaseBusiness size={25}/><strong>You haven't posted a job yet.</strong><span>Applications to your listings will appear here.</span></div> : <>
+    {view === 'sent' ? <div className="sent-applications-panel">
+      {sentItems.length === 0 ? <div className="applications-empty"><BriefcaseBusiness size={25}/><strong>You haven't applied to a job yet.</strong><span>Applications you send will appear here, along with their latest status.</span></div> :
+        <div className="sent-applications-list">{sentItems.map(application => <article className="sent-application-card" key={application.id}>
+          <div className="sent-application-main">
+            <div><span className="sent-application-category">{application.job?.category ? application.job.category.replace(/_/g, ' ') : 'Job application'}</span><h3>{application.job?.title ?? 'Listing unavailable'}</h3><p>To {application.poster?.display_name || 'IMVU member'}{application.poster?.imvu_username ? <span> · @{application.poster.imvu_username}</span> : null}</p></div>
+            <span className={'application-status status-' + application.status}>{statusLabels[application.status] ?? application.status}</span>
+          </div>
+          <div className="sent-application-footer"><span>Sent {dateLabel(application.created_at)}</span><span>{application.status === 'submitted' ? 'Waiting for the poster to review your application.' : application.status === 'viewed' ? 'The poster has viewed your application.' : application.status === 'shortlisted' ? 'The poster has shortlisted your application.' : application.status === 'awaiting_response' ? 'The poster would like to discuss next steps.' : application.status === 'connected' ? 'You are connected.' : application.status === 'declined' ? 'The poster declined this application.' : application.status === 'withdrawn' ? 'You withdrew this application.' : ''}</span></div>
+        </article>)}</div>}
+    </div> : busy ? <div className="empty-results">Loading applications…</div> : jobs.length === 0 ? <div className="applications-empty"><BriefcaseBusiness size={25}/><strong>You haven't posted a job yet.</strong><span>Applications to your listings will appear here.</span></div> : <>
       <div className="applications-toolbar"><label htmlFor="applications-job-filter">Filter by listing</label><ListingFilter value={filter} onChange={setFilter} jobs={jobs}/><span>{filtered.length} {filtered.length === 1 ? 'application' : 'applications'}</span></div>
       {filtered.length === 0 ? <div className="applications-empty"><BriefcaseBusiness size={25}/><strong>No applications yet.</strong><span>When someone applies to one of your listings, you'll see it here.</span></div> :
         <div className="applications-list">{filtered.map(application => <article className={selectedId === application.id ? 'application-review-card selected' : 'application-review-card'} key={application.id}>
