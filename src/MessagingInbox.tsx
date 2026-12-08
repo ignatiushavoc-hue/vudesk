@@ -342,9 +342,13 @@ export default function MessagingInbox({ userId, initialConversationId, onConver
           <div className="messages-history" ref={historyRef} onScroll={event => {
             const element = event.currentTarget
             historyAtBottomRef.current = element.scrollHeight - element.scrollTop - element.clientHeight < 80
-          }}>{messages.length ? messages.map(message => {
+          }}>{messages.length ? messages.map((message, messageIndex) => {
+            const previousMessage = messages[messageIndex - 1]
+            const nextMessage = messages[messageIndex + 1]
+            const sameSenderAsPrevious = previousMessage?.sender_id === message.sender_id
+            const sameSenderAsNext = nextMessage?.sender_id === message.sender_id
             const parent = message.reply_to_message_id ? messages.find(item => item.id === message.reply_to_message_id) : null
-            return <div key={message.id} ref={node => { messageRefs.current[message.id] = node }} className={`message-bubble${message.sender_id === userId ? ' mine' : ''}${mobileActionMessageId === message.id ? ' has-touch-menu' : ''}${swipeReplyId === message.id ? ' swipe-reply-triggered' : ''}`} style={{ '--swipe-offset': swipeTargetMessageId === message.id ? `${swipeOffset}px` : '0px', '--swipe-progress': swipeTargetMessageId === message.id ? Math.min(1, swipeOffset / 76) : 0 } as React.CSSProperties}
+            return <div key={message.id} ref={node => { messageRefs.current[message.id] = node }} className={`message-bubble${message.sender_id === userId ? ' mine' : ''}${sameSenderAsPrevious ? ' group-continuation' : ' group-start'}${sameSenderAsNext ? ' group-continues' : ' group-end'}${mobileActionMessageId === message.id ? ' has-touch-menu' : ''}${swipeReplyId === message.id ? ' swipe-reply-triggered' : ''}`} style={{ '--swipe-offset': swipeTargetMessageId === message.id ? `${swipeOffset}px` : '0px', '--swipe-progress': swipeTargetMessageId === message.id ? Math.min(1, swipeOffset / 76) : 0 } as React.CSSProperties}
               onContextMenu={event => { if (window.matchMedia('(max-width: 760px)').matches) event.preventDefault() }}
               onTouchStart={event => {
                 const touch = event.touches[0]
