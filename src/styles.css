@@ -3488,3 +3488,89 @@ color:#b42318;
     height:16px;
   }
 }
+
+
+/* Textareas are fixed-size; users can no longer drag-resize fields manually. */
+textarea {
+  resize:none !important;
+}
+
+/* VUDesk custom report-reason dropdown. */
+.message-report-select {
+  position:relative;
+  width:100%;
+}
+.message-report-select-trigger {
+  width:100%;
+  min-height:42px;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:12px;
+  padding:0 12px;
+  border:1px solid var(--line-strong);
+  border-radius:8px;
+  background:var(--bg);
+  color:var(--text);
+  font:inherit;
+  font-size:12px;
+  text-align:left;
+  cursor:pointer;
+  transition:border-color .15s ease,background .15s ease;
+}
+.message-report-select-trigger:hover,
+.message-report-select-trigger[aria-expanded="true"] {
+  border-color:var(--accent);
+}
+.message-report-select-trigger svg {
+  flex:0 0 auto;
+  color:var(--muted);
+  transition:transform .16s ease;
+}
+.message-report-select-trigger svg.is-open {
+  transform:rotate(180deg);
+}
+.message-report-select-options {
+  position:absolute;
+  top:calc(100% + 6px);
+  left:0;
+  right:0;
+  z-index:60;
+  max-height:220px;
+  overflow-y:auto;
+  padding:4px;
+  border:1px solid var(--line-strong);
+  border-radius:9px;
+  background:var(--panel);
+  box-shadow:0 12px 32px rgba(0,0,0,.3);
+}
+.message-report-select-options button {
+  width:100%;
+  min-height:37px;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:10px;
+  padding:0 10px;
+  border:0;
+  border-radius:6px;
+  background:transparent;
+  color:var(--text);
+  font:inherit;
+  font-size:12px;
+  text-align:left;
+  cursor:pointer;
+}
+.message-report-select-options button:hover,
+.message-report-select-options button:focus-visible {
+  outline:0;
+  background:var(--panel-raised);
+}
+.message-report-select-options button.selected {
+  color:var(--accent);
+  font-weight:700;
+}
+.message-report-select-options button svg {
+  flex:0 0 auto;
+  color:var(--accent);
+}
