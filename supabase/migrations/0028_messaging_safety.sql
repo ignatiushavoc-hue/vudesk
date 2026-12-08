@@ -100,7 +100,6 @@ create policy "Users can block other accounts" on public.user_blocks
   for insert to authenticated with check (
     blocker_id = (select auth.uid())
     and not public.is_vudesk_account_suspended((select auth.uid()))
-    and exists (select 1 from public.profiles p where p.id = blocked_id)
   );
 drop policy if exists "Users can unblock accounts they blocked" on public.user_blocks;
 create policy "Users can unblock accounts they blocked" on public.user_blocks
