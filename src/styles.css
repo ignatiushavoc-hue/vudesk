@@ -3244,3 +3244,19 @@ color:#b42318;
   backdrop-filter:blur(2px);
 }
 .messages-thread > .message-delete-backdrop > .message-delete-dialog { max-width:100%; }
+
+
+/* Keep the active conversation above the inbox column so message actions
+   render over the chat history instead of underneath the sidebar. */
+.messages-sidebar {
+  position:relative;
+  z-index:1;
+}
+.messages-thread {
+  position:relative;
+  z-index:2;
+  isolation:isolate;
+}
+.message-touch-menu {
+  z-index:100;
+}
