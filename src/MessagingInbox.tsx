@@ -334,8 +334,7 @@ export default function MessagingInbox({ userId, initialConversationId, onConver
 
       if (uploadFailed) {
         if (uploadedPaths.length) await supabase.storage.from('message-media').remove(uploadedPaths)
-        if (!error) setError('The images could not be sent. Please try again.')
-      }
+        }
     } else {
       const { data, error: sendError } = await supabase.from('conversation_messages').insert({
         id: messageId, conversation_id: selectedId, sender_id: userId, body,
