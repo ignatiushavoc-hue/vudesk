@@ -298,7 +298,7 @@ export default function MessagingInbox({ userId, initialConversationId, onConver
             historyAtBottomRef.current = element.scrollHeight - element.scrollTop - element.clientHeight < 80
           }}>{messages.length ? messages.map(message => {
             const parent = message.reply_to_message_id ? messages.find(item => item.id === message.reply_to_message_id) : null
-            return <div key={message.id} ref={node => { messageRefs.current[message.id] = node }} className={`message-bubble${message.sender_id === userId ? ' mine' : ''}${mobileActionMessageId === message.id ? ' has-touch-menu' : ''}${swipeReplyId === message.id ? ' swipe-reply-triggered' : ''}`} style={{ '--swipe-offset': `${swipeOffset}px` } as React.CSSProperties}
+            return <div key={message.id} ref={node => { messageRefs.current[message.id] = node }} className={`message-bubble${message.sender_id === userId ? ' mine' : ''}${mobileActionMessageId === message.id ? ' has-touch-menu' : ''}${swipeReplyId === message.id ? ' swipe-reply-triggered' : ''}`} style={{ '--swipe-offset': `${swipeOffset}px`, '--swipe-progress': Math.min(1, swipeOffset / 76) } as React.CSSProperties}
               onContextMenu={event => { if (window.matchMedia('(max-width: 760px)').matches) event.preventDefault() }}
               onTouchStart={event => {
                 const touch = event.touches[0]
