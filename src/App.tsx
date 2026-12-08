@@ -455,17 +455,35 @@ export default function App() {
 
     {selectedCreator && <CreatorProfileModal profile={selectedCreator} jobs={jobs.filter(job => job.poster_id === selectedCreator.id && job.status === 'open')} onClose={() => setSelectedCreator(null)} onOpenJob={job => { setSelectedCreator(null); setSelectedJob(job) }}/>}
     {selectedJob && <div className="detail-backdrop" onMouseDown={e => { if (e.target === e.currentTarget) setSelectedJob(null) }}>
-      <section className="job-detail" role="dialog" aria-modal="true">
-        <button className="detail-close" onClick={() => setSelectedJob(null)} aria-label="Close"><X size={18}/></button>
-        <span className="job-category detail-category">{categoryName(selectedJob.category)}</span>
-        <h2>{selectedJob.title}</h2>
-        <p className="detail-poster">Posted by {profileMap.get(selectedJob.poster_id)?.display_name || 'IMVU member'} · @{profileMap.get(selectedJob.poster_id)?.imvu_username || 'username'}</p>
-        <div className="detail-budget">{money(selectedJob)} <span>· {selectedJob.positions_count} {selectedJob.positions_count === 1 ? 'position' : 'positions'}</span></div>
-        <div className="detail-copy">{selectedJob.description}</div>
-        {selectedJob.skills?.length > 0 && <div className="detail-requirements"><h3>Skills</h3><div className="skill-tags">{selectedJob.skills.map(skill => <span key={skill}>{skill}</span>)}</div></div>}
-        {selectedJob.requirements && <div className="detail-requirements"><h3>Additional requirements</h3><p>{selectedJob.requirements}</p></div>}
-        <div className="detail-actions">{session?.user.id === selectedJob.poster_id ? <button className="post-button" disabled>You posted this job</button> : <>{applicationCheck === 'applied' && existingApplicationId && <button className="outline-button" onClick={async () => { if (!supabase) return; const { data, error: startError } = await supabase.rpc('start_application_conversation', { p_application_id: existingApplicationId }); if (startError || !data) { window.alert('Could not open this conversation. Please try again.'); return; } setActiveConversationId(String(data)); setSelectedJob(null); setPage('messages'); }}><MessageCircle size={15}/> Message poster</button>}<button className="post-button" disabled={Boolean(session && applicationCheck !== 'eligible')} onClick={() => { if (!session) openAuth(); else if (applicationCheck === 'eligible') setApplyOpen(true) }}>{!session ? 'Apply for this job' : applicationCheck === 'checking' ? 'Checking application…' : applicationCheck === 'applied' ? 'Already applied' : applicationCheck === 'error' ? 'Unable to check application' : 'Apply for this job'}{applicationCheck === 'eligible' || !session ? <ArrowUpRight size={16}/> : null}</button></>}</div>
-        <p className="detail-disclaimer">VUDesk connects people. Discuss scope, payment and work independently, and verify who you are dealing with before sending money.</p>
+      <section className="job-detail job-detail-redesign" role="dialog" aria-modal="true" aria-labelledby="job-detail-title">
+        <div className="job-detail-topline">
+          <span className="job-category detail-category">{categoryName(selectedJob.category)}</span>
+          <button className="detail-close" onClick={() => setSelectedJob(null)} aria-label="Close job details"><X size={18}/></button>
+        </div>
+        <h2 id="job-detail-title">{selectedJob.title}</h2>
+        {(() => {
+          const poster = profileMap.get(selectedJob.poster_id)
+          return <button className="detail-poster-card" onClick={() => { if (poster) { setSelectedJob(null); setSelectedCreator(poster) } }} disabled={!poster} aria-label={poster ? `View ${poster.display_name || poster.imvu_username || 'job poster'} profile` : undefined}>
+            <span className="detail-poster-avatar">{poster?.avatar_url ? <img src={poster.avatar_url} alt=""/> : (poster?.display_name || 'I').slice(0,1).toUpperCase()}</span>
+            <span className="detail-poster-identity"><strong>{poster?.display_name || 'IMVU member'}</strong><small>@{poster?.imvu_username || 'username'}</small></span>
+            <span className="detail-poster-date">Posted {shortDate(selectedJob.published_at ?? selectedJob.created_at)}</span>
+            {poster && <ArrowUpRight size={15} className="detail-poster-arrow"/>}
+          </button>
+        })()}
+        <div className="detail-summary-grid">
+          <div className="detail-summary-item"><span>Budget</span><strong>{money(selectedJob)}</strong></div>
+          <div className="detail-summary-item"><span>Creators needed</span><strong>{selectedJob.positions_count} {selectedJob.positions_count === 1 ? 'position' : 'positions'}</strong></div>
+        </div>
+        <div className="detail-section">
+          <h3>About this project</h3>
+          <p className="detail-copy">{selectedJob.description}</p>
+        </div>
+        {selectedJob.skills?.length > 0 && <div className="detail-section"><h3>Skills needed</h3><div className="skill-tags detail-skill-tags">{selectedJob.skills.map(skill => <span key={skill}>{skill}</span>)}</div></div>}
+        {selectedJob.requirements && <div className="detail-section"><h3>Additional requirements</h3><p className="detail-copy">{selectedJob.requirements}</p></div>}
+        <div className="detail-apply-area">
+          <div className="detail-actions">{session?.user.id === selectedJob.poster_id ? <button className="post-button" disabled>You posted this job</button> : <>{applicationCheck === 'applied' && existingApplicationId && <button className="outline-button" onClick={async () => { if (!supabase) return; const { data, error: startError } = await supabase.rpc('start_application_conversation', { p_application_id: existingApplicationId }); if (startError || !data) { window.alert('Could not open this conversation. Please try again.'); return; } setActiveConversationId(String(data)); setSelectedJob(null); setPage('messages'); }}><MessageCircle size={15}/> Message poster</button>}<button className="post-button" disabled={Boolean(session && applicationCheck !== 'eligible')} onClick={() => { if (!session) openAuth(); else if (applicationCheck === 'eligible') setApplyOpen(true) }}>{!session ? 'Apply for this job' : applicationCheck === 'checking' ? 'Checking application…' : applicationCheck === 'applied' ? 'Already applied' : applicationCheck === 'error' ? 'Unable to check application' : 'Apply for this job'}{applicationCheck === 'eligible' || !session ? <ArrowUpRight size={16}/> : null}</button></>}</div>
+          <p className="detail-disclaimer">VUDesk connects people. Discuss scope, payment and work independently, and verify who you are dealing with before sending money.</p>
+        </div>
       </section>
     </div>}
     {settingsOpen && session && <SettingsModal userId={session.user.id} theme={theme} onThemeChange={setTheme} onClose={() => setSettingsOpen(false)} />}
