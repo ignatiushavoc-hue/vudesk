@@ -11,6 +11,16 @@ type Conversation = {
 type Profile = { id: string; display_name: string | null; imvu_username: string | null; avatar_url: string | null }
 type Message = { id: string; conversation_id: string; sender_id: string; body: string; read_at: string | null; created_at: string; edited_at: string | null; reply_to_message_id: string | null }
 type ReportTarget = { type: 'message'; message: Message } | { type: 'user'; userId: string }
+const reportReasonLabels: Record<string, string> = {
+  spam: 'Spam',
+  scam_or_fraud: 'Scam or fraud',
+  impersonation: 'Impersonation',
+  stolen_or_infringing_work: 'Stolen or infringing work',
+  harassment_or_abuse: 'Harassment or abuse',
+  misleading_listing: 'Misleading listing',
+  prohibited_content: 'Prohibited content',
+  other: 'Other',
+}
 
 function formatInboxTime(timestamp: string) {
   const date = new Date(timestamp)
@@ -539,7 +549,7 @@ export default function MessagingInbox({ userId, initialConversationId, onConver
         <label className="message-report-label" id="message-report-reason-label">Reason</label>
         <div className="message-report-select">
           <button type="button" id="message-report-reason" className="message-report-select-trigger" aria-labelledby="message-report-reason-label" aria-haspopup="listbox" aria-expanded={reportReasonOpen} onClick={() => setReportReasonOpen(open => !open)}>
-            <span>{{ spam:'Spam', scam_or_fraud:'Scam or fraud', impersonation:'Impersonation', stolen_or_infringing_work:'Stolen or infringing work', harassment_or_abuse:'Harassment or abuse', misleading_listing:'Misleading listing', prohibited_content:'Prohibited content', other:'Other' }[reportReason]}</span>
+            <span>{reportReasonLabels[reportReason] ?? 'Select a reason'}</span>
             <ChevronDown size={16} className={reportReasonOpen ? 'is-open' : ''}/>
           </button>
           {reportReasonOpen && <div className="message-report-select-options" role="listbox" aria-labelledby="message-report-reason-label">
