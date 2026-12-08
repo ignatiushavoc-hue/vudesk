@@ -3792,3 +3792,69 @@ textarea {
   .creator-profile-job { align-items:flex-start; }
   .creator-profile-job-budget { max-width:45%; white-space:normal; text-align:right; justify-content:flex-end; }
 }
+
+
+/* Creator profile: bring the full shape language in line with the rest of VUDesk. */
+.creator-profile-modal {
+  border-radius:16px;
+  overflow-x:hidden;
+  background:var(--panel);
+  border-color:var(--line-strong);
+  box-shadow:0 22px 60px color-mix(in srgb, var(--text) 16%, transparent);
+}
+.creator-profile-banner {
+  border-radius:15px 15px 0 0;
+  background:linear-gradient(120deg,var(--panel-soft),var(--panel-raised));
+}
+.creator-profile-heading { padding-left:28px; padding-right:28px; }
+.creator-profile-avatar {
+  border-radius:50%;
+  border-color:var(--panel);
+  box-shadow:0 0 0 1px var(--line);
+}
+.creator-profile-section .skill-tags span {
+  border-radius:6px;
+  background:var(--panel-soft);
+  border-color:var(--line);
+  color:var(--soft);
+}
+.creator-profile-jobs-heading > span {
+  border-radius:5px;
+  background:var(--panel-soft);
+}
+.creator-profile-job {
+  min-height:58px;
+  margin-top:8px;
+  padding:11px 13px;
+  border:1px solid var(--line);
+  border-radius:9px;
+  background:var(--panel-soft);
+  transition:border-color .15s ease, background .15s ease;
+}
+.creator-profile-job:hover {
+  border-color:var(--accent);
+  background:var(--panel-raised);
+}
+.creator-profile-job strong { color:var(--text); }
+.creator-profile-job-budget { color:var(--soft); }
+.creator-profile-foot {
+  border-color:var(--line);
+  padding-top:13px;
+  padding-bottom:13px;
+}
+.creator-profile-foot .outline-button {
+  border-radius:7px;
+  border-color:var(--line-strong);
+  color:var(--text);
+  background:var(--panel-soft);
+}
+.creator-profile-foot .outline-button:hover {
+  border-color:var(--accent);
+  color:var(--accent);
+}
+@media(max-width:600px) {
+  .creator-profile-modal { border-radius:13px; }
+  .creator-profile-banner { border-radius:12px 12px 0 0; }
+  .creator-profile-heading { padding-left:17px; padding-right:17px; }
+  .creator-profile-job { padding:10px; border-radius:8px; }
+}
