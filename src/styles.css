@@ -3175,3 +3175,24 @@ color:#b42318;
   font-weight:inherit;
   opacity:1;
 }
+
+
+/* Messaging safety controls and report dialog. */
+.messages-thread-person { flex:1; min-width:0; }
+.messages-thread-actions { display:flex; align-items:center; gap:6px; margin-left:auto; }
+.messages-thread-actions button { display:inline-flex; align-items:center; justify-content:center; gap:6px; min-height:32px; padding:0 9px; border:1px solid var(--line); border-radius:7px; background:transparent; color:var(--muted); font:inherit; font-size:10px; font-weight:650; }
+.messages-thread-actions button:hover { border-color:var(--line-strong); color:var(--text); }
+.messages-thread-actions button.is-blocked { color:var(--accent); border-color:var(--accent-line); }
+.messages-thread-actions button:disabled { opacity:.55; }
+.message-touch-menu button:has(svg.lucide-flag) { color:var(--accent); }
+.messages-blocked-notice { padding:9px 12px; border-top:1px solid var(--line); background:var(--panel-raised); color:var(--muted); font-size:11px; text-align:center; }
+.messages-composer textarea:disabled { opacity:.5; cursor:not-allowed; }
+.messages-feedback { margin:0; padding:8px 12px; font-size:11px; }
+.message-report-dialog { display:flex; flex-direction:column; gap:9px; max-height:min(88dvh,680px); overflow-y:auto; }
+.message-report-dialog > p { margin-bottom:3px; }
+.message-report-label { color:var(--soft); font-size:11px; font-weight:700; }
+.message-report-label span { color:var(--muted); font-weight:400; }
+.message-report-dialog select,.message-report-dialog textarea { width:100%; min-height:38px; padding:9px 10px; border:1px solid var(--line-strong); border-radius:7px; background:var(--bg); color:var(--text); font:inherit; font-size:12px; }
+.message-report-dialog textarea { min-height:84px; resize:vertical; line-height:1.5; }
+.message-report-quote { max-height:110px; overflow:auto; margin:2px 0 5px; padding:9px 11px; border-left:2px solid var(--accent); background:var(--panel-raised); color:var(--soft); font-size:11px; line-height:1.5; white-space:pre-wrap; overflow-wrap:anywhere; }
+@media(max-width:760px) { .messages-thread-header { gap:8px; } .messages-thread-actions { gap:4px; } .messages-thread-actions button { min-height:30px; padding:0 6px; font-size:9px; } .messages-thread-actions button svg { width:12px; height:12px; } }
