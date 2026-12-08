@@ -5,6 +5,7 @@ import AuthScreen from './AuthScreen'
 import LoadingSplash from './LoadingSplash'
 import ApplicationsDashboard from './ApplicationsDashboard'
 import MessagingInbox from './MessagingInbox'
+import ContactMethodsManager from './ContactMethodsManager'
 import { supabase } from './lib/supabase'
 import { ArrowUpRight, Search, SlidersHorizontal, BriefcaseBusiness, Plus, X, ChevronLeft, ChevronRight, Clock3, LogOut, UserRound, Menu, Settings, Bell, MessageCircle } from 'lucide-react'
 
@@ -703,6 +704,7 @@ function SettingsModal({ userId, theme, onThemeChange, onClose }: { userId: stri
         {error && <p className="form-error">{error}</p>}
         <div className="post-modal-foot"><span/><button className="post-button" disabled={saving}>{saving ? 'Saving…' : 'Save settings'}</button></div>
       </form>}
+      <ContactMethodsManager userId={userId}/>
     </section>
   </div>
 }
