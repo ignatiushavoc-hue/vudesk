@@ -442,7 +442,6 @@ export default function MessagingInbox({ userId, initialConversationId, onConver
   }
 
   return <section className="messages-page">
-    {error && <p className="form-error">{error}</p>}{notice && <p className="form-success messages-feedback">{notice}</p>}
     <div className="messages-layout">
       <aside className={selectedId ? 'messages-sidebar has-selection' : 'messages-sidebar'}>
         <div className="messages-sidebar-title">Messages <span>{conversations.length}</span></div>
@@ -460,6 +459,7 @@ export default function MessagingInbox({ userId, initialConversationId, onConver
           })}
       </aside>
       <section ref={messagesThreadRef} className={selectedId ? 'messages-thread selected' : 'messages-thread'}>
+        {(error || notice) && <div className="messages-inline-feedback" aria-live="polite">{error && <p className="messages-inline-error" role="alert">{error}</p>}{notice && <p className="messages-inline-notice" role="status">{notice}</p>}</div>}
         {selected ? <>
           <header className="messages-thread-header"><button className="messages-back" onClick={() => setSelectedId(null)} aria-label="Back to inbox"><ArrowLeft size={18}/></button>{other?.avatar_url ? <img src={other.avatar_url} alt=""/> : <span className="message-avatar">{(other?.display_name || 'U').slice(0,1).toUpperCase()}</span>}<div className="messages-thread-person"><strong>{other?.display_name || 'VUDesk member'}</strong><small>@{other?.imvu_username || 'username'}</small>{otherIsTyping && <small className="messages-typing-indicator">Typing…</small>}</div><div className="messages-thread-actions"><button type="button" aria-label="Report user" title="Report user" onClick={() => otherId && openReport({ type:'user', userId:otherId })}><Flag size={14}/>Report</button><button type="button" aria-label={isOtherBlocked ? 'Unblock user' : 'Block user'} title={isOtherBlocked ? 'Unblock user' : 'Block user'} className={isOtherBlocked ? 'is-blocked' : ''} onClick={() => void toggleBlockOther()} disabled={blockBusy}><Ban size={14}/>{blockBusy ? 'Please wait…' : isOtherBlocked ? 'Unblock' : 'Block'}</button></div></header>
           <div className="messages-history" ref={historyRef} onScroll={event => {
