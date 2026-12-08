@@ -453,7 +453,8 @@ export default function App() {
       {page !== 'messages' && <footer className="site-footer"><span>VUDesk is an independent platform and is not affiliated with IMVU.</span><span>Find the work. Find your people.</span></footer>}
     </main>
 
-    {selectedCreator && <CreatorProfileModal profile={selectedCreator} jobs={jobs.filter(job => job.poster_id === selectedCreator.id && job.status === 'open')} onClose={() => setSelectedCreator(null)} onOpenJob={job => { setSelectedCreator(null); setSelectedJob(job) }}/>}\n    {selectedJob && <div className="detail-backdrop" onMouseDown={e => { if (e.target === e.currentTarget) setSelectedJob(null) }}>
+    {selectedCreator && <CreatorProfileModal profile={selectedCreator} jobs={jobs.filter(job => job.poster_id === selectedCreator.id && job.status === 'open')} onClose={() => setSelectedCreator(null)} onOpenJob={job => { setSelectedCreator(null); setSelectedJob(job) }}/>}
+    {selectedJob && <div className="detail-backdrop" onMouseDown={e => { if (e.target === e.currentTarget) setSelectedJob(null) }}>
       <section className="job-detail" role="dialog" aria-modal="true">
         <button className="detail-close" onClick={() => setSelectedJob(null)} aria-label="Close"><X size={18}/></button>
         <span className="job-category detail-category">{categoryName(selectedJob.category)}</span>
@@ -592,7 +593,7 @@ function ProfileEditorModal({ userId, onClose, onSaved }: { userId: string; onCl
     }
     const { data, error: saveError } = await supabase.from('profiles').update(payload)
       .eq('id', userId)
-      .select('id, display_name, imvu_username, avatar_url, bio, specialties, services, profile_visibility, availability')
+      .select('id, display_name, imvu_username, avatar_url, banner_url, bio, specialties, services, profile_visibility, availability')
       .single()
     if (saveError) { setError(saveError.message); setSaving(false); return }
     onSaved(data as Profile)
