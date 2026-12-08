@@ -4213,3 +4213,10 @@ textarea {
 @media(max-width:380px) {
   .detail-poster-date { display:none; }
 }
+
+
+/* Keep the creator-profile close control above the overlapping profile heading. */
+.creator-profile-modal > .detail-close {
+  z-index:5;
+  pointer-events:auto;
+}
