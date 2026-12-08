@@ -3130,10 +3130,10 @@ color:#b42318;
   display:none !important;
 }
 .message-touch-menu {
-  position:absolute;
-  z-index:8;
-  top:-44px;
-  right:0;
+  position:fixed;
+  z-index:10000;
+  top:auto;
+  right:auto;
   display:flex;
   align-items:center;
   gap:4px;
