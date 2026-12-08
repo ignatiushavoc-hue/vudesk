@@ -188,7 +188,12 @@ export default function ApplicationsDashboard({ userId, selectedApplicationId, o
   }
 
   useEffect(() => { void load(); void loadSentApplications() }, [userId])
-  useEffect(() => { if (selectedApplicationId) setSelectedId(selectedApplicationId) }, [selectedApplicationId])
+  useEffect(() => {
+    if (!selectedApplicationId) return
+    setSelectedId(selectedApplicationId)
+    if (sentItems.some(application => application.id === selectedApplicationId)) setView('sent')
+    else if (items.some(application => application.id === selectedApplicationId)) setView('received')
+  }, [selectedApplicationId, sentItems, items])
 
   useEffect(() => {
     if (!lightboxImage) return
