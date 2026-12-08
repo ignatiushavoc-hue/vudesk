@@ -43,7 +43,14 @@ export default function MessagingInbox({ userId, initialConversationId, onConver
   const [messages, setMessages] = useState<Message[]>([])
   const [latestMessages, setLatestMessages] = useState<Record<string, Message>>({})
   const [unreadConversationIds, setUnreadConversationIds] = useState<string[]>([])
-  const [selectedId, setSelectedId] = useState<string | null>(initialConversationId ?? null)
+  const [selectedId, setSelectedId] = useState<string | null>(() => {
+    if (initialConversationId) return initialConversationId
+    try {
+      return window.localStorage.getItem(`vudesk:last-conversation:${userId}`)
+    } catch {
+      return null
+    }
+  })
   const [draft, setDraft] = useState('')
   const [replyingTo, setReplyingTo] = useState<Message | null>(null)
   const [messagePendingDelete, setMessagePendingDelete] = useState<Message | null>(null)
@@ -76,6 +83,16 @@ export default function MessagingInbox({ userId, initialConversationId, onConver
   const other = profiles.find(profile => profile.id === otherId)
   const orderedConversations = useMemo(() => conversations, [conversations])
   const conversationIdsKey = conversations.map(item => item.id).join('|')
+
+  useEffect(() => {
+    try {
+      const storageKey = `vudesk:last-conversation:${userId}`
+      if (selectedId) window.localStorage.setItem(storageKey, selectedId)
+      else window.localStorage.removeItem(storageKey)
+    } catch {
+      // Messaging still works when browser storage is unavailable.
+    }
+  }, [selectedId, userId])
 
   function broadcastTyping(isTyping: boolean) {
     const payload = { userId, isTyping }
