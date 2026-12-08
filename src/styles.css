@@ -1018,7 +1018,7 @@ background:var(--panel-soft); border-color:var(--line-strong); color:var(--soft)
   gap:16px;
 }
 .talent-avatar {
-  border-radius:8px;
+  border-radius:50%;
   overflow:hidden;
 }
 .talent-avatar img {
@@ -1287,7 +1287,8 @@ a:focus:not(:focus-visible) {
 .avatar-preview {
   width:76px;
   height:76px;
-  border-radius:16px;
+  border-radius:50%;
+  overflow:hidden;
 }
 .banner-preview {
   width:min(100%,280px);
@@ -2578,11 +2579,16 @@ color:#b42318;
 .messages-thread-header .messages-typing-indicator { color:var(--accent); font-size:10px; font-weight:600; }
 
 
-/* Messaging avatars follow the VUDesk rounded-square avatar system. */
+/* Every user avatar uses a consistent circular crop throughout VUDesk. */
 .message-conversation img,
 .messages-thread-header img,
 .message-avatar {
-  border-radius:8px;
+  border-radius:50%;
+  overflow:hidden;
+}
+.message-conversation img,
+.messages-thread-header img {
+  object-fit:cover;
 }
 
 /* Unread message state belongs to the Messages navigation, not the notification bell. */
