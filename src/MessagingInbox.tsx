@@ -64,6 +64,7 @@ export default function MessagingInbox({ userId, initialConversationId, onConver
   const [reportDetails, setReportDetails] = useState('')
   const [submittingReport, setSubmittingReport] = useState(false)
   const [isOtherBlocked, setIsOtherBlocked] = useState(false)
+  const [isBlockedPair, setIsBlockedPair] = useState(false)
   const [blockBusy, setBlockBusy] = useState(false)
   const [notice, setNotice] = useState('')
 
@@ -116,11 +117,18 @@ export default function MessagingInbox({ userId, initialConversationId, onConver
 
   useEffect(() => {
     setIsOtherBlocked(false)
+    setIsBlockedPair(false)
     if (!supabase || !otherId) return
     let alive = true
-    void supabase.from('user_blocks').select('blocked_id')
-      .eq('blocker_id', userId).eq('blocked_id', otherId).maybeSingle()
-      .then(({ data }) => { if (alive) setIsOtherBlocked(Boolean(data)) })
+    void Promise.all([
+      supabase.from('user_blocks').select('blocked_id')
+        .eq('blocker_id', userId).eq('blocked_id', otherId).maybeSingle(),
+      supabase.rpc('vudesk_users_blocked', { p_user_one: userId, p_user_two: otherId }),
+    ]).then(([ownBlock, pairBlock]) => {
+      if (!alive) return
+      setIsOtherBlocked(Boolean(ownBlock.data))
+      setIsBlockedPair(Boolean(pairBlock.data))
+    })
     return () => { alive = false }
   }, [userId, otherId])
 
@@ -163,6 +171,8 @@ export default function MessagingInbox({ userId, initialConversationId, onConver
       setError('This account could not be updated. Please try again.')
     } else {
       setIsOtherBlocked(!isOtherBlocked)
+      const { data: pairBlocked } = await supabase.rpc('vudesk_users_blocked', { p_user_one: userId, p_user_two: otherId })
+      setIsBlockedPair(Boolean(pairBlocked))
       setNotice(isOtherBlocked ? 'This account has been unblocked.' : 'This account has been blocked. You can unblock them from this conversation.')
       if (!isOtherBlocked) broadcastTyping(false)
     }
@@ -494,7 +504,7 @@ export default function MessagingInbox({ userId, initialConversationId, onConver
               {mobileActionMessageId === message.id && <div className="message-touch-menu"><button type="button" onClick={() => { setReplyingTo(message); setMobileActionMessageId(null) }}><Reply size={15}/>Reply</button>{message.sender_id === userId ? <><button type="button" onClick={() => startEditingMessage(message)}><Pencil size={14}/>Edit</button><button type="button" className="delete" onClick={() => { setMobileActionMessageId(null); void deleteMessage(message) }}><Trash2 size={15}/>Delete</button></> : <button type="button" onClick={() => openReport({ type:'message', message })}><Flag size={14}/>Report</button>}</div>}
             </div>
           }) : <div className="messages-empty">Start the conversation.</div>}</div>
-          {isOtherBlocked && <div className="messages-blocked-notice">You blocked this account. Unblock them to send messages.</div>}<form className="messages-composer" onSubmit={sendMessage}>{replyingTo && <div className="messages-replying-to"><div><strong>Replying to {replyingTo.sender_id === userId ? 'yourself' : other?.display_name || 'member'}</strong><span>{replyingTo.body}</span></div><button type="button" aria-label="Cancel reply" onClick={() => setReplyingTo(null)}><X size={16}/></button></div>}<div className="messages-composer-field"><textarea ref={composerRef} value={draft} disabled={isOtherBlocked} onChange={event => {
+          {isBlockedPair && <div className="messages-blocked-notice">Messaging is unavailable because one of you has blocked the other.</div>}<form className="messages-composer" onSubmit={sendMessage}>{replyingTo && <div className="messages-replying-to"><div><strong>Replying to {replyingTo.sender_id === userId ? 'yourself' : other?.display_name || 'member'}</strong><span>{replyingTo.body}</span></div><button type="button" aria-label="Cancel reply" onClick={() => setReplyingTo(null)}><X size={16}/></button></div>}<div className="messages-composer-field"><textarea ref={composerRef} value={draft} disabled={isBlockedPair} onChange={event => {
             const value = event.target.value
             setDraft(value)
             event.currentTarget.style.height = '42px'
@@ -504,7 +514,7 @@ export default function MessagingInbox({ userId, initialConversationId, onConver
             if (value.trim()) typingSendTimer.current = window.setTimeout(() => {
               broadcastTyping(false)
             }, 1300)
-          }} onKeyDown={event => { if (event.key === "Enter" && !event.shiftKey) { event.preventDefault(); event.currentTarget.form?.requestSubmit() } }} placeholder="Write a message…" maxLength={5000} rows={1} aria-label="Write a message"/><button className="post-button messages-send-button" type="submit" aria-label="Send message" title="Send message" disabled={!draft.trim() || sending || isOtherBlocked}><Send size={17}/></button></div></form>
+          }} onKeyDown={event => { if (event.key === "Enter" && !event.shiftKey) { event.preventDefault(); event.currentTarget.form?.requestSubmit() } }} placeholder="Write a message…" maxLength={5000} rows={1} aria-label="Write a message"/><button className="post-button messages-send-button" type="submit" aria-label="Send message" title="Send message" disabled={!draft.trim() || sending || isBlockedPair}><Send size={17}/></button></div></form>
         </> : <div className="messages-thread-empty"><MessageCircle size={28}/><strong>Select a conversation</strong><span>Your messages will appear here.</span></div>}
       </section>
     </div>
