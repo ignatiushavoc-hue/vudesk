@@ -4026,3 +4026,42 @@ textarea {
   }
   .creator-profile-identity { padding-top:9px !important; }
 }
+
+
+/* Banner feature removed: creator profiles now begin with a clean identity row. */
+.creator-profile-banner { display:none !important; }
+.creator-profile-heading {
+  display:flex !important;
+  align-items:center !important;
+  gap:17px !important;
+  margin:0 !important;
+  padding:34px 28px 0 !important;
+  position:relative;
+  z-index:2;
+}
+.creator-profile-avatar {
+  width:86px !important;
+  height:86px !important;
+  flex:0 0 86px !important;
+  margin:0 !important;
+}
+.creator-profile-identity {
+  min-width:0;
+  padding:0 !important;
+  display:flex;
+  flex-wrap:wrap;
+  align-items:center;
+  gap:6px 10px;
+}
+.creator-profile-identity h2 { flex-basis:100%; }
+@media(max-width:600px) {
+  .creator-profile-heading {
+    gap:12px !important;
+    padding:30px 17px 0 !important;
+  }
+  .creator-profile-avatar {
+    width:70px !important;
+    height:70px !important;
+    flex-basis:70px !important;
+  }
+}
