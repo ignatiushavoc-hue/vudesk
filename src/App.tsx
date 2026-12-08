@@ -16,7 +16,7 @@ type Job = {
 }
 type Profile = {
   id: string; display_name: string | null; imvu_username: string | null
-  avatar_url: string | null; banner_url?: string | null; bio: string | null; specialties: string[] | null
+  avatar_url: string | null; bio: string | null; specialties: string[] | null
   services: string[] | null; profile_visibility: string; availability: 'available' | 'limited' | 'unavailable'
 }
 const categories = [
@@ -234,7 +234,7 @@ export default function App() {
       const rows = (data ?? []) as Job[]
       setJobs(rows)
       const { data: people } = await supabase.from('profiles')
-        .select('id, display_name, imvu_username, avatar_url, banner_url, bio, specialties, services, profile_visibility, availability')
+        .select('id, display_name, imvu_username, avatar_url, bio, specialties, services, profile_visibility, availability')
         .eq('profile_visibility', 'public').limit(200)
       if (alive) setProfiles((people ?? []) as Profile[])
       setLoading(false)
@@ -482,7 +482,6 @@ function CreatorProfileModal({ profile, jobs, onClose, onOpenJob }: { profile: P
   return <div className="detail-backdrop creator-profile-backdrop" onMouseDown={event => { if (event.target === event.currentTarget) onClose() }}>
     <section className="creator-profile-modal" role="dialog" aria-modal="true" aria-labelledby="creator-profile-name">
       <button className="detail-close" type="button" onClick={onClose} aria-label="Close creator profile"><X size={18}/></button>
-      <div className="creator-profile-banner">{profile.banner_url && <img src={profile.banner_url} alt=""/>}</div>
       <div className="creator-profile-heading">
         <div className={`creator-profile-avatar availability-${availability}`}>{profile.avatar_url ? <img src={profile.avatar_url} alt=""/> : (profile.display_name || 'U').slice(0,1).toUpperCase()}</div>
         <div className="creator-profile-identity"><h2 id="creator-profile-name">{profile.display_name || 'IMVU member'}</h2><span className="creator-profile-username">@{profile.imvu_username || 'username'}</span><span className={`creator-profile-availability availability-${availability}`}>{availabilityLabel}</span></div>
@@ -501,12 +500,12 @@ function CreatorProfileModal({ profile, jobs, onClose, onOpenJob }: { profile: P
 }
 
 function ProfileEditorModal({ userId, onClose, onSaved }: { userId: string; onClose: () => void; onSaved: (profile: Profile) => void }) {
-  const [form, setForm] = useState<{ display_name: string; imvu_username: string; avatar_url: string; banner_url: string; bio: string; specialties: string[]; services: string[]; availability: 'available' | 'limited' | 'unavailable' }>({ display_name: '', imvu_username: '', avatar_url: '', banner_url: '', bio: '', specialties: [], services: [], availability: 'available' })
+  const [form, setForm] = useState<{ display_name: string; imvu_username: string; avatar_url: string; bio: string; specialties: string[]; services: string[]; availability: 'available' | 'limited' | 'unavailable' }>({ display_name: '', imvu_username: '', avatar_url: '', bio: '', specialties: [], services: [], availability: 'available' })
   const [specialtyInput, setSpecialtyInput] = useState('')
   const [serviceInput, setServiceInput] = useState('')
   const [busy, setBusy] = useState(true)
   const [saving, setSaving] = useState(false)
-  const [uploading, setUploading] = useState<'avatar' | 'banner' | null>(null)
+  const [uploading, setUploading] = useState<'avatar' | null>(null)
   const [error, setError] = useState('')
 
   useEffect(() => {
@@ -520,7 +519,7 @@ function ProfileEditorModal({ userId, onClose, onSaved }: { userId: string; onCl
       if (loadError) setError(loadError.message)
       else setForm({
         display_name: data.display_name ?? '', imvu_username: data.imvu_username ?? '',
-        avatar_url: data.avatar_url ?? '', banner_url: data.banner_url ?? '', bio: data.bio ?? '',
+        avatar_url: data.avatar_url ?? '', bio: data.bio ?? '',
         specialties: data.specialties ?? [], services: data.services ?? [], availability: data.availability ?? 'available',
       })
       setBusy(false)
@@ -529,7 +528,7 @@ function ProfileEditorModal({ userId, onClose, onSaved }: { userId: string; onCl
     return () => { alive = false }
   }, [userId])
 
-  const set = (key: 'display_name' | 'imvu_username' | 'avatar_url' | 'banner_url' | 'bio', value: string) => setForm(current => ({ ...current, [key]: value }))
+  const set = (key: 'display_name' | 'imvu_username' | 'avatar_url' | 'bio', value: string) => setForm(current => ({ ...current, [key]: value }))
   function addProfileTag(field: 'specialties' | 'services') {
     const value = (field === 'specialties' ? specialtyInput : serviceInput).trim().replace(/,$/, '')
     if (!value) return
@@ -546,7 +545,7 @@ function ProfileEditorModal({ userId, onClose, onSaved }: { userId: string; onCl
     setForm(current => ({ ...current, [field]: current[field].filter(item => item !== value) }))
   }
 
-  async function uploadProfileImage(kind: 'avatar' | 'banner', file?: File) {
+  async function uploadProfileImage(kind: 'avatar', file?: File) {
     if (!file || !supabase) return
     if (!['image/jpeg', 'image/png', 'image/webp', 'image/gif'].includes(file.type)) {
       setError('Choose a JPG, PNG, WebP or GIF image.')
@@ -570,16 +569,16 @@ function ProfileEditorModal({ userId, onClose, onSaved }: { userId: string; onCl
       return
     }
     const { data } = supabase.storage.from('profile-media').getPublicUrl(path)
-    set(kind === 'avatar' ? 'avatar_url' : 'banner_url', `${data.publicUrl}?v=${Date.now()}`)
+    set('avatar_url', `${data.publicUrl}?v=${Date.now()}`)
     setUploading(null)
   }
 
-  async function removeProfileImage(kind: 'avatar' | 'banner') {
+  async function removeProfileImage(kind: 'avatar') {
     if (!supabase) return
     const path = `${userId}/${kind}`
     const { error: removeError } = await supabase.storage.from('profile-media').remove([path])
     if (removeError) { setError(removeError.message); return }
-    set(kind === 'avatar' ? 'avatar_url' : 'banner_url', '')
+    set('avatar_url', '')
   }
 
   async function submit(event: FormEvent) {
@@ -588,7 +587,7 @@ function ProfileEditorModal({ userId, onClose, onSaved }: { userId: string; onCl
     setSaving(true); setError('')
     const payload = {
       display_name: form.display_name.trim(), imvu_username: form.imvu_username.trim(),
-      avatar_url: form.avatar_url.trim() || null, banner_url: form.banner_url.trim() || null,
+      avatar_url: form.avatar_url.trim() || null,
       bio: form.bio.trim() || null, specialties: form.specialties, services: form.services, availability: form.availability,
     }
     const { data, error: saveError } = await supabase.from('profiles').update(payload)
