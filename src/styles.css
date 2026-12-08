@@ -3946,3 +3946,30 @@ textarea {
     border-radius:15px 15px 0 0 !important;
   }
 }
+
+
+/* Fill the banner edge-to-edge at every viewport; crop consistently rather than letterbox. */
+.creator-profile-banner {
+  height:150px !important;
+  min-height:150px !important;
+  overflow:hidden !important;
+  position:relative;
+}
+.creator-profile-banner img {
+  display:block;
+  width:100% !important;
+  height:100% !important;
+  object-fit:cover !important;
+  object-position:center center !important;
+}
+.creator-profile-banner::after {
+  height:100px !important;
+  inset:auto 0 0 !important;
+  -webkit-backdrop-filter:blur(12px);
+  backdrop-filter:blur(12px);
+  -webkit-mask-image:linear-gradient(to bottom, transparent 0%, rgba(0,0,0,.18) 24%, #000 76%);
+  mask-image:linear-gradient(to bottom, transparent 0%, rgba(0,0,0,.18) 24%, #000 76%);
+}
+@media(max-width:600px) {
+  .creator-profile-banner { height:150px !important; min-height:150px !important; }
+}
