@@ -94,10 +94,23 @@ create policy "Senders can delete their message images"
   on storage.objects for delete to authenticated
   using (
     bucket_id = 'message-media'
-    and exists (
-      select 1 from public.conversation_messages m
-      where m.id::text = (storage.foldername(name))[2]
-        and m.sender_id = (select auth.uid())
+    and (
+      exists (
+        select 1 from public.conversation_messages m
+        where m.id::text = (storage.foldername(name))[2]
+          and m.sender_id = (select auth.uid())
+      )
+      or (
+        not exists (
+          select 1 from public.conversation_messages m
+          where m.id::text = (storage.foldername(name))[2]
+        )
+        and exists (
+          select 1 from public.conversations c
+          where c.id::text = (storage.foldername(name))[1]
+            and (c.participant_one = (select auth.uid()) or c.participant_two = (select auth.uid()))
+        )
+      )
     )
   );
 
