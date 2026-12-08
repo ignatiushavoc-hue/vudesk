@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import { ArrowLeft, Ban, Copy, Flag, MessageCircle, Pencil, Reply, Send, Trash2, X } from 'lucide-react'
+import { ArrowLeft, Ban, Flag, MessageCircle, Pencil, Reply, Send, Trash2, X } from 'lucide-react'
 import { supabase } from './lib/supabase'
 
 type Conversation = {
@@ -385,16 +385,6 @@ export default function MessagingInbox({ userId, initialConversationId, onConver
     setMessages(current => current.map(item => item.id === message.id ? data as Message : item))
     cancelEditingMessage()
     await loadInbox()
-  }
-
-  async function copyMessage(message: Message) {
-    try {
-      await navigator.clipboard.writeText(message.body)
-      setMobileActionMessageId(null)
-      setNotice('Message copied.')
-    } catch {
-      setError('Could not copy this message on your device.')
-    }
   }
 
   function jumpToMessage(messageId: string) {
