@@ -272,7 +272,7 @@ export default function ApplicationsDashboard({ userId, selectedApplicationId, o
               <div><strong>{application.applicant?.display_name || 'IMVU member'}</strong><small>@{application.applicant?.imvu_username || 'username'}</small></div>
             </div>
             <div className="application-review-job"><strong>{application.job.title}</strong><small>{dateLabel(application.created_at)}</small></div>
-            <span className={'application-status status-' + application.status}{application.contactRequest?.status === 'pending' ? 'Interested' : statusLabels[application.status] ?? application.status}</span>
+            <span className={'application-status status-' + application.status}>{application.contactRequest?.status === 'pending' ? 'Interested' : statusLabels[application.status] ?? application.status}</span>
             <ArrowUpRight size={16}/>
           </button>
           {selectedId === application.id && <div className="application-review-detail">
