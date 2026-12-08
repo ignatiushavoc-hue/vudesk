@@ -143,6 +143,57 @@ create policy "Conversation participants can send messages" on public.conversati
     )
   );
 
+-- Blocking also prevents new contact requests and disconnects existing contact sharing.
+create or replace function public.guard_vudesk_contact_request_block()
+returns trigger language plpgsql security definer set search_path = ''
+as $function$
+begin
+  if public.vudesk_users_blocked(new.requester_id, new.recipient_id) then
+    raise exception 'Contact requests are unavailable between these accounts.';
+  end if;
+  return new;
+end;
+$function$;
+drop trigger if exists contact_requests_guard_blocked_pair on public.contact_requests;
+create trigger contact_requests_guard_blocked_pair before insert on public.contact_requests
+  for each row execute function public.guard_vudesk_contact_request_block();
+
+create or replace function public.disconnect_vudesk_blocked_contacts()
+returns trigger language plpgsql security definer set search_path = ''
+as $function$
+begin
+  update public.contact_requests
+     set status = 'cancelled', responded_at = now()
+   where status = 'pending'
+     and ((requester_id = new.blocker_id and recipient_id = new.blocked_id)
+       or (requester_id = new.blocked_id and recipient_id = new.blocker_id));
+
+  update public.contact_requests
+     set disconnected_at = now()
+   where status = 'accepted' and disconnected_at is null
+     and ((requester_id = new.blocker_id and recipient_id = new.blocked_id)
+       or (requester_id = new.blocked_id and recipient_id = new.blocker_id));
+  return new;
+end;
+$function$;
+drop trigger if exists user_blocks_disconnect_contacts on public.user_blocks;
+create trigger user_blocks_disconnect_contacts after insert on public.user_blocks
+  for each row execute function public.disconnect_vudesk_blocked_contacts();
+
+drop policy if exists "Connected users can view enabled contact methods" on public.user_contact_methods;
+create policy "Connected users can view enabled contact methods"
+  on public.user_contact_methods for select to authenticated
+  using (
+    is_enabled
+    and not public.vudesk_users_blocked((select auth.uid()), user_contact_methods.user_id)
+    and exists (
+      select 1 from public.contact_requests cr
+       where cr.status = 'accepted' and cr.disconnected_at is null
+         and ((cr.requester_id = (select auth.uid()) and cr.recipient_id = user_contact_methods.user_id)
+           or (cr.recipient_id = (select auth.uid()) and cr.requester_id = user_contact_methods.user_id))
+    )
+  );
+
 comment on table public.user_blocks is 'Private directional account blocks. A blocked pair cannot send messages or create new conversations.';
 comment on column public.reports.target_message_body is 'Immutable message-content snapshot captured when a message report is submitted.';
 comment on column public.reports.target_conversation_id is 'Conversation associated with a reported message.';
