@@ -313,7 +313,15 @@ export default function App() {
       const { data, error: notificationError } = await supabase!.from('notifications')
         .select('id,title,body,notification_type,data,read_at,created_at')
         .eq('recipient_id', session.user.id).neq('notification_type', 'new_message').order('created_at', { ascending: false }).limit(30)
-      if (alive && !notificationError) setNotifications((data ?? []) as typeof notifications)
+      if (alive && !notificationError) {
+        const fetched = (data ?? []) as typeof notifications
+        // Read state only moves forward. Preserve an optimistic read if an older
+        // polling request finishes after the mark-as-read update.
+        setNotifications(current => {
+          const alreadyRead = new Map(current.filter(item => item.read_at).map(item => [item.id, item.read_at]))
+          return fetched.map(item => alreadyRead.has(item.id) ? { ...item, read_at: alreadyRead.get(item.id)! } : item)
+        })
+      }
     }
     void loadNotifications()
     const interval = window.setInterval(() => { void loadNotifications() }, 30000)
@@ -365,7 +373,7 @@ export default function App() {
       <div className="header-actions">
         <button className="post-button" onClick={() => session ? setPostOpen(true) : openAuth()}><Plus size={16}/> Post a Job</button>
         {session && <div className="notification-wrap">
-          <button className="notification-button" type="button" aria-label="Notifications" aria-expanded={notificationsOpen} onClick={() => { const opening = !notificationsOpen; setNotificationsOpen(opening); if (opening && session && supabase) { const readAt = new Date().toISOString(); setNotifications(current => current.map(item => item.read_at ? item : { ...item, read_at: readAt })); void supabase.from("notifications").update({ read_at: readAt }).eq("recipient_id", session.user.id).is("read_at", null); } }}><Bell size={18}/>{!notificationsOpen && notifications.some(item => !item.read_at) && <span className="notification-dot"/>}</button>
+          <button className="notification-button" type="button" aria-label="Notifications" aria-expanded={notificationsOpen} onClick={() => { const opening = !notificationsOpen; setNotificationsOpen(opening); if (opening && session && supabase) { const readAt = new Date().toISOString(); setNotifications(current => current.map(item => item.read_at ? item : { ...item, read_at: readAt })); void (async () => { const { error: markReadError } = await supabase!.from('notifications').update({ read_at: readAt }).eq('recipient_id', session.user.id).is('read_at', null); if (markReadError) { console.error('Could not mark notifications as read:', markReadError.message); return; } const { data, error: refreshError } = await supabase!.from('notifications').select('id,title,body,notification_type,data,read_at,created_at').eq('recipient_id', session.user.id).neq('notification_type', 'new_message').order('created_at', { ascending: false }).limit(30); if (!refreshError && data) setNotifications(data as typeof notifications); })(); } }}><Bell size={18}/>{!notificationsOpen && notifications.some(item => !item.read_at) && <span className="notification-dot"/>}</button>
           {notificationsOpen && <div className="notification-menu"><div className="notification-menu-heading">Notifications</div>{notifications.length ? notifications.slice(0,12).map(item => <button className={item.read_at ? 'notification-item' : 'notification-item unread'} key={item.id} onClick={() => void openNotification(item)}><strong>{item.title}</strong><span>{item.notification_type === "new_message" ? `From ${item.body.replace(/ sent you a message$/i, "")}` : item.body}</span><small>{new Date(item.created_at).toLocaleString()}</small></button>) : <p className="notification-empty">You're all caught up.</p>}</div>}
         </div>}
         {session ? <div className="account-wrap">
