@@ -2415,8 +2415,8 @@ color:#b42318;
 .messages-thread-header small { color:var(--muted); font-size:10px; }
 .messages-back { display:none; border:0; background:transparent; color:var(--text); padding:6px; }
 .messages-history { flex:1; min-height:390px; max-height:540px; overflow-y:auto; display:flex; flex-direction:column; align-items:flex-start; gap:12px; padding:20px; }
-.message-bubble { max-width:min(78%,520px); padding:10px 13px; border:1px solid var(--line); border-radius:12px 12px 12px 3px; background:var(--panel-raised); }
-.message-bubble.mine { align-self:flex-end; border-color:var(--accent); background:var(--accent-wash); border-radius:12px 12px 3px 12px; }
+.message-bubble { max-width:min(78%,520px); padding:10px 13px; border:0; border-radius:12px 12px 12px 3px; background:var(--panel-raised); }
+.message-bubble.mine { align-self:flex-end; border:0; background:var(--panel-soft); border-radius:12px 12px 3px 12px; }
 .message-bubble p { margin:0; white-space:pre-wrap; overflow-wrap:anywhere; font-size:12px; line-height:1.55; }
 .message-bubble p a { color:var(--accent); text-decoration:underline; text-underline-offset:2px; overflow-wrap:anywhere; }
 .message-bubble small { display:block; margin-top:6px; color:var(--muted); font-size:9px; text-align:right; }
@@ -3027,6 +3027,7 @@ color:#b42318;
   max-width:min(78%,520px);
   box-sizing:border-box;
   padding:9px 12px;
+  border:0;
 }
 .message-bubble.mine { align-self:flex-end; }
 .message-bubble:not(.mine) { align-self:flex-start; }
