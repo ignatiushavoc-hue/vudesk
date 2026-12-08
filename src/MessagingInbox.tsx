@@ -115,7 +115,8 @@ export default function MessagingInbox({ userId, initialConversationId, onConver
   }, [selectedId, userId])
 
   useEffect(() => {
-    if (!supabase || !otherId) { setIsOtherBlocked(false); return }
+    setIsOtherBlocked(false)
+    if (!supabase || !otherId) return
     let alive = true
     void supabase.from('user_blocks').select('blocked_id')
       .eq('blocker_id', userId).eq('blocked_id', otherId).maybeSingle()
@@ -146,7 +147,7 @@ export default function MessagingInbox({ userId, initialConversationId, onConver
     } else {
       setReportTarget(null)
       setReportDetails('')
-      setNotice('Report submitted. It is private and will be reviewed by the VUDesk team.')
+      setNotice('Report submitted. It has been saved for moderation review.')
     }
     setSubmittingReport(false)
   }
