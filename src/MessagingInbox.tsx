@@ -202,6 +202,7 @@ export default function MessagingInbox({ userId, initialConversationId, onConver
   }
 
   function broadcastTyping(isTyping: boolean) {
+    if (isBlockedPair) return
     const payload = { userId, isTyping }
     void channelRef.current?.send({ type: 'broadcast', event: 'typing', payload })
     if (selectedId) void typingChannelsRef.current[selectedId]?.send({ type: 'broadcast', event: 'typing', payload })
