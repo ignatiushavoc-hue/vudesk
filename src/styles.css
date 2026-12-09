@@ -4252,8 +4252,8 @@ textarea {
   min-width:19px;
   padding:2px 5px;
   border-radius:10px;
-  background:var(--panel-soft);
-  color:var(--muted);
+  background:var(--accent);
+  color:#fff;
   font-size:9px;
   text-align:center;
 }
