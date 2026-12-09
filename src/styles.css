@@ -5082,3 +5082,65 @@ button, .themed-select-trigger, .message-report-select-trigger {
     max-height:min(440px, 62dvh, calc(100dvh - 100px)) !important;
   }
 }
+
+
+/* Accessible touch targets: keep every button easy to hit without changing its visual shape. */
+button {
+  box-sizing:border-box;
+  min-width:48px;
+  min-height:48px;
+}
+:where(
+  .header-actions,
+  .detail-actions,
+  .application-review-actions,
+  .connection-response-actions > div,
+  .contact-method-actions,
+  .messages-thread-actions,
+  .post-modal-foot,
+  .creator-profile-foot,
+  .pagination > div,
+  .mobile-drawer-head,
+  .mobile-drawer nav
+) {
+  gap:8px !important;
+}
+input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]):not([type="color"]),
+select,
+.themed-select-trigger,
+.message-report-select-trigger {
+  min-height:48px;
+}
+@media (max-width:760px) {
+  .site-header .mobile-menu-toggle,
+  .mobile-drawer-head button {
+    width:48px !important;
+    min-width:48px !important;
+    height:48px !important;
+    min-height:48px !important;
+    max-width:48px !important;
+    padding:0 !important;
+    border-radius:8px !important;
+  }
+  .messages-thread-actions {
+    gap:8px !important;
+  }
+  .messages-thread-actions button {
+    flex:0 0 48px !important;
+    width:48px !important;
+    min-width:48px !important;
+    max-width:48px !important;
+    height:48px !important;
+    min-height:48px !important;
+    max-height:48px !important;
+  }
+  .messages-composer .messages-send-button {
+    flex:0 0 48px !important;
+    width:48px !important;
+    min-width:48px !important;
+    max-width:48px !important;
+    height:48px !important;
+    min-height:48px !important;
+    max-height:48px !important;
+  }
+}
