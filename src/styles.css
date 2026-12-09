@@ -4451,3 +4451,91 @@ select,
 .message-report-select-trigger {
   border-radius:8px !important;
 }
+
+
+/* Shared button sizing: one consistent control template across VUDesk.
+   Text/action buttons use a 40px control; icon-only and navigation controls
+   retain their compact, purpose-built dimensions. */
+:where(
+  .post-button,
+  .outline-button,
+  .auth-submit,
+  .applications-refresh,
+  .application-review-actions button,
+  .application-decline,
+  .contact-method-toggle,
+  .contact-method-remove,
+  .contact-method-add,
+  .connection-response-actions button,
+  .connection-disconnect,
+  .message-delete-actions button,
+  .messages-thread-actions button,
+  .apply-add-link,
+  .apply-remove-link,
+  .creator-profile-foot .outline-button,
+  .how-cta > button,
+  .message-edit-form button
+) {
+  box-sizing:border-box;
+  min-height:40px;
+  height:40px;
+  padding-top:0;
+  padding-bottom:0;
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  line-height:1;
+  vertical-align:middle;
+}
+:where(
+  .post-button,
+  .outline-button,
+  .auth-submit,
+  .applications-refresh,
+  .application-review-actions button,
+  .application-decline,
+  .contact-method-toggle,
+  .contact-method-remove,
+  .contact-method-add,
+  .connection-response-actions button,
+  .connection-disconnect,
+  .message-delete-actions button,
+  .messages-thread-actions button,
+  .apply-add-link,
+  .apply-remove-link,
+  .creator-profile-foot .outline-button,
+  .how-cta > button,
+  .message-edit-form button
+) svg {
+  flex:none;
+  width:16px;
+  height:16px;
+}
+.contact-method-remove { width:40px; padding:0; }
+.connection-disconnect { justify-self:start; padding:0 12px; }
+.message-edit-form button { padding:0 11px; }
+@media(max-width:760px) {
+  :where(
+    .post-button,
+    .outline-button,
+    .auth-submit,
+    .applications-refresh,
+    .application-review-actions button,
+    .application-decline,
+    .contact-method-toggle,
+    .contact-method-remove,
+    .contact-method-add,
+    .connection-response-actions button,
+    .connection-disconnect,
+    .message-delete-actions button,
+    .messages-thread-actions button,
+    .apply-add-link,
+    .apply-remove-link,
+    .creator-profile-foot .outline-button,
+    .how-cta > button,
+    .message-edit-form button
+  ) {
+    min-height:40px;
+    height:40px;
+  }
+}
