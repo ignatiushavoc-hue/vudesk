@@ -543,7 +543,7 @@ export default function App() {
         </div>
       </section>
     </div>}
-    {settingsOpen && session && <SettingsModal userId={session.user.id} theme={theme} onThemeChange={setTheme} onClose={() => setSettingsOpen(false)} />}
+    {settingsOpen && session && <SettingsModal userId={session.user.id} theme={theme} onThemeChange={setTheme} onVisibilityChanged={visibility => setProfiles(current => current.map(profile => profile.id === session.user.id ? { ...profile, profile_visibility: visibility } : profile).filter(profile => profile.profile_visibility !== 'hidden'))} onClose={() => setSettingsOpen(false)} />}
     {profileEditOpen && session && <ProfileEditorModal userId={session.user.id} onClose={() => { setProfileEditOpen(false); setProfileMenu(false) }} onSaved={profile => { setProfiles(current => [...current.filter(item => item.id !== profile.id), profile]); setProfileEditOpen(false); setProfileMenu(false) }} />}
     {postOpen && <PostJobModal onClose={() => setPostOpen(false)} onCreated={job => { setJobs(current => [job, ...current]); setPostOpen(false); setSelectedJob(job) }} userId={session!.user.id}/>}
     {applyOpen && selectedJob && session && <ApplyModal job={selectedJob} userId={session.user.id} onClose={() => setApplyOpen(false)} onSubmitted={() => { setApplyOpen(false); setSelectedJob(null) }}/>}
@@ -709,7 +709,7 @@ function ProfileEditorModal({ userId, onClose, onSaved }: { userId: string; onCl
 }
 
 
-function SettingsModal({ userId, theme, onThemeChange, onClose }: { userId: string; theme: 'system' | 'light' | 'dark'; onThemeChange: (value: 'system' | 'light' | 'dark') => void; onClose: () => void }) {
+function SettingsModal({ userId, theme, onThemeChange, onVisibilityChanged, onClose }: { userId: string; theme: 'system' | 'light' | 'dark'; onThemeChange: (value: 'system' | 'light' | 'dark') => void; onVisibilityChanged: (value: string) => void; onClose: () => void }) {
   const [visibility, setVisibility] = useState('public')
   const [busy, setBusy] = useState(true)
   const [saving, setSaving] = useState(false)
@@ -736,8 +736,8 @@ function SettingsModal({ userId, theme, onThemeChange, onClose }: { userId: stri
     setError('')
     const { error: saveError } = await supabase.from('profiles').update({ profile_visibility: visibility }).eq('id', userId)
     if (saveError) { setError(saveError.message); setSaving(false); return }
+    onVisibilityChanged(visibility)
     onClose()
-    window.location.reload()
   }
 
   return <div className="detail-backdrop" onMouseDown={event => { if (event.target === event.currentTarget) onClose() }}>
