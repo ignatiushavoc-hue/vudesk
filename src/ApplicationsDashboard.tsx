@@ -29,7 +29,7 @@ const connectionStatusLabel = (request: ContactRequest | null, fallback: string)
 
 type SharedContactMethod = { id: string; user_id: string; method_type: string; label: string | null; value: string }
 
-function ConnectionDetails({ request, currentUserId, peerId, onDisconnected }: { request: ContactRequest; currentUserId: string; peerId: string; onDisconnected: () => void }) {
+function ConnectionDetails({ request, currentUserId, peerId, onDisconnected }: { request: ContactRequest; currentUserId: string; peerId: string; onDisconnected: (requestId: string) => void }) {
   const [methods, setMethods] = useState<SharedContactMethod[]>([])
   const [busy, setBusy] = useState(true)
   const [disconnecting, setDisconnecting] = useState(false)
@@ -56,7 +56,7 @@ function ConnectionDetails({ request, currentUserId, peerId, onDisconnected }: {
     setDisconnecting(true); setError('')
     const { error: disconnectError } = await supabase.rpc('disconnect_contact_request', { p_request_id: request.id })
     if (disconnectError) { setError(disconnectError.message); setDisconnecting(false); return }
-    onDisconnected()
+    onDisconnected(request.id)
   }
 
   const mine = methods.filter(method => method.user_id === currentUserId)
@@ -252,15 +252,34 @@ export default function ApplicationsDashboard({ userId, selectedApplicationId, o
   async function respondToConnection(requestId: string, accept: boolean) {
     if (!supabase || connectionBusyId) return
     setConnectionBusyId(requestId); setError('')
-    const { error: responseError } = await supabase.rpc('respond_to_contact_request', { p_request_id: requestId, p_accept: accept })
-    if (responseError) setError(responseError.message)
-    else { await load(); await loadSentApplications() }
-    setConnectionBusyId(null)
+    try {
+      const { error: responseError } = await supabase.rpc('respond_to_contact_request', { p_request_id: requestId, p_accept: accept })
+      if (responseError) { setError(responseError.message); return }
+      const { data: request, error: fetchError } = await supabase.from('contact_requests')
+        .select('id,application_id,requester_id,recipient_id,status,expires_at,disconnected_at')
+        .eq('id', requestId).maybeSingle()
+      if (fetchError) { setError(fetchError.message); return }
+      if (request) {
+        const updatedRequest = request as ContactRequest
+        setItems(current => current.map(item => item.id === updatedRequest.application_id
+          ? { ...item, contactRequest: updatedRequest, status: accept ? 'connected' : item.status }
+          : item))
+        setSentItems(current => current.map(item => item.id === updatedRequest.application_id
+          ? { ...item, contactRequest: updatedRequest, status: accept ? 'connected' : item.status }
+          : item))
+      }
+    } finally {
+      setConnectionBusyId(null)
+    }
   }
 
-  async function refreshConnections() {
-    await load()
-    await loadSentApplications()
+  function refreshConnections(requestId: string) {
+    const disconnectedAt = new Date().toISOString()
+    const updateRequest = (request: ContactRequest | null) => request?.id === requestId
+      ? { ...request, disconnected_at: disconnectedAt }
+      : request
+    setItems(current => current.map(item => ({ ...item, contactRequest: updateRequest(item.contactRequest) })))
+    setSentItems(current => current.map(item => ({ ...item, contactRequest: updateRequest(item.contactRequest) })))
   }
 
   return <section className="applications-page">
