@@ -5059,3 +5059,26 @@ button, .themed-select-trigger, .message-report-select-trigger {
     max-width:30px !important;
   }
 }
+
+
+/* Notification history stays inside a bounded dropdown; scroll by touch, no visible scrollbar. */
+.notification-menu {
+  box-sizing:border-box;
+  height:auto !important;
+  max-height:min(440px, calc(100dvh - 110px)) !important;
+  overflow-x:hidden !important;
+  overflow-y:auto !important;
+  overscroll-behavior:contain;
+  scrollbar-width:none !important;
+  -ms-overflow-style:none;
+}
+.notification-menu::-webkit-scrollbar {
+  display:none !important;
+  width:0 !important;
+  height:0 !important;
+}
+@media(max-width:760px) {
+  .notification-menu {
+    max-height:min(440px, 62dvh, calc(100dvh - 100px)) !important;
+  }
+}
