@@ -232,10 +232,21 @@ export default function ApplicationsDashboard({ userId, selectedApplicationId, o
   async function requestConnection(application: ReviewItem) {
     if (!supabase || connectionBusyId) return
     setConnectionBusyId(application.id); setError('')
-    const { error: requestError } = await supabase.rpc('request_application_contact', { p_application_id: application.id })
-    if (requestError) setError(requestError.message)
-    else { await load(); await loadSentApplications() }
-    setConnectionBusyId(null)
+    try {
+      const { error: requestError } = await supabase.rpc('request_application_contact', { p_application_id: application.id })
+      if (requestError) { setError(requestError.message); return }
+      const { data: request, error: fetchError } = await supabase.from('contact_requests')
+        .select('id,application_id,requester_id,recipient_id,status,expires_at,disconnected_at')
+        .eq('application_id', application.id).maybeSingle()
+      if (fetchError) { setError(fetchError.message); return }
+      if (request) {
+        setItems(current => current.map(item => item.id === application.id
+          ? { ...item, contactRequest: request as ContactRequest }
+          : item))
+      }
+    } finally {
+      setConnectionBusyId(null)
+    }
   }
 
   async function respondToConnection(requestId: string, accept: boolean) {
