@@ -97,6 +97,7 @@ export default function App() {
   const [authMode, setAuthMode] = useState<'login' | 'signup'>('signup')
   const [page, setPage] = useState<'jobs' | 'talent' | 'how' | 'applications' | 'messages' | 'commissions'>(() => {
     const route = window.location.hash.replace(/^#/, '')
+    if (new URLSearchParams(window.location.search).has('commission_invite')) return 'commissions'
     return route === 'talent' || route === 'how' || route === 'applications' || route === 'messages' || route === 'commissions' ? route : 'jobs'
   })
   const [jobs, setJobs] = useState<Job[]>([])
@@ -477,7 +478,7 @@ export default function App() {
         </>}
       </section>}
 
-      {page === 'commissions' && session ? <CommissionWorkspace userId={session.user.id}/> : page === 'messages' && session ? <MessagingInbox userId={session.user.id} initialConversationId={activeConversationId} onConversationOpened={() => setActiveConversationId(null)}/> : page === 'how' ? <section className="how-page">
+      {page === 'commissions' && !session ? <section className="commission-empty"><strong>Sign in to accept this commission invitation</strong><span>Your invitation is private and can only be accepted by the account you sign in with.</span><button className="post-button" onClick={() => openAuth('login')}>Sign in</button></section> : page === 'commissions' && session ? <CommissionWorkspace userId={session.user.id}/> : page === 'messages' && session ? <MessagingInbox userId={session.user.id} initialConversationId={activeConversationId} onConversationOpened={() => setActiveConversationId(null)}/> : page === 'how' ? <section className="how-page">
         <div className="how-intro"><h2>From opportunity to introduction.</h2><p>VUDesk helps IMVU community members find creative work and discover people to work with. The actual project agreement stays between you and the other person.</p></div>
         <div className="how-steps">
           <article><span>01</span><h3>Discover opportunities</h3><p>Browse public job listings, search by creative category and find work that matches your skills.</p></article>
