@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import type { FormEvent } from 'react'
-import { Clipboard, Plus, RefreshCw, Wallet, X } from 'lucide-react'
+import { Clipboard, MessageCircle, Plus, RefreshCw, Wallet, X } from 'lucide-react'
 import { supabase } from './lib/supabase'
 
 type Commission = {
@@ -154,7 +154,7 @@ export default function CommissionWorkspace({ userId, onMessage }: { userId: str
           {item.creator_id === userId ? <>
             <div className="commission-detail-actions"><label>Status<select value={item.status} disabled={saving} onChange={event => void updateStatus(item, event.target.value)}>{statuses.map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
               {!item.client_profile_id && <button className="commission-secondary" disabled={saving} onClick={() => void makeInvite(item)}><Clipboard size={15}/> Copy client invitation</button>}
-              {item.client_profile_id && <><span className="commission-linked">Client account connected</span><button className="commission-secondary" onClick={() => onMessage(item.id)}><Wallet size={15}/> Open messages</button></>}
+              {item.client_profile_id && <><span className="commission-linked">Client account connected</span><button className="commission-secondary" onClick={() => onMessage(item.id)}><MessageCircle size={15}/> Open messages</button></>}
             </div>
             <div className="commission-payments"><div className="commission-subheading"><h3>Payment records</h3><span>Net recorded: {money(balance, item.currency)}</span></div>
               {selectedPayments.length ? <div className="commission-payment-list">{selectedPayments.map(payment => <div className="commission-payment-row" key={payment.id}><span>{payment.entry_type === 'refund' ? 'Refund' : 'Payment'} · {new Date(payment.recorded_at).toLocaleDateString()}</span><strong>{payment.entry_type === 'refund' ? '−' : '+'}{money(Number(payment.amount), item.currency)}</strong>{payment.payment_method && <small>{payment.payment_method}</small>}{payment.reference && <small>Ref: {payment.reference}</small>}</div>)}</div> : <p className="commission-muted">No payment records yet.</p>}
