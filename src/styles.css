@@ -4539,3 +4539,22 @@ select,
     height:40px;
   }
 }
+
+
+/* Make unread notifications stand out until each one is opened individually. */
+.notification-item.unread {
+  position:relative;
+  background:color-mix(in srgb,var(--accent) 9%,var(--panel));
+  box-shadow:inset 3px 0 0 var(--accent);
+}
+.notification-item.unread strong {
+  color:var(--text);
+  font-weight:800;
+}
+.notification-item.unread small {
+  color:var(--accent);
+  font-weight:700;
+}
+.notification-item.unread:hover {
+  background:color-mix(in srgb,var(--accent) 14%,var(--panel));
+}
