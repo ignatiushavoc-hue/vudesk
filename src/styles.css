@@ -4686,7 +4686,7 @@ select,
   --space-2: 16px;
   --space-3: 24px;
   --page-gutter: clamp(16px, 4vw, 32px);
-  --content-max: 1200px;
+  --content-max: 1080px;
   --control-size: 48px;
 }
 
