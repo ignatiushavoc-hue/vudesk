@@ -5144,3 +5144,53 @@ select,
     max-height:48px !important;
   }
 }
+
+
+/* Refine compact mobile messaging controls and vertically center the composer text. */
+@media (max-width:760px) {
+  .messages-thread-actions {
+    gap:8px !important;
+  }
+  .messages-thread-actions button,
+  .messages-composer .messages-send-button {
+    box-sizing:border-box;
+    flex:0 0 36px !important;
+    width:36px !important;
+    min-width:36px !important;
+    max-width:36px !important;
+    height:36px !important;
+    min-height:36px !important;
+    max-height:36px !important;
+    padding:0 !important;
+  }
+  .messages-thread-actions button svg {
+    width:15px;
+    height:15px;
+  }
+  .messages-composer-field {
+    display:flex;
+    align-items:center;
+    min-height:48px;
+    padding:0 8px 0 0;
+  }
+  .messages-composer textarea {
+    box-sizing:border-box;
+    align-self:stretch;
+    min-height:48px;
+    height:48px;
+    padding:12px 12px;
+    line-height:24px;
+  }
+}
+@media (max-width:360px) {
+  .messages-thread-actions button,
+  .messages-composer .messages-send-button {
+    flex-basis:36px !important;
+    width:36px !important;
+    min-width:36px !important;
+    max-width:36px !important;
+    height:36px !important;
+    min-height:36px !important;
+    max-height:36px !important;
+  }
+}
