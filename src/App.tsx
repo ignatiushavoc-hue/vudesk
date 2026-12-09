@@ -124,6 +124,7 @@ export default function App() {
   const [notifications, setNotifications] = useState<Array<{id:string; title:string; body:string; notification_type:string; data:Record<string, unknown>; read_at:string|null; created_at:string}>>([])
   const [notificationsOpen, setNotificationsOpen] = useState(false)
   const [unreadMessageCount, setUnreadMessageCount] = useState(0)
+  const [unreadApplicationCount, setUnreadApplicationCount] = useState(0)
   const [activeApplicationId, setActiveApplicationId] = useState<string | null>(null)
   const [activeConversationId, setActiveConversationId] = useState<string | null>(null)
   const pageSize = 10
@@ -282,6 +283,41 @@ export default function App() {
   }, [selectedJob?.id, selectedJob?.poster_id, session?.user.id])
 
   useEffect(() => {
+    if (!session || !supabase) { setUnreadApplicationCount(0); return }
+    let alive = true
+    const loadUnreadApplications = async () => {
+      const { data: ownJobs, error: jobsError } = await supabase!
+        .from('jobs')
+        .select('id')
+        .eq('poster_id', session.user.id)
+      if (jobsError) return
+      const jobIds = (ownJobs ?? []).map(job => job.id)
+      if (!jobIds.length) {
+        if (alive) setUnreadApplicationCount(0)
+        return
+      }
+      const { count, error: countError } = await supabase!
+        .from('job_applications')
+        .select('id', { count: 'exact', head: true })
+        .in('job_id', jobIds)
+        .eq('status', 'submitted')
+      if (alive && !countError) setUnreadApplicationCount(count ?? 0)
+    }
+    void loadUnreadApplications()
+    const channel = supabase!
+      .channel(`unread-applications-${session.user.id}`)
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'job_applications' }, () => { void loadUnreadApplications() })
+      .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'job_applications' }, () => { void loadUnreadApplications() })
+      .subscribe()
+    const interval = window.setInterval(() => { void loadUnreadApplications() }, 10000)
+    return () => {
+      alive = false
+      window.clearInterval(interval)
+      void supabase!.removeChannel(channel)
+    }
+  }, [session])
+
+  useEffect(() => {
     if (!session || !supabase) { setUnreadMessageCount(0); return }
     let alive = true
     const loadUnreadMessages = async () => {
@@ -381,7 +417,7 @@ export default function App() {
         <button className={page === 'jobs' ? 'active' : ''} onClick={() => { setPage('jobs'); setPageNumber(1) }}>Find Jobs</button>
         <button className={page === 'talent' ? 'active' : ''} onClick={() => { setPage('talent'); setPageNumber(1) }}>Find Creators</button>
         <button className={page === 'how' ? 'active' : ''} onClick={() => setPage('how')}>Using VUDesk</button>
-        {session && <><button className={page === 'applications' ? 'active' : ''} onClick={() => setPage('applications')}>Applications</button><button className={page === 'messages' ? 'active' : ''} onClick={() => setPage('messages')}>Messages{unreadMessageCount > 0 && <span className="messages-unread-dot" aria-label="Unread messages"/>}</button></>}
+        {session && <><button className={page === 'applications' ? 'active' : ''} onClick={() => setPage('applications')}>Applications{unreadApplicationCount > 0 && <span className="nav-count-badge" aria-label={`${unreadApplicationCount} new applications`}>{unreadApplicationCount > 99 ? '99+' : unreadApplicationCount}</span>}</button><button className={page === 'messages' ? 'active' : ''} onClick={() => setPage('messages')}>Messages{unreadMessageCount > 0 && <span className="nav-count-badge" aria-label={`${unreadMessageCount} unread messages`}>{unreadMessageCount > 99 ? '99+' : unreadMessageCount}</span>}</button></>}
       </nav>
       <div className="header-actions">
         <button className="post-button" onClick={() => session ? setPostOpen(true) : openAuth()}><Plus size={16}/> Post a Job</button>
@@ -391,7 +427,7 @@ export default function App() {
         </div>}
         {session ? <div className="account-wrap">
           <button className="account-button" onClick={() => setProfileMenu(v => !v)} aria-label="Account menu"><UserRound size={17}/></button>
-          {profileMenu && <div className="account-menu"><span>{session.user.email}</span><button onClick={() => { setPage('applications'); setProfileMenu(false) }}><BriefcaseBusiness size={15}/> Applications</button><button onClick={() => { setPage('messages'); setProfileMenu(false) }}><MessageCircle size={15}/> Messages</button><button onClick={() => { setProfileEditOpen(true); setProfileMenu(false) }}><UserRound size={15}/> Edit profile</button><button onClick={() => { setSettingsOpen(true); setProfileMenu(false) }}><Settings size={15}/> Settings</button><button onClick={() => { void supabase?.auth.signOut(); setProfileMenu(false) }}><LogOut size={15}/> Sign out</button></div>}
+          {profileMenu && <div className="account-menu"><span>{session.user.email}</span><button onClick={() => { setPage('applications'); setProfileMenu(false) }}><BriefcaseBusiness size={15}/> Applications{unreadApplicationCount > 0 && <span className="account-menu-count">{unreadApplicationCount > 99 ? '99+' : unreadApplicationCount}</span>}</button><button onClick={() => { setPage('messages'); setProfileMenu(false) }}><MessageCircle size={15}/> Messages{unreadMessageCount > 0 && <span className="account-menu-count">{unreadMessageCount > 99 ? '99+' : unreadMessageCount}</span>}</button><button onClick={() => { setProfileEditOpen(true); setProfileMenu(false) }}><UserRound size={15}/> Edit profile</button><button onClick={() => { setSettingsOpen(true); setProfileMenu(false) }}><Settings size={15}/> Settings</button><button onClick={() => { void supabase?.auth.signOut(); setProfileMenu(false) }}><LogOut size={15}/> Sign out</button></div>}
         </div> : <button className="sign-in-button" onClick={() => openAuth('login')}>Sign in</button>}
         <button className="mobile-menu-toggle" type="button" aria-label="Open navigation menu" aria-expanded={mobileMenuOpen} onClick={() => setMobileMenuOpen(true)}><Menu size={21}/></button>
       </div>
@@ -404,8 +440,8 @@ export default function App() {
           <button className={page === 'talent' ? 'active' : ''} onClick={() => { setPage('talent'); setPageNumber(1); setMobileMenuOpen(false) }}>Find Creators <ArrowUpRight size={16}/></button>
           <button className={page === 'how' ? 'active' : ''} onClick={() => { setPage('how'); setMobileMenuOpen(false) }}>Using VUDesk <ArrowUpRight size={16}/></button>
           {session && <>
-            <button className={page === 'applications' ? 'active' : ''} onClick={() => { setPage('applications'); setMobileMenuOpen(false) }}>Applications <ArrowUpRight size={16}/></button>
-            <button className={page === 'messages' ? 'active' : ''} onClick={() => { setPage('messages'); setMobileMenuOpen(false) }}>Messages <span className="mobile-nav-message-status">{unreadMessageCount > 0 && <span className="messages-unread-dot" aria-label="Unread messages"/>}<ArrowUpRight size={16}/></span></button>
+            <button className={page === 'applications' ? 'active' : ''} onClick={() => { setPage('applications'); setMobileMenuOpen(false) }}>Applications <span className="mobile-nav-message-status">{unreadApplicationCount > 0 && <span className="nav-count-badge">{unreadApplicationCount > 99 ? '99+' : unreadApplicationCount}</span>}<ArrowUpRight size={16}/></span></button>
+            <button className={page === 'messages' ? 'active' : ''} onClick={() => { setPage('messages'); setMobileMenuOpen(false) }}>Messages <span className="mobile-nav-message-status">{unreadMessageCount > 0 && <span className="nav-count-badge">{unreadMessageCount > 99 ? '99+' : unreadMessageCount}</span>}<ArrowUpRight size={16}/></span></button>
           </>}
         </nav>
         <div className="mobile-drawer-footer">
