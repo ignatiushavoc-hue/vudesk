@@ -110,7 +110,8 @@ export default function ApplicationsDashboard({ userId, selectedApplicationId, o
   const closeLightbox = () => { setLightboxImages([]); setLightboxIndex(0) }
   const moveLightbox = (direction: number) => { setLightboxMotion(direction > 0 ? 'next' : 'previous'); setLightboxIndex(index => Math.max(0, Math.min(lightboxImages.length - 1, index + direction))) }
 
-  async function load() {
+  async function load(silent = false) {
+    if (!silent) setBusy(true)
     if (!supabase) { setError('Database connection is unavailable.'); setBusy(false); return }
     setBusy(true); setError('')
     const { data: jobRows, error: jobError } = await supabase.from('jobs')
@@ -156,7 +157,8 @@ export default function ApplicationsDashboard({ userId, selectedApplicationId, o
     setBusy(false)
   }
 
-  async function loadSentApplications() {
+  async function loadSentApplications(silent = false) {
+    if (!silent) setSentBusy(true)
     if (!supabase) { setSentBusy(false); return }
     setSentBusy(true)
     const { data, error: sentError } = await supabase.from('job_applications')
@@ -285,7 +287,7 @@ export default function ApplicationsDashboard({ userId, selectedApplicationId, o
   return <section className="applications-page">
     <div className="applications-heading">
       <div><h1>Applications</h1><p>{view === 'received' ? 'Review people who have applied to your jobs.' : 'Track the applications you have sent.'}</p></div>
-      <button className="outline-button applications-refresh" onClick={() => { if (view === 'received') void load(); else void loadSentApplications() }} disabled={view === 'received' ? busy : sentBusy}><RefreshCw size={15}/> Refresh</button>
+      <button className="outline-button applications-refresh" onClick={() => { if (view === 'received') void load(true); else void loadSentApplications(true) }} disabled={view === 'received' ? busy : sentBusy}><RefreshCw size={15}/> Refresh</button>
     </div>
     <div className="applications-view-tabs" role="tablist" aria-label="Application type">
       <button type="button" role="tab" aria-selected={view === 'received'} className={view === 'received' ? 'active' : ''} onClick={() => setView('received')}>Received <span>{items.length}</span></button>
