@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import type { FormEvent } from 'react'
-import { ArrowUpRight, Clipboard, Plus, RefreshCw, Wallet, X } from 'lucide-react'
+import { Clipboard, Plus, RefreshCw, Wallet, X } from 'lucide-react'
 import { supabase } from './lib/supabase'
 
 type Commission = {
