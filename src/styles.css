@@ -4441,3 +4441,13 @@ textarea {
   .connection-response-actions button { flex:1; }
   .connection-contact-grid { grid-template-columns:1fr; gap:12px; }
 }
+
+
+/* Consistent rounded corners for every text-entry field and dropdown. */
+input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]):not([type="color"]),
+textarea,
+select,
+.themed-select-trigger,
+.message-report-select-trigger {
+  border-radius:8px !important;
+}
