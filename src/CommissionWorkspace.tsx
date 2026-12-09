@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
+import type { FormEvent } from 'react'
 import { ArrowUpRight, Clipboard, Plus, RefreshCw, Wallet, X } from 'lucide-react'
 import { supabase } from './lib/supabase'
 
@@ -66,7 +67,7 @@ export default function CommissionWorkspace({ userId }: { userId: string }) {
   const selectedPayments = useMemo(() => selected ? payments.filter(payment => payment.commission_id === selected.id) : [], [payments, selected])
   const balance = selectedPayments.reduce((sum, payment) => sum + (payment.entry_type === 'refund' ? -Number(payment.amount) : Number(payment.amount)), 0)
 
-  async function createCommission(event: React.FormEvent) {
+  async function createCommission(event: FormEvent) {
     event.preventDefault()
     if (!supabase) return
     setSaving(true); setError(''); setNotice('')
@@ -101,7 +102,7 @@ export default function CommissionWorkspace({ userId }: { userId: string }) {
     catch { setNotice(link) }
   }
 
-  async function addPayment(event: React.FormEvent) {
+  async function addPayment(event: FormEvent) {
     event.preventDefault()
     if (!supabase || !selected || selected.creator_id !== userId) return
     const amount = Number(paymentForm.amount)
