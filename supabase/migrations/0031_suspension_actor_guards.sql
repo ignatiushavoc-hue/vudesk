@@ -86,6 +86,25 @@ create trigger conversation_attachments_block_suspended_actor
   before insert on public.conversation_message_attachments
   for each row execute function public.guard_suspended_vudesk_actor();
 
+-- Prevent metadata-only attachment inserts from bypassing the block on message sends.
+drop policy if exists "Senders can add message attachments" on public.conversation_message_attachments;
+create policy "Senders can add message attachments"
+  on public.conversation_message_attachments
+  for insert to authenticated
+  with check (
+    sender_id = (select auth.uid())
+    and exists (
+      select 1
+        from public.conversation_messages m
+        join public.conversations c on c.id = m.conversation_id
+       where m.id = conversation_message_attachments.message_id
+         and m.conversation_id = conversation_message_attachments.conversation_id
+         and m.sender_id = (select auth.uid())
+         and (c.participant_one = (select auth.uid()) or c.participant_two = (select auth.uid()))
+         and not public.vudesk_users_blocked(c.participant_one, c.participant_two)
+    )
+  );
+
 -- Suspended accounts cannot upload new files, but existing private files remain readable.
 drop policy if exists "Applicants can upload work images for their applications" on storage.objects;
 create policy "Applicants can upload work images for their applications"
