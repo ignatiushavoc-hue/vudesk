@@ -5194,3 +5194,53 @@ select,
     max-height:36px !important;
   }
 }
+
+
+/* Mobile messages fill the remaining viewport beneath the site header on every screen size. */
+@media (max-width:760px) {
+  .site-main.messages-main {
+    box-sizing:border-box;
+    height:calc(100vh - 62px);
+    height:calc(100dvh - 62px);
+    min-height:0;
+    max-height:none;
+    flex:0 0 calc(100vh - 62px);
+    flex-basis:calc(100dvh - 62px);
+    margin:0;
+    padding:0;
+    overflow:hidden;
+  }
+  .messages-page,
+  .messages-layout {
+    box-sizing:border-box;
+    width:100%;
+    height:100%;
+    min-height:0;
+    max-height:none;
+    margin:0;
+    padding:0;
+  }
+  .messages-layout {
+    border-radius:0;
+  }
+  .messages-sidebar,
+  .messages-thread,
+  .messages-thread.selected {
+    height:100%;
+    min-height:0;
+    max-height:100%;
+  }
+  .messages-thread.selected {
+    display:flex;
+    flex-direction:column;
+  }
+  .messages-history {
+    flex:1 1 0;
+    min-height:0;
+    overflow-y:auto;
+  }
+  .messages-composer {
+    flex:0 0 auto;
+    padding-bottom:max(10px, env(safe-area-inset-bottom));
+  }
+}
