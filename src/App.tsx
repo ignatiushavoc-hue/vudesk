@@ -28,6 +28,18 @@ const categories = [
 ]
 const categoryName = (key: string) => categories.find(([value]) => value === key)?.[1] ?? 'Other'
 const shortDate = (value: string | null) => value ? new Date(value).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) : 'Recently'
+const notificationTimestamp = (value: string) => {
+  const timestamp = new Date(value).getTime()
+  if (!Number.isFinite(timestamp)) return 'Recently'
+  const seconds = Math.max(0, Math.floor((Date.now() - timestamp) / 1000))
+  if (seconds < 45) return 'Just now'
+  if (seconds < 3600) return `${Math.floor(seconds / 60)}m ago`
+  if (seconds < 86400) return `${Math.floor(seconds / 3600)}h ago`
+  if (seconds < 604800) return `${Math.floor(seconds / 86400)}d ago`
+  if (seconds < 2592000) return `${Math.floor(seconds / 604800)}w ago`
+  if (seconds < 31536000) return `${Math.floor(seconds / 2592000)}mo ago`
+  return `${Math.floor(seconds / 31536000)}y ago`
+}
 const currencySymbol = (value: string | null) => {
   const raw = (value ?? '').trim()
   const key = raw.toLowerCase().replace(/[^a-z0-9]/g, '')
@@ -374,8 +386,8 @@ export default function App() {
       <div className="header-actions">
         <button className="post-button" onClick={() => session ? setPostOpen(true) : openAuth()}><Plus size={16}/> Post a Job</button>
         {session && <div className="notification-wrap">
-          <button className="notification-button" type="button" aria-label="Notifications" aria-expanded={notificationsOpen} onClick={() => { const opening = !notificationsOpen; setNotificationsOpen(opening); if (opening && session && supabase) { const readAt = new Date().toISOString(); setNotifications(current => current.map(item => item.read_at ? item : { ...item, read_at: readAt })); void (async () => { const { error: markReadError } = await supabase!.from('notifications').update({ read_at: readAt }).eq('recipient_id', session.user.id).is('read_at', null); if (markReadError) { console.error('Could not mark notifications as read:', markReadError.message); return; } const { data, error: refreshError } = await supabase!.from('notifications').select('id,title,body,notification_type,data,read_at,created_at').eq('recipient_id', session.user.id).neq('notification_type', 'new_message').order('created_at', { ascending: false }).limit(30); if (!refreshError && data) setNotifications(data as typeof notifications); })(); } }}><Bell size={18}/>{!notificationsOpen && notifications.some(item => !item.read_at) && <span className="notification-dot"/>}</button>
-          {notificationsOpen && <div className="notification-menu"><div className="notification-menu-heading">Notifications</div>{notifications.length ? notifications.slice(0,12).map(item => <button className={item.read_at ? 'notification-item' : 'notification-item unread'} key={item.id} onClick={() => void openNotification(item)}><strong>{item.title}</strong><span>{item.notification_type === "new_message" ? `From ${item.body.replace(/ sent you a message$/i, "")}` : item.body}</span><small>{new Date(item.created_at).toLocaleString()}</small></button>) : <p className="notification-empty">You're all caught up.</p>}</div>}
+          <button className="notification-button" type="button" aria-label="Notifications" aria-expanded={notificationsOpen} onClick={() => setNotificationsOpen(open => !open)}><Bell size={18}/>{!notificationsOpen && notifications.some(item => !item.read_at) && <span className="notification-dot"/>}</button>
+          {notificationsOpen && <div className="notification-menu"><div className="notification-menu-heading">Notifications</div>{notifications.length ? notifications.slice(0,12).map(item => <button className={item.read_at ? 'notification-item' : 'notification-item unread'} key={item.id} onClick={() => void openNotification(item)}><strong>{item.title}</strong><span>{item.notification_type === "new_message" ? `From ${item.body.replace(/ sent you a message$/i, "")}` : item.body}</span><small title={new Date(item.created_at).toLocaleString()}>{notificationTimestamp(item.created_at)}</small></button>) : <p className="notification-empty">You're all caught up.</p>}</div>}
         </div>}
         {session ? <div className="account-wrap">
           <button className="account-button" onClick={() => setProfileMenu(v => !v)} aria-label="Account menu"><UserRound size={17}/></button>
