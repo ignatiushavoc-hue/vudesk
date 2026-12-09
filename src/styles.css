@@ -4951,3 +4951,111 @@ button, .themed-select-trigger, .message-report-select-trigger {
 @media (prefers-reduced-motion:reduce) {
   *,*::before,*::after { scroll-behavior:auto!important; }
 }
+
+
+/* Final mobile corrections: keep compact controls square and chat controls on one row. */
+@media (max-width:760px) {
+  .site-header .mobile-menu-toggle {
+    box-sizing:border-box;
+    width:36px !important;
+    min-width:36px !important;
+    height:36px !important;
+    min-height:36px !important;
+    padding:0 !important;
+    border-radius:8px !important;
+  }
+  .mobile-drawer-head button {
+    box-sizing:border-box;
+    width:38px !important;
+    min-width:38px !important;
+    height:38px !important;
+    min-height:38px !important;
+    padding:0 !important;
+    border-radius:8px !important;
+  }
+
+  .messages-thread-header {
+    display:flex;
+    flex-wrap:nowrap !important;
+    align-items:center;
+    gap:7px;
+    min-width:0;
+  }
+  .messages-thread-person {
+    flex:1 1 0 !important;
+    min-width:0;
+  }
+  .messages-thread-person strong,
+  .messages-thread-person small {
+    overflow:hidden;
+    text-overflow:ellipsis;
+    white-space:nowrap;
+  }
+  .messages-thread-actions {
+    display:flex !important;
+    flex:0 0 auto !important;
+    flex-wrap:nowrap !important;
+    align-items:center;
+    gap:5px !important;
+    width:auto !important;
+    margin-left:auto !important;
+  }
+  .messages-thread-actions button {
+    box-sizing:border-box;
+    flex:0 0 32px !important;
+    width:32px !important;
+    min-width:32px !important;
+    max-width:32px !important;
+    height:32px !important;
+    min-height:32px !important;
+    max-height:32px !important;
+    padding:0 !important;
+    gap:0;
+    border-radius:7px;
+    font-size:0 !important;
+  }
+  .messages-thread-actions button svg {
+    width:15px;
+    height:15px;
+  }
+
+  .messages-composer-field {
+    display:flex;
+    align-items:center;
+    min-height:48px;
+    padding:0 7px 0 0;
+  }
+  .messages-composer textarea {
+    flex:1 1 auto;
+    align-self:stretch;
+    width:0;
+    min-height:48px;
+    height:48px;
+    padding:11px 12px;
+    line-height:1.45;
+    box-sizing:border-box;
+  }
+  .messages-composer .messages-send-button {
+    position:static !important;
+    flex:0 0 36px !important;
+    width:36px !important;
+    min-width:36px !important;
+    max-width:36px !important;
+    height:36px !important;
+    min-height:36px !important;
+    max-height:36px !important;
+    margin:0;
+    padding:0 !important;
+    border-radius:7px;
+  }
+}
+@media (max-width:360px) {
+  .messages-thread-header { gap:5px; }
+  .messages-thread-actions { gap:3px !important; }
+  .messages-thread-actions button {
+    flex-basis:30px !important;
+    width:30px !important;
+    min-width:30px !important;
+    max-width:30px !important;
+  }
+}
