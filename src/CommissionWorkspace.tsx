@@ -62,6 +62,22 @@ export default function CommissionWorkspace({ userId }: { userId: string }) {
   }, [userId])
 
   useEffect(() => { void load() }, [load])
+  useEffect(() => {
+    const token = new URLSearchParams(window.location.search).get('commission_invite')
+    if (!token || !supabase) return
+    window.history.replaceState(null, '', window.location.pathname + window.location.hash)
+    let alive = true
+    const accept = async () => {
+      const { data, error: inviteError } = await supabase.rpc('accept_commission_invite', { p_token: token })
+      if (!alive) return
+      if (inviteError || !data) { setError(inviteError?.message ?? 'This invitation could not be accepted.'); return }
+      setNotice('Commission invitation accepted. The project is now linked to your account.')
+      setSelectedId(String(data))
+      await load()
+    }
+    void accept()
+    return () => { alive = false }
+  }, [load])
 
   const selected = useMemo(() => items.find(item => item.id === selectedId) ?? null, [items, selectedId])
   const selectedPayments = useMemo(() => selected ? payments.filter(payment => payment.commission_id === selected.id) : [], [payments, selected])
