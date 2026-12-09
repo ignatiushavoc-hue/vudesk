@@ -5292,3 +5292,78 @@ select,
     align-self:center !important;
   }
 }
+
+
+/* Commission workspace */
+.commission-workspace{width:min(1120px,100%);margin:0 auto;padding:34px 0 64px;color:var(--text-primary)}
+.commission-heading{display:flex;align-items:flex-end;justify-content:space-between;gap:18px;margin-bottom:26px}
+.commission-heading h1{margin:0;font-size:clamp(27px,3vw,36px);letter-spacing:-.04em}
+.commission-heading p{margin:8px 0 0;color:var(--text-muted);font-size:14px}
+.commission-heading-actions{display:flex;align-items:center;gap:9px}
+.commission-secondary{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:40px;padding:0 13px;border:1px solid var(--border);border-radius:7px;background:transparent;color:var(--text-primary);font:inherit;font-size:13px;cursor:pointer}
+.commission-secondary:disabled{opacity:.55;cursor:default}
+.commission-alert{padding:12px 14px;border-radius:7px;margin:0 0 14px;font-size:13px;overflow-wrap:anywhere}
+.commission-error{background:rgba(190,55,55,.1);color:var(--text-primary);border:1px solid rgba(190,55,55,.3)}
+.commission-notice{background:rgba(125,145,80,.12);border:1px solid rgba(125,145,80,.3);color:var(--text-primary)}
+.commission-empty{min-height:230px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;border:1px dashed var(--border);border-radius:9px;color:var(--text-muted);text-align:center;padding:28px}
+.commission-empty strong{color:var(--text-primary);font-size:16px}
+.commission-empty span{max-width:430px;font-size:13px;line-height:1.6}
+.commission-empty .post-button{margin-top:8px}
+.commission-list{display:flex;flex-direction:column;gap:10px}
+.commission-row{border:1px solid var(--border);border-radius:8px;background:var(--surface);overflow:hidden}
+.commission-row.selected{border-color:var(--accent,#a6a66b)}
+.commission-row-main{width:100%;display:grid;grid-template-columns:minmax(0,1.7fr) auto minmax(110px,.7fr) minmax(95px,.45fr);align-items:center;gap:16px;text-align:left;padding:17px 18px;background:transparent;border:0;color:inherit;cursor:pointer}
+.commission-row-title{display:flex;flex-direction:column;gap:5px;min-width:0}
+.commission-row-title strong{font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.commission-row-title small,.commission-row-date{font-size:12px;color:var(--text-muted)}
+.commission-status{display:inline-flex;align-items:center;white-space:nowrap;padding:5px 8px;border:1px solid var(--border);border-radius:5px;font-size:11px;color:var(--text-secondary)}
+.commission-row-amount{font-size:13px;font-weight:600}
+.commission-detail{border-top:1px solid var(--border);padding:18px;display:flex;flex-direction:column;gap:18px}
+.commission-detail>p{margin:0;color:var(--text-secondary);font-size:13px;line-height:1.65;white-space:pre-wrap}
+.commission-detail-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+.commission-detail-grid span{display:flex;flex-direction:column;gap:6px;min-width:0}
+.commission-detail-grid small{font-size:11px;color:var(--text-muted)}
+.commission-detail-grid strong{font-size:13px;overflow-wrap:anywhere}
+.commission-detail-actions{display:flex;align-items:flex-end;gap:12px;flex-wrap:wrap}
+.commission-detail-actions label,.commission-modal label,.commission-payment-form label{display:flex;flex-direction:column;gap:7px;font-size:12px;color:var(--text-secondary)}
+.commission-detail-actions select,.commission-modal input,.commission-modal select,.commission-modal textarea,.commission-payment-form input,.commission-payment-form select,.commission-payment-form textarea{box-sizing:border-box;width:100%;min-height:40px;padding:9px 11px;border:1px solid var(--border);border-radius:6px;background:var(--background);color:var(--text-primary);font:inherit;font-size:13px}
+.commission-detail-actions select{min-width:190px}
+.commission-linked{font-size:12px;color:var(--text-muted);padding:10px 0}
+.commission-payments{border-top:1px solid var(--border);padding-top:17px;display:flex;flex-direction:column;gap:13px}
+.commission-subheading{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.commission-subheading h3{margin:0;font-size:14px}
+.commission-subheading span,.commission-muted{font-size:12px;color:var(--text-muted)}
+.commission-payment-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.commission-payment-row{display:grid;grid-template-columns:1fr auto;gap:5px 12px;padding:11px;border:1px solid var(--border);border-radius:6px;font-size:12px}
+.commission-payment-row>span,.commission-payment-row small{color:var(--text-muted)}
+.commission-payment-row strong{font-size:12px}
+.commission-payment-row small{grid-column:1/-1;overflow-wrap:anywhere}
+.commission-payment-form{display:flex;flex-direction:column;gap:11px;padding:14px;border:1px solid var(--border);border-radius:7px}
+.commission-form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.commission-payment-form textarea,.commission-modal textarea{resize:vertical}
+.commission-payment-form .post-button{align-self:flex-start}
+.commission-client-note{font-size:12px;color:var(--text-muted);line-height:1.6}
+.commission-modal{width:min(620px,calc(100vw - 28px));max-height:min(88vh,820px);overflow:auto;padding:22px;background:var(--surface);border:1px solid var(--border);border-radius:10px;color:var(--text-primary)}
+.commission-modal-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:18px}
+.commission-modal-head h2{margin:0;font-size:20px;letter-spacing:-.025em}
+.commission-modal form{display:flex;flex-direction:column;gap:14px}
+.commission-modal-actions{display:flex;justify-content:flex-end;gap:9px;margin-top:6px}
+@media(max-width:760px){
+ .commission-workspace{padding:24px 0 40px}
+ .commission-heading{align-items:flex-start;flex-direction:column}
+ .commission-heading-actions{width:100%}
+ .commission-heading-actions button{flex:1}
+ .commission-row-main{grid-template-columns:minmax(0,1fr) auto;gap:8px 12px;padding:14px}
+ .commission-row-title{grid-column:1/-1}
+ .commission-row-amount{grid-column:1}
+ .commission-row-date{grid-column:2;grid-row:2;text-align:right}
+ .commission-status{grid-column:2;grid-row:1;justify-self:end}
+ .commission-detail{padding:14px}
+ .commission-detail-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .commission-payment-list{grid-template-columns:1fr}
+}
+@media(max-width:420px){
+ .commission-form-grid{grid-template-columns:1fr}
+ .commission-subheading{align-items:flex-start;flex-direction:column}
+ .commission-modal{padding:17px}
+}
