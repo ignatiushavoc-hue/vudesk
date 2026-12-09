@@ -4558,3 +4558,89 @@ select,
 .notification-item.unread:hover {
   background:color-mix(in srgb,var(--accent) 14%,var(--panel));
 }
+
+
+/* Readability pass: bring small supporting text closer to YouTube Jobs' scale
+   without inflating headings, controls, or compact icon-only UI. */
+.job-meta,
+.talent-info p,
+.talent-info h3 span,
+.talent-status,
+.job-side > span,
+.results-heading > div > span,
+.pagination,
+.empty-results,
+.detail-poster,
+.detail-disclaimer,
+.post-modal label,
+.post-modal-foot p,
+.optional,
+.form-error,
+.auth-back,
+.auth-heading p,
+.auth-form > label,
+.auth-switch,
+.notification-item span,
+.notification-item small,
+.sent-application-main p,
+.sent-application-footer,
+.application-status,
+.contact-methods-heading p,
+.contact-method-copy span,
+.contact-method-copy small,
+.connection-inline-note,
+.connection-response-actions > span,
+.connection-details-heading span,
+.connection-contact-grid h4,
+.connection-contact-grid li strong,
+.connection-contact-grid li span {
+  font-size:12px;
+}
+.job-category,
+.skill-tags span,
+.job-side strong,
+.filter-row select,
+.text-link,
+.post-modal input,
+.post-modal textarea,
+.auth-form input,
+.auth-tabs button,
+.application-card-meta,
+.application-review-actions button,
+.contact-method-toggle,
+.contact-method-remove,
+.connection-response-actions button,
+.connection-disconnect {
+  font-size:11px;
+}
+.site-footer,
+.intro-stat span,
+.detail-poster-date,
+.sent-application-category,
+.contact-method-copy small,
+.connection-contact-grid h4 {
+  font-size:11px;
+}
+.job-title-line h3,
+.talent-info h3 {
+  font-size:15px;
+}
+@media(max-width:760px) {
+  .main-nav button { font-size:12px; }
+  .page-intro p { font-size:12px; }
+  .search-input-wrap input { font-size:12px; }
+  .filter-row select { font-size:11px; }
+  .job-title-line h3 { font-size:13px; }
+  .job-meta { font-size:11px; }
+  .job-side strong { font-size:11px; }
+  .job-side > span { font-size:10px; }
+  .talent-info h3 { font-size:13px; }
+  .talent-info p { font-size:11px; }
+  .talent-status { font-size:11px; }
+  .site-footer { font-size:10px; }
+  .intro-stat span { font-size:10px; }
+}
+@media(max-width:420px) {
+  .job-side strong { font-size:10px; }
+  .job-side > span { font-size:10px; }
+}
