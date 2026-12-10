@@ -5342,7 +5342,7 @@ select,
 .commission-form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 .commission-payment-form textarea,.commission-modal textarea{resize:vertical}
 .commission-payment-form .post-button{align-self:flex-start}
-.commission-client-note{font-size:12px;color:var(--text-muted);line-height:1.6}
+.commission-client-note{display:flex;flex-direction:column;align-items:flex-start;gap:10px;font-size:12px;color:var(--text-muted);line-height:1.6}.commission-client-note p{margin:0}
 .commission-modal{width:min(620px,calc(100vw - 28px));max-height:min(88vh,820px);overflow:auto;padding:22px;background:var(--surface);border:1px solid var(--border);border-radius:10px;color:var(--text-primary)}
 .commission-modal-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:18px}
 .commission-modal-head h2{margin:0;font-size:20px;letter-spacing:-.025em}
