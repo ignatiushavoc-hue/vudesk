@@ -14,7 +14,7 @@ export function profileMediaPath(value: string | null): string | null {
 export async function signProfileAvatar<T extends ProfileMediaRecord>(profile: T): Promise<T> {
   const path = profileMediaPath(profile.avatar_url)
   if (!path || !supabase) return profile
-  const { data, error } = await supabase.storage.from('profile-media').createSignedUrl(path, 300)
+  const { data, error } = await supabase.storage.from('profile-media').createSignedUrl(path, 3600)
   return { ...profile, avatar_url: error ? null : data.signedUrl }
 }
 
