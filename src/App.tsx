@@ -793,9 +793,13 @@ function ThemedSelect({ value, onChange, options }: { value: string; onChange: (
   </div>
 }
 
-function PostJobModal({ onClose, onCreated, userId }: { onClose: () => void; onCreated: (job: Job) => void; userId: string }) {
+function PostJobModal({ onClose, onCreated, userId, initialJob, onUpdated }: { onClose: () => void; onCreated?: (job: Job) => void; userId: string; initialJob?: Job; onUpdated?: (job: Job) => void }) {
   const [form, setForm] = useState<{ title: string; category: string; description: string; requirements: string; skills: string[]; budget_type: string; budget_min: string; budget_max: string; budget_currency: string; positions_count: string }>({ title: '', category: 'clothing_fashion', description: '', requirements: '', skills: [], budget_type: 'not_specified', budget_min: '', budget_max: '', budget_currency: 'USD', positions_count: '1' })
   const [busy, setBusy] = useState(false); const [error, setError] = useState('')
+  useEffect(() => {
+    if (!initialJob) return
+    setForm({ title: initialJob.title, category: initialJob.category, description: initialJob.description, requirements: initialJob.requirements ?? '', skills: initialJob.skills ?? [], budget_type: initialJob.budget_type, budget_min: initialJob.budget_min == null ? '' : String(initialJob.budget_min), budget_max: initialJob.budget_max == null ? '' : String(initialJob.budget_max), budget_currency: initialJob.budget_currency ?? 'USD', positions_count: String(initialJob.positions_count) })
+  }, [initialJob?.id])
   const [skillInput, setSkillInput] = useState('')
   function addSkill() {
     const skill = skillInput.trim().replace(/,$/, '')
@@ -810,13 +814,17 @@ function PostJobModal({ onClose, onCreated, userId }: { onClose: () => void; onC
     e.preventDefault(); if (!supabase) return
     setBusy(true); setError('')
     const payload = { poster_id: userId, title: form.title.trim(), category: form.category, job_type: 'one_off', description: form.description.trim(), requirements: form.requirements.trim() || null, skills: form.skills, budget_type: form.budget_type, budget_min: ['fixed','range'].includes(form.budget_type) ? Number(form.budget_min) : null, budget_max: form.budget_type === 'range' ? Number(form.budget_max) : null, budget_currency: ['fixed','range'].includes(form.budget_type) ? form.budget_currency : null, positions_count: Number(form.positions_count), status: 'open' }
-    const { data, error: insertError } = await supabase.from('jobs').insert(payload).select('id, poster_id, title, category, job_type, description, requirements, skills, budget_type, budget_min, budget_max, budget_currency, positions_count, status, published_at, created_at').single()
-    if (insertError) { setError(insertError.message); setBusy(false); return }
-    onCreated(data as Job)
+    const columns = 'id, poster_id, title, category, job_type, description, requirements, skills, budget_type, budget_min, budget_max, budget_currency, positions_count, status, published_at, created_at'
+    const result = initialJob
+      ? await supabase.from('jobs').update({ title: payload.title, category: payload.category, description: payload.description, requirements: payload.requirements, skills: payload.skills, budget_type: payload.budget_type, budget_min: payload.budget_min, budget_max: payload.budget_max, budget_currency: payload.budget_currency, positions_count: payload.positions_count }).eq('id', initialJob.id).eq('poster_id', userId).select(columns).single()
+      : await supabase.from('jobs').insert(payload).select(columns).single()
+    if (result.error) { setError(result.error.message); setBusy(false); return }
+    if (initialJob) onUpdated?.(result.data as Job)
+    else onCreated?.(result.data as Job)
   }
   const set = (key: keyof typeof form, value: string) => setForm(current => ({ ...current, [key]: value }))
   return <div className="detail-backdrop" onMouseDown={e => { if (e.target === e.currentTarget) onClose() }}><section className="post-modal" role="dialog" aria-modal="true">
-    <div className="modal-top"><div><h2>Post a job</h2></div><button className="detail-close" onClick={onClose}><X size={18}/></button></div>
+    <div className="modal-top"><div><h2>{initialJob ? 'Edit job listing' : 'Post a job'}</h2></div><button className="detail-close" onClick={onClose}><X size={18}/></button></div>
     <form onSubmit={submit}>
       <label>Job title<input value={form.title} onChange={e => set('title',e.target.value)} required minLength={3} maxLength={120} placeholder="e.g. Custom streetwear texture artist"/></label>
       <label>Category<ThemedSelect value={form.category} onChange={v => set("category",v)} options={categories.slice(1).map(([value,label]) => ({value,label}))}/></label>
@@ -826,7 +834,7 @@ function PostJobModal({ onClose, onCreated, userId }: { onClose: () => void; onC
       <div className="form-two"><label>Budget type<ThemedSelect value={form.budget_type} onChange={v => set("budget_type",v)} options={[{value:"not_specified",label:"Not specified"},{value:"negotiable",label:"Negotiable"},{value:"fixed",label:"Fixed amount"},{value:"range",label:"Range"}]}/></label><label>Creators needed<input type="number" min="1" max="100" value={form.positions_count} onChange={e => set('positions_count',e.target.value)} required/></label></div>
       {['fixed','range'].includes(form.budget_type) && <div className="form-two"><label>{form.budget_type === 'range' ? 'Minimum' : 'Amount'}<input type="number" min="0" step="0.01" value={form.budget_min} onChange={e => set('budget_min',e.target.value)} required/></label>{form.budget_type === 'range' && <label>Maximum<input type="number" min="0" step="0.01" value={form.budget_max} onChange={e => set('budget_max',e.target.value)} required/></label>}<label>Currency<ThemedSelect value={form.budget_currency} onChange={v => set("budget_currency",v)} options={["USD","NGN","EUR","GBP","CAD","AUD","ZAR","IMVU_CREDITS"].map(v => ({value:v,label:v === "IMVU_CREDITS" ? "IMVU Credits" : v}))}/></label></div>}
       {error && <p className="form-error">{error}</p>}
-      <div className="post-modal-foot"><p>Listings are public for 30 days. VUDesk does not handle payments.</p><button className="post-button" disabled={busy}>{busy ? 'Publishing…' : 'Publish listing'} <ArrowUpRight size={16}/></button></div>
+      <div className="post-modal-foot"><p>Listings are public for 30 days. VUDesk does not handle payments.</p><button className="post-button" disabled={busy}>{busy ? (initialJob ? 'Saving…' : 'Publishing…') : (initialJob ? 'Save changes' : 'Publish listing')} <ArrowUpRight size={16}/></button></div>
     </form>
   </section></div>
 }
