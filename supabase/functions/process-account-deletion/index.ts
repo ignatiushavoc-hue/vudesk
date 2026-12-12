@@ -140,6 +140,7 @@ Deno.serve(async (req) => {
       display_name: "Deleted user",
       imvu_username: anonymizedUsername,
       avatar_url: null,
+      banner_url: null,
       bio: null,
       specialties: [],
       services: [],
