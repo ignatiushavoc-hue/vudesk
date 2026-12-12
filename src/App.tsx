@@ -577,7 +577,7 @@ export default function App() {
         </div>
       </section>
     </div>}
-    {settingsOpen && session && <SettingsModal userId={session.user.id} theme={theme} onThemeChange={setTheme} onVisibilityChanged={visibility => setProfiles(current => current.map(profile => profile.id === session.user.id ? { ...profile, profile_visibility: visibility } : profile).filter(profile => profile.profile_visibility !== 'hidden'))} onClose={() => setSettingsOpen(false)} />}
+    {settingsOpen && session && <SettingsModal userId={session.user.id} theme={theme} onThemeChange={setTheme} onVisibilityChanged={visibility => setProfiles(current => current.map(profile => profile.id === session.user.id ? { ...profile, profile_visibility: visibility } : profile).filter(profile => profile.profile_visibility !== 'hidden'))} onDeleted={() => { setProfiles(current => current.filter(profile => profile.id !== session.user.id)); setSettingsOpen(false); setProfileMenu(false); setMobileMenuOpen(false); setSelectedCreator(null); setSelectedJob(null); }} onClose={() => setSettingsOpen(false)} />}
     {profileEditOpen && session && <ProfileEditorModal userId={session.user.id} onClose={() => { setProfileEditOpen(false); setProfileMenu(false) }} onSaved={profile => { setProfiles(current => [...current.filter(item => item.id !== profile.id), profile]); setProfileEditOpen(false); setProfileMenu(false) }} />}
     {postOpen && <PostJobModal onClose={() => setPostOpen(false)} onCreated={job => { setJobs(current => [job, ...current]); setPostOpen(false); setSelectedJob(job) }} userId={session!.user.id} />}
     {applyOpen && selectedJob && session && <ApplyModal job={selectedJob} userId={session.user.id} onClose={() => setApplyOpen(false)} onSubmitted={() => { setApplyOpen(false); setSelectedJob(null) }}/>}
@@ -790,7 +790,7 @@ function ProfileEditorModal({ userId, onClose, onSaved }: { userId: string; onCl
 }
 
 
-function SettingsModal({ userId, theme, onThemeChange, onVisibilityChanged, onClose }: { userId: string; theme: 'system' | 'light' | 'dark'; onThemeChange: (value: 'system' | 'light' | 'dark') => void; onVisibilityChanged: (value: string) => void; onClose: () => void }) {
+function SettingsModal({ userId, theme, onThemeChange, onVisibilityChanged, onDeleted, onClose }: { userId: string; theme: 'system' | 'light' | 'dark'; onThemeChange: (value: 'system' | 'light' | 'dark') => void; onVisibilityChanged: (value: string) => void; onDeleted: () => void; onClose: () => void }) {
   const [visibility, setVisibility] = useState('public')
   const [busy, setBusy] = useState(true)
   const [saving, setSaving] = useState(false)
@@ -834,13 +834,13 @@ function SettingsModal({ userId, theme, onThemeChange, onVisibilityChanged, onCl
         <div className="post-modal-foot"><span/><button className="post-button" disabled={saving}>{saving ? 'Saving…' : 'Save settings'}</button></div>
       </form>}
       <ContactMethodsManager userId={userId}/>
-      <AccountDeletionSection userId={userId}/>
+      <AccountDeletionSection userId={userId} onDeleted={onDeleted}/>
     </section>
   </div>
 }
 
 
-function AccountDeletionSection({ userId }: { userId: string }) {
+function AccountDeletionSection({ userId, onDeleted }: { userId: string; onDeleted: () => void }) {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [loading, setLoading] = useState(true)
@@ -884,7 +884,9 @@ function AccountDeletionSection({ userId }: { userId: string }) {
         throw new Error(typeof data?.error === 'string' ? data.error : 'The deletion service did not confirm completion. Your account has not been signed out.')
       }
 
-      setNotice('Your account has been permanently deleted.')
+      // Remove the deleted creator from discovery and close settings before
+      // ending the local session; no page reload is needed.
+      onDeleted()
       setPassword('')
       await supabase.auth.signOut()
     } catch (caught) {
