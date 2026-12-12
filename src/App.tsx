@@ -10,7 +10,6 @@ import CommissionWorkspace from './CommissionWorkspace'
 import CommissionMarketplace from './CommissionMarketplace'
 import ModerationDashboard from './ModerationDashboard'
 import PortfolioManager, { CreatorPortfolio } from './PortfolioManager'
-import MyJobs from './MyJobs'
 import { supabase } from './lib/supabase'
 import { ArrowUpRight, Search, SlidersHorizontal, BriefcaseBusiness, Plus, X, ChevronLeft, ChevronRight, Clock3, LogOut, UserRound, Menu, Settings, Bell, MessageCircle, ShieldCheck } from 'lucide-react'
 
@@ -570,6 +569,53 @@ export default function App() {
     {applyOpen && selectedJob && session && <ApplyModal job={selectedJob} userId={session.user.id} onClose={() => setApplyOpen(false)} onSubmitted={() => { setApplyOpen(false); setSelectedJob(null) }}/>}
   </div>
 }
+
+
+
+function MyJobs({ userId }: { userId: string }) {
+  const [jobs, setJobs] = useState<Job[]>([])
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState('')
+  const [editing, setEditing] = useState<Job | null>(null)
+  const [busyId, setBusyId] = useState<string | null>(null)
+
+  const load = async () => {
+    if (!supabase) { setError('Database connection is unavailable.'); setLoading(false); return }
+    setLoading(true); setError('')
+    const { data, error: queryError } = await supabase.from('jobs')
+      .select('id, poster_id, title, category, job_type, description, requirements, skills, budget_type, budget_min, budget_max, budget_currency, positions_count, status, published_at, created_at')
+      .eq('poster_id', userId).order('created_at', { ascending: false }).limit(100)
+    if (queryError) setError(queryError.message)
+    else setJobs((data ?? []) as Job[])
+    setLoading(false)
+  }
+
+  useEffect(() => { void load() }, [userId])
+
+  async function changeStatus(job: Job) {
+    if (!supabase || busyId) return
+    const nextStatus = job.status === 'open' ? 'closed' : 'open'
+    setBusyId(job.id); setError('')
+    const { data, error: updateError } = await supabase.from('jobs').update({ status: nextStatus })
+      .eq('id', job.id).eq('poster_id', userId)
+      .select('id, poster_id, title, category, job_type, description, requirements, skills, budget_type, budget_min, budget_max, budget_currency, positions_count, status, published_at, created_at').maybeSingle()
+    if (updateError || !data) setError(updateError?.message ?? 'This listing could not be updated. Refresh and try again.')
+    else setJobs(current => current.map(item => item.id === job.id ? data as Job : item))
+    setBusyId(null)
+  }
+
+  return <section className="my-jobs-page">
+    <div className="my-jobs-heading"><div><h1>My Jobs</h1><p>Manage the opportunities you have posted.</p></div><button className="commission-secondary" onClick={() => void load()} disabled={loading}><RefreshCw size={15}/> Refresh</button></div>
+    {error && <p className="my-jobs-error">{error}</p>}
+    {loading ? <div className="empty-results">Loading your job listings…</div> : jobs.length === 0 ? <div className="empty-results"><BriefcaseBusiness size={24}/><strong>You haven't posted any jobs yet</strong><span>Your job listings will appear here after you publish one.</span></div> :
+      <div className="my-jobs-list">{jobs.map(job => <article className="my-job-row" key={job.id}>
+        <div className="my-job-copy"><div className="my-job-title"><h2>{job.title}</h2><span className={job.status === 'open' ? 'my-job-status is-open' : 'my-job-status'}>{job.status === 'open' ? 'Published' : job.status === 'expired' ? 'Expired' : 'Closed'}</span></div><p>{categoryName(job.category)} · {money(job)} · Posted {shortDate(job.published_at ?? job.created_at)}</p></div>
+        <div className="my-job-actions"><button className="outline-button" onClick={() => setEditing(job)}>Edit</button>{job.status !== 'expired' && <button className="outline-button" disabled={busyId === job.id} onClick={() => void changeStatus(job)}>{busyId === job.id ? 'Saving…' : job.status === 'open' ? 'Close listing' : 'Reopen listing'}</button>}</div>
+      </article>)}</div>}
+    {editing && <PostJobModal key={editing.id} userId={userId} initialJob={editing} onClose={() => setEditing(null)} onUpdated={updated => { setJobs(current => current.map(job => job.id === updated.id ? updated : job)); setEditing(null) }}/>}
+  </section>
+}
+
 
 
 function CreatorProfileModal({ profile, jobs, onClose, onOpenJob }: { profile: Profile; jobs: Job[]; onClose: () => void; onOpenJob: (job: Job) => void }) {
