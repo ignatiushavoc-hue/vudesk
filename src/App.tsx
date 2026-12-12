@@ -200,14 +200,26 @@ export default function App() {
     return () => media.removeEventListener('change', applyTheme)
   }, [theme])
 
-  // Lock the document behind every modal while preserving the page's scroll position.
+  // Lock the document behind every modal and aggressively clear stale locks
+  // when the final modal closes (including when account deletion signs out).
   useEffect(() => {
-    const modalOpen = Boolean(selectedJob || selectedCreator || profileEditOpen || (settingsOpen && session) || postOpen || applyOpen || mobileMenuOpen)
-    if (!modalOpen) return
-
-    const scrollY = window.scrollY
     const body = document.body
     const html = document.documentElement
+    const modalOpen = Boolean(selectedJob || selectedCreator || profileEditOpen || (settingsOpen && session) || postOpen || applyOpen || mobileMenuOpen)
+
+    if (!modalOpen) {
+      const lockedTop = body.style.position === 'fixed' ? Math.abs(Number.parseInt(body.style.top || '0', 10)) : window.scrollY
+      html.style.overflow = ''
+      body.style.position = ''
+      body.style.top = ''
+      body.style.left = ''
+      body.style.right = ''
+      body.style.width = ''
+      window.scrollTo(0, Number.isFinite(lockedTop) ? lockedTop : 0)
+      return
+    }
+
+    const scrollY = window.scrollY
     const previous = {
       bodyPosition: body.style.position,
       bodyTop: body.style.top,
