@@ -47,6 +47,8 @@ export default function CommissionMarketplace({ userId, onMessage, onSignIn }: {
   const [listingForm, setListingForm] = useState(blankListing)
   const [requestForm, setRequestForm] = useState({ message: '', budget: '', currency: 'USD' })
   const [responseDrafts, setResponseDrafts] = useState<Record<string, string>>({})
+  const [listingSearch, setListingSearch] = useState('')
+  const [categoryFilter, setCategoryFilter] = useState('all')
 
   const load = useCallback(async () => {
     if (!supabase) { setError('VUDesk is not connected to its database.'); setLoading(false); return }
@@ -80,7 +82,9 @@ export default function CommissionMarketplace({ userId, onMessage, onSignIn }: {
   useEffect(() => { void load() }, [load])
   const peopleById = useMemo(() => new Map(people.map(person => [person.id, person])), [people])
   const myListings = listings.filter(item => item.creator_id === userId)
-  const visibleListings = listings.filter(item => item.status === 'published' && item.creator_id !== userId)
+  const visibleListings = listings.filter(item => item.status === 'published' && item.creator_id !== userId
+    && (categoryFilter === 'all' || item.category === categoryFilter)
+    && (!listingSearch.trim() || `${item.title} ${item.description} ${item.category}`.toLowerCase().includes(listingSearch.trim().toLowerCase())))
   const myRequests = requests.filter(item => item.client_id === userId)
   const incomingRequests = requests.filter(item => item.creator_id === userId)
 
@@ -173,14 +177,14 @@ export default function CommissionMarketplace({ userId, onMessage, onSignIn }: {
     </div>
     {error && <div className="commission-alert commission-error" role="alert">{error}</div>}
     {notice && <div className="commission-alert commission-notice" role="status">{notice}</div>}
-    {loading ? <div className="commission-empty">Loading commission listings…</div> : tab === 'browse' ? visibleListings.length ? <div className="commission-market-grid">{visibleListings.map(item => <article className="commission-market-card" key={item.id}>
+    {loading ? <div className="commission-empty">Loading commission listings…</div> : tab === 'browse' ? visibleListings.length ? <><div className="commission-market-filters"><input type="search" value={listingSearch} onChange={event => setListingSearch(event.target.value)} placeholder="Search services…" aria-label="Search commission services"/><select value={categoryFilter} onChange={event => setCategoryFilter(event.target.value)} aria-label="Filter by category"><option value="all">All categories</option>{categories.map(([value,label]) => <option key={value} value={value}>{label}</option>)}</select></div><div className="commission-market-grid">{visibleListings.map(item => <article className="commission-market-card" key={item.id}>
       <div className="commission-market-card-top"><span>{categories.find(([value]) => value === item.category)?.[1] ?? 'Creative work'}</span><strong>{priceLabel(item)}</strong></div>
       <h2>{item.title}</h2><p>{item.description}</p>
       <div className="commission-market-creator"><span>{personName(peopleById.get(item.creator_id))}</span>{peopleById.get(item.creator_id)?.imvu_username && <small>@{peopleById.get(item.creator_id)?.imvu_username}</small>}</div>
       <div className="commission-market-card-foot"><span>{item.turnaround_days ? `Typical turnaround: ${item.turnaround_days} days` : 'Turnaround agreed directly'}</span>
         {userId ? <button className="post-button" onClick={() => { setRequesting(item); setError('') }}>Request commission <ArrowUpRight size={15}/></button> : <button className="commission-secondary" onClick={onSignIn}>Sign in to request</button>}
       </div>
-    </article>)}</div> : <div className="commission-empty"><strong>No published services yet</strong><span>When creators publish commission listings, they will appear here.</span></div>
+    </article>)}</div></> : <div className="commission-empty"><strong>{listingSearch || categoryFilter !== 'all' ? 'No matching services' : 'No published services yet'}</strong><span>{listingSearch || categoryFilter !== 'all' ? 'Try a different search or category.' : 'When creators publish commission listings, they will appear here.'}</span></div>
     : tab === 'listings' ? myListings.length ? <div className="commission-market-list">{myListings.map(item => <article className="commission-market-list-row" key={item.id}><div><strong>{item.title}</strong><span>{priceLabel(item)} · {item.status}</span><button type="button" className="commission-secondary" onClick={() => { setEditingListing(item); setListingForm({ title: item.title, description: item.description, category: item.category, pricing_type: item.pricing_type, price: item.price == null ? '' : String(item.price), currency: item.currency, turnaround_days: item.turnaround_days == null ? '' : String(item.turnaround_days) }); setListingOpen(true); setError('') }}>Edit listing</button></div><select value={item.status} disabled={saving} onChange={event => void changeListingStatus(item, event.target.value as Listing['status'])}><option value="draft">Draft</option><option value="published">Published</option><option value="paused">Paused</option><option value="archived">Archived</option></select></article>)}</div> : <div className="commission-empty"><strong>You haven't listed a service</strong><span>Publish a service so clients can find and request your work.</span>{isCreator && <button className="post-button" onClick={() => setListingOpen(true)}><Plus size={15}/> List a service</button>}</div>
     : <div className="commission-market-requests">
       {incomingRequests.length > 0 && <><h2>Requests for your services</h2>{incomingRequests.map(item => <article className="commission-request-card" key={item.id}><div className="commission-request-top"><strong>{personName(peopleById.get(item.client_id))}</strong><span>{item.status}</span></div><p>{item.message}</p><div className="commission-request-meta"><span>{item.budget == null ? 'Budget not specified' : money(item.budget, item.currency)}</span><time>{new Date(item.created_at).toLocaleDateString()}</time></div>{item.response_note && <p className="commission-muted">{item.response_note}</p>}{item.status === 'submitted' && <><label className="commission-response-note">Response note <span>Optional · Up to 2,000 characters</span><textarea rows={3} maxLength={2000} value={responseDrafts[item.id] ?? ''} onChange={event => setResponseDrafts(current => ({ ...current, [item.id]: event.target.value }))} placeholder="Add a short note about your decision or next steps."/></label><div className="commission-request-actions"><button className="commission-secondary" disabled={saving} onClick={() => void respond(item,'declined')}>Decline</button><button className="post-button" disabled={saving} onClick={() => void respond(item,'accepted')}>Accept request <ArrowUpRight size={15}/></button></div></>}{item.linked_commission_id && <button className="commission-secondary" onClick={() => onMessage(item.linked_commission_id!)}><MessageCircle size={15}/> Open conversation</button>}</article>)}</>}
