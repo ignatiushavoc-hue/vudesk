@@ -185,7 +185,8 @@ export default function ApplicationsDashboard({ userId, selectedApplicationId, o
     if (relatedError) { setError(relatedError.message); setSentBusy(false); return }
     const contactRows = contactsResult.data
     const jobsById = new Map(jobRows.map(job => [job.id, job]))
-    const peopleById = new Map(((peopleResult.data ?? []) as Applicant[]).map(person => [person.id, person]))
+    const signedPeople = await signProfileAvatars((peopleResult.data ?? []) as Applicant[])
+    const peopleById = new Map(signedPeople.map(person => [person.id, person]))
     const contactsByApplication = new Map(((contactRows ?? []) as ContactRequest[]).map(request => [request.application_id, request]))
     setSentItems(applications.map(application => {
       const job = jobsById.get(application.job_id) ?? null
