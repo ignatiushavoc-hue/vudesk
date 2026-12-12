@@ -1,6 +1,6 @@
 # VUDesk account-deletion dependency audit
 
-Status: staged implementation. Migrations 0054–0056 are applied in the project. The request queue, profile tombstones and shared-history foreign-key changes exist. Account deletion is not enabled in the frontend and the processor is not deployed.
+Status: staged implementation. Migrations 0054–0056 are applied in the project. Migration 0057 is a corrective policy migration and must be applied before deletion is enabled. The request queue, profile tombstones and shared-history foreign-key changes exist. Account deletion is not enabled in the frontend and the processor is not deployed.
 
 ## Why direct Auth deletion is unsafe
 
@@ -10,7 +10,7 @@ The schema contains cascading relationships from `auth.users` and `public.profil
 
 | Source | Dependent data | Deletion handling |
 |---|---|---|
-| `auth.users` | `profiles` | Migration 0055 removes the direct Auth FK; processor anonymizes and tombstones the profile. |
+| `auth.users` | `profiles` | Migration 0055 removes the direct Auth FK; processor anonymizes and tombstones the profile. Migration 0057 ensures tombstones stay hidden and moderator-hidden profiles remain non-public. |
 | `profiles` | jobs and applications | Jobs are closed; application and job history are retained through the tombstoned profile. |
 | `profiles` | portfolio items, commissions, commission listings, commission requests | Profile remains as a tombstone; listings are archived; shared history is retained where schema permits. |
 | `commissions` | `commission_payments` | Retained because the commission and profile tombstone remain. |
@@ -40,6 +40,8 @@ Required Edge Function secrets:
 - `SUPABASE_URL`
 - `SUPABASE_SERVICE_ROLE_KEY` — server-side only; never expose to the browser.
 - `ACCOUNT_DELETION_PROCESSOR_SECRET` — a separate long random secret.
+
+Migration 0057 restores the moderation-hidden predicate that migration 0055 accidentally omitted when replacing the public profile policy. Apply 0057 before proceeding.
 
 The processor has no scheduler and is not deployed automatically by GitHub. Deployment and invocation steps belong in `docs/account-deletion-operations.md`.
 
