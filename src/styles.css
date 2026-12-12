@@ -5559,3 +5559,11 @@ select,
 .creator-portfolio-card>div>p{margin:0;color:var(--text-secondary);font-size:11px;line-height:1.5;overflow-wrap:anywhere}
 @media(max-width:900px){.portfolio-manager{padding:26px 0 46px}.portfolio-manager-layout{grid-template-columns:1fr}.portfolio-form{order:0}.portfolio-items-panel{order:1}}
 @media(max-width:560px){.portfolio-manager-heading{align-items:flex-start;gap:12px}.portfolio-manager-heading>.outline-button{min-height:38px;padding:0 9px;font-size:12px}.portfolio-form,.portfolio-items-panel{padding:14px}.portfolio-manage-card{grid-template-columns:64px minmax(0,1fr);gap:10px}.portfolio-manage-media{width:64px;height:64px}.portfolio-manage-actions{grid-column:1/-1;max-width:none;justify-content:flex-start;padding-top:8px;border-top:1px solid var(--border)}.portfolio-manage-actions button{width:36px;height:36px}.creator-portfolio-grid{grid-template-columns:1fr 1fr}.portfolio-delete-confirm{flex-wrap:wrap}}
+
+
+/* Creator workspace overview */
+.commission-overview{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:0 0 22px}
+.commission-overview article{display:flex;flex-direction:column;gap:9px;min-width:0;padding:15px 16px;border:1px solid var(--border);border-radius:8px;background:var(--surface)}
+.commission-overview article span{color:var(--text-muted);font-size:12px;line-height:1.35}
+.commission-overview article strong{font-size:26px;line-height:1;font-weight:650;font-variant-numeric:tabular-nums;letter-spacing:-.03em}
+@media(max-width:760px){.commission-overview{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.commission-overview article{padding:13px}.commission-overview article strong{font-size:23px}}
