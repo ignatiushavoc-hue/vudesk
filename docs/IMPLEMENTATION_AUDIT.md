@@ -36,7 +36,7 @@ Legend:
 | Notifications | Implemented in code; audit required | In-app notifications and read state exist. Verify every event trigger, unread counts, deep links and duplicate prevention. No email/push delivery implementation found. |
 | Contact details | Implemented in code; audit required | Users manage contact methods; accepted connections can access enabled details. Verify privacy and disconnect/block revocation under real accounts. |
 | Commission management | Implemented in code; audit required | Creator workspace supports commission records, lifecycle controls, invite acceptance, client context, payment-history records and shared-inbox routing. Verify every lifecycle transition, permissions and payment-history immutability with separate accounts. |
-| Public commission requests | Implemented in code; audit required | Creators can publish/manage service listings; clients can submit requests, creators accept/decline with response notes, and accepted requests create linked commissions. Verify listing visibility, request withdrawal, duplicate prevention and blocked/suspended-account cases. |
+| Public commission requests | Implemented in code; migration pending | Creators can add up to eight listing-specific intake questions (short/long text, required/optional); clients answer them when requesting, and both parties can review submitted answers. Migration `0050` adds JSONB storage and database-side validation. Apply it, then verify required/optional answers, listing edits, request history, and blocked/suspended-account cases. |
 | Public commission board | Implemented in code; audit required | Public listings, search/category filters, listing visibility controls and request workflows are present. Verify public/private access, archived listing history and request-to-conversation routing. |
 | Client management | Implemented in code; audit required | Client details and accepted client links are surfaced through commission records and the shared inbox. Verify invite ownership and client privacy. |
 | Creator workspace / overview | Implemented in code; audit required | Commission workspace now shows live counts for active and completed creator commissions, submitted incoming requests and published services, alongside the existing commission manager. This is an operational summary, not a full analytics/reporting suite. Verify counts with separate creator/client accounts and empty/error states. |
@@ -49,7 +49,7 @@ Legend:
 
 ## Database migration inventory
 
-The repository contains 49 SQL migrations (`0001` through `0049`). They cover profiles/media, commissions and linked clients, private account data/age-assurance fields, jobs/applications, contact requests, notifications, moderation, portfolios/saved jobs, application media, messaging/realtime, message editing and messaging safety.
+The repository contains 50 SQL migrations (`0001` through `0050`). They cover profiles/media, commissions and linked clients, private account data/age-assurance fields, jobs/applications, contact requests, notifications, moderation, portfolios/saved jobs, application media, messaging/realtime, message editing and messaging safety, and creator-defined commission request forms.
 
 The presence of a migration is **not** proof it has been applied to the live Supabase project. Migration history and live schema must be checked before adding or changing database objects. Existing migrations should not be edited retroactively; use additive migrations.
 
@@ -57,7 +57,7 @@ The presence of a migration is **not** proof it has been applied to the live Sup
 
 1. **Stabilise the existing foundation** — verify live migrations, auth/session lifecycle, RLS/storage policies, profile privacy, application and messaging flows. Fix security/data-loss blockers before adding new modules.
 2. **Creator workspace and commission management** — creator overview, commission CRUD/status lifecycle, client records, invite/accept flow, commission conversation and delivery tracking.
-3. **Public commission forms** — creator form builder/settings, public form page, validation, submissions and creator review.
+3. **Public commission forms** — listing-specific question builder and client intake answers are implemented in code; apply migration `0050` and verify validation and request review end to end.
 4. **Public commission board** — discoverable listings, search/filtering and request-to-commission conversion.
 5. **Portfolio and creator presentation** — portfolio management and public display are now implemented; verify image uploads, public access and mobile behaviour. Saved jobs remain intentionally removed.
 6. **Moderation/admin tools** — report queues, evidence/context, moderator actions, suspension review and audit trail.
