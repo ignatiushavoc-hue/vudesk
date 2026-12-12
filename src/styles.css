@@ -5412,3 +5412,11 @@ select,
 .moderation-notice{border-color:rgba(125,145,80,.4);color:var(--text-primary)}
 .moderation-footnote{display:flex;align-items:flex-start;gap:8px;margin:16px 0 0;color:var(--text-muted);font-size:11px;line-height:1.5}
 @media(max-width:760px){.moderation-page{padding:24px 0 42px}.moderation-heading{align-items:flex-start;flex-direction:column}.moderation-heading>.commission-secondary{align-self:flex-start}.moderation-meta{grid-template-columns:1fr}.moderation-action-row{align-items:stretch;flex-direction:column}.moderation-action-row>*{width:100%}.moderation-suspend select{flex:1;min-width:0}.moderation-suspend button{flex:1}.moderation-report{padding:14px}}
+
+
+.moderation-context-toggle{margin:0 0 12px}
+.moderation-context{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:0 0 14px;padding:13px;border:1px solid var(--border);border-radius:6px;background:var(--background)}
+.moderation-context div{min-width:0}
+.moderation-context dt{margin-bottom:5px;font-size:10px;color:var(--text-muted);text-transform:capitalize}
+.moderation-context dd{margin:0;font-size:12px;line-height:1.55;white-space:pre-wrap;overflow-wrap:anywhere;color:var(--text-primary)}
+@media(max-width:760px){.moderation-context{grid-template-columns:1fr}}
