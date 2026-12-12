@@ -259,7 +259,7 @@ export default function MessagingInbox({ userId, initialConversationId, onConver
       const readAt = new Date().toISOString()
       await supabase.from('conversation_messages').update({ read_at: readAt }).in('id', unreadIds)
       setMessages(current => current.map(message => unreadIds.includes(message.id) ? { ...message, read_at: readAt } : message))
-      void loadInbox()
+      setUnreadConversationIds(current => current.filter(id => id !== conversationId))
     }
   }
 
