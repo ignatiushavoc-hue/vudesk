@@ -592,9 +592,8 @@ function MyJobs({ userId }: { userId: string }) {
 
   useEffect(() => { void load() }, [userId])
 
-  async function changeStatus(job: Job) {
+  async function changeStatus(job: Job, nextStatus: 'open' | 'paused' | 'closed') {
     if (!supabase || busyId) return
-    const nextStatus = job.status === 'open' ? 'closed' : 'open'
     setBusyId(job.id); setError('')
     const { data, error: updateError } = await supabase.from('jobs').update({ status: nextStatus })
       .eq('id', job.id).eq('poster_id', userId)
@@ -609,8 +608,8 @@ function MyJobs({ userId }: { userId: string }) {
     {error && <p className="my-jobs-error">{error}</p>}
     {loading ? <div className="empty-results">Loading your job listings…</div> : jobs.length === 0 ? <div className="empty-results"><BriefcaseBusiness size={24}/><strong>You haven't posted any jobs yet</strong><span>Your job listings will appear here after you publish one.</span></div> :
       <div className="my-jobs-list">{jobs.map(job => <article className="my-job-row" key={job.id}>
-        <div className="my-job-copy"><div className="my-job-title"><h2>{job.title}</h2><span className={job.status === 'open' ? 'my-job-status is-open' : 'my-job-status'}>{job.status === 'open' ? 'Published' : job.status === 'expired' ? 'Expired' : 'Closed'}</span></div><p>{categoryName(job.category)} · {money(job)} · Posted {shortDate(job.published_at ?? job.created_at)}</p></div>
-        <div className="my-job-actions"><button className="outline-button" onClick={() => setEditing(job)}>Edit</button>{job.status !== 'expired' && <button className="outline-button" disabled={busyId === job.id} onClick={() => void changeStatus(job)}>{busyId === job.id ? 'Saving…' : job.status === 'open' ? 'Close listing' : 'Reopen listing'}</button>}</div>
+        <div className="my-job-copy"><div className="my-job-title"><h2>{job.title}</h2><span className={job.status === 'open' ? 'my-job-status is-open' : 'my-job-status'}>{job.status === 'open' ? 'Published' : job.status === 'paused' ? 'Paused' : job.status === 'expired' ? 'Expired' : job.status === 'draft' ? 'Draft' : job.status === 'filled' ? 'Filled' : 'Closed'}</span></div><p>{categoryName(job.category)} · {money(job)} · Posted {shortDate(job.published_at ?? job.created_at)}</p></div>
+        <div className="my-job-actions"><button className="outline-button" onClick={() => setEditing(job)}>Edit</button>{busyId === job.id ? <button className="outline-button" disabled>Saving…</button> : job.status === 'open' ? <><button className="outline-button" onClick={() => void changeStatus(job, 'paused')}>Pause listing</button><button className="outline-button" onClick={() => void changeStatus(job, 'closed')}>Close listing</button></> : job.status === 'paused' ? <button className="outline-button" onClick={() => void changeStatus(job, 'open')}>Resume listing</button> : job.status === 'closed' ? <button className="outline-button" onClick={() => void changeStatus(job, 'open')}>Reopen listing</button> : null}</div>
       </article>)}</div>}
     {editing && <PostJobModal key={editing.id} userId={userId} initialJob={editing} onClose={() => setEditing(null)} onUpdated={updated => { setJobs(current => current.map(job => job.id === updated.id ? updated : job)); setEditing(null) }}/>}
   </section>
