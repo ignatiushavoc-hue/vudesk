@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { supabase } from './lib/supabase'
+import { signProfileAvatars } from './lib/profileMedia'
 import { ArrowLeft, ArrowRight, ArrowUpRight, BriefcaseBusiness, ExternalLink, Image as ImageIcon, RefreshCw, X, ChevronRight, MessageCircle } from 'lucide-react'
 
 type PostedJob = { id: string; title: string; category: string; status: string; created_at: string }
@@ -143,7 +144,8 @@ export default function ApplicationsDashboard({ userId, selectedApplicationId, o
       return { id: media.id, application_id: media.application_id, file_name: media.file_name, url: data?.signedUrl ?? '' }
     }))
     if (imageAccessFailed) setError('Some private work images could not be opened. Check that migration 0018 is applied and its storage policies are active.')
-    const peopleById = new Map(((peopleResult.data ?? []) as Applicant[]).map(person => [person.id, person]))
+    const signedPeople = await signProfileAvatars((peopleResult.data ?? []) as Applicant[])
+    const peopleById = new Map(signedPeople.map(person => [person.id, person]))
     const jobsById = new Map(postedJobs.map(job => [job.id, job]))
     const linksByApplication = new Map<string, LinkRow[]>()
     ;((linksResult.data ?? []) as LinkRow[]).forEach(link => linksByApplication.set(link.application_id, [...(linksByApplication.get(link.application_id) ?? []), link]))
