@@ -10,6 +10,7 @@ export default function AuthScreen({ onAuthenticated, initialMode = 'signup', on
   const [mode, setMode] = useState<AuthMode>(initialMode)
   const [displayName, setDisplayName] = useState('')
   const [imvuUsername, setImvuUsername] = useState('')
+  const [dateOfBirth, setDateOfBirth] = useState('')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [confirmPassword, setConfirmPassword] = useState('')
@@ -30,6 +31,17 @@ export default function AuthScreen({ onAuthenticated, initialMode = 'signup', on
     setError('')
 
     try {
+      if (mode === 'signup') {
+        const birthday = new Date(`${dateOfBirth}T00:00:00`)
+        const today = new Date()
+        let declaredAge = today.getFullYear() - birthday.getFullYear()
+        const birthdayNotReached = today.getMonth() < birthday.getMonth() || (today.getMonth() === birthday.getMonth() && today.getDate() < birthday.getDate())
+        if (birthdayNotReached) declaredAge -= 1
+        if (!dateOfBirth || Number.isNaN(birthday.getTime()) || declaredAge < 18) {
+          throw new Error('VUDesk is only available to people aged 18 or older.')
+        }
+      }
+
       if (mode === 'recovery') {
         if (password !== confirmPassword) throw new Error('The passwords do not match.')
         const { error: updateError } = await supabase.auth.updateUser({ password })
@@ -44,6 +56,7 @@ export default function AuthScreen({ onAuthenticated, initialMode = 'signup', on
             data: {
               display_name: displayName.trim(),
               imvu_username: imvuUsername.trim(),
+              date_of_birth: dateOfBirth,
             },
           },
         })
@@ -120,6 +133,7 @@ export default function AuthScreen({ onAuthenticated, initialMode = 'signup', on
           {mode === 'signup' && <>
             <label>Display name<input autoComplete="name" value={displayName} onChange={e => setDisplayName(e.target.value)} placeholder="How should we address you?" required maxLength={60}/></label>
             <label>IMVU username<input autoComplete="off" value={imvuUsername} onChange={e => setImvuUsername(e.target.value)} placeholder="Your IMVU username" required maxLength={30}/></label>
+            <label>Date of birth<input type="date" autoComplete="bday" value={dateOfBirth} onChange={e => setDateOfBirth(e.target.value)} max={new Date().toISOString().slice(0, 10)} min="1900-01-01" required/><small>VUDesk is for adults aged 18 and over. Your date of birth is private and is not shown on your profile.</small></label>
           </>}
           {mode !== 'recovery' && <label>Email address<input type="email" autoComplete="email" value={email} onChange={e => setEmail(e.target.value)} placeholder="you@example.com" required/></label>}
           <label>{mode === 'recovery' ? 'New password' : 'Password'}<span className="auth-password"><input type={showPassword ? 'text' : 'password'} autoComplete={mode === 'signup' || mode === 'recovery' ? 'new-password' : 'current-password'} value={password} onChange={e => setPassword(e.target.value)} placeholder={mode === 'login' ? 'Your password' : 'At least 8 characters'} minLength={8} required/><button type="button" aria-label={showPassword ? 'Hide password' : 'Show password'} onClick={() => setShowPassword(!showPassword)}>{showPassword ? <EyeOff size={17}/> : <Eye size={17}/>}</button></span></label>
