@@ -31,7 +31,7 @@ const money = (value: number | null, currency: string) => {
 const personName = (person?: Person) => person?.display_name || person?.imvu_username || 'VUDesk member'
 const blankListing = { title: '', description: '', category: 'technical_other', pricing_type: 'quote', price: '', currency: 'USD', turnaround_days: '' }
 
-export default function CommissionMarketplace({ userId, onMessage }: { userId: string | null; onMessage: (commissionId: string) => void }) {
+export default function CommissionMarketplace({ userId, onMessage, onSignIn }: { userId: string | null; onMessage: (commissionId: string) => void; onSignIn: () => void }) {
   const [listings, setListings] = useState<Listing[]>([])
   const [requests, setRequests] = useState<Request[]>([])
   const [people, setPeople] = useState<Person[]>([])
@@ -151,7 +151,7 @@ export default function CommissionMarketplace({ userId, onMessage }: { userId: s
       <h2>{item.title}</h2><p>{item.description}</p>
       <div className="commission-market-creator"><span>{personName(peopleById.get(item.creator_id))}</span>{peopleById.get(item.creator_id)?.imvu_username && <small>@{peopleById.get(item.creator_id)?.imvu_username}</small>}</div>
       <div className="commission-market-card-foot"><span>{item.turnaround_days ? `Typical turnaround: ${item.turnaround_days} days` : 'Turnaround agreed directly'}</span>
-        {userId ? <button className="post-button" onClick={() => { setRequesting(item); setError('') }}>Request commission <ArrowUpRight size={15}/></button> : <button className="commission-secondary" onClick={() => setError('Sign in to request a commission.')}>Sign in to request</button>}
+        {userId ? <button className="post-button" onClick={() => { setRequesting(item); setError('') }}>Request commission <ArrowUpRight size={15}/></button> : <button className="commission-secondary" onClick={onSignIn}>Sign in to request</button>}
       </div>
     </article>)}</div> : <div className="commission-empty"><strong>No published services yet</strong><span>When creators publish commission listings, they will appear here.</span></div>
     : tab === 'listings' ? myListings.length ? <div className="commission-market-list">{myListings.map(item => <article className="commission-market-list-row" key={item.id}><div><strong>{item.title}</strong><span>{priceLabel(item)} · {item.status}</span></div><select value={item.status} disabled={saving} onChange={event => void changeListingStatus(item, event.target.value as Listing['status'])}><option value="draft">Draft</option><option value="published">Published</option><option value="paused">Paused</option><option value="archived">Archived</option></select></article>)}</div> : <div className="commission-empty"><strong>You haven't listed a service</strong><span>Publish a service so clients can find and request your work.</span>{isCreator && <button className="post-button" onClick={() => setListingOpen(true)}><Plus size={15}/> List a service</button>}</div>
