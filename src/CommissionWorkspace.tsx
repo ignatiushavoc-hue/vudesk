@@ -56,12 +56,17 @@ export default function CommissionWorkspace({ userId, onMessage }: { userId: str
     const rows = (data ?? []) as Commission[]
     setItems(rows)
     const creatorRows = rows.filter(row => row.creator_id === userId)
-    const [requestCount, listingCount] = await Promise.all([
+    const owned = creatorRows.map(row => row.id)
+    // Summary counts and payment history do not depend on one another.
+    const [requestCount, listingCount, paymentResult] = await Promise.all([
       supabase.from('commission_requests').select('id', { count: 'exact', head: true }).eq('creator_id', userId).eq('status', 'submitted'),
       supabase.from('commission_listings').select('id', { count: 'exact', head: true }).eq('creator_id', userId).eq('status', 'published'),
+      owned.length
+        ? supabase.from('commission_payments').select('*').in('commission_id', owned).order('recorded_at', { ascending: false })
+        : Promise.resolve({ data: [], error: null } as any),
     ])
-    if (requestCount.error || listingCount.error) {
-      setError(requestCount.error?.message ?? listingCount.error?.message ?? 'Could not load workspace summary.')
+    if (requestCount.error || listingCount.error || paymentResult.error) {
+      setError(requestCount.error?.message ?? listingCount.error?.message ?? paymentResult.error?.message ?? 'Could not load workspace data.')
     }
     setStats({
       active: rows.filter(row => !terminalStatuses.has(row.status)).length,
@@ -69,12 +74,7 @@ export default function CommissionWorkspace({ userId, onMessage }: { userId: str
       pendingRequests: requestCount.count ?? 0,
       publishedListings: listingCount.count ?? 0,
     })
-    const owned = creatorRows.map(row => row.id)
-    if (owned.length) {
-      const { data: paymentRows, error: paymentError } = await supabase.from('commission_payments').select('*').in('commission_id', owned).order('recorded_at', { ascending: false })
-      if (paymentError) setError(paymentError.message)
-      setPayments((paymentRows ?? []) as Payment[])
-    } else setPayments([])
+    setPayments((paymentResult.data ?? []) as Payment[])
     setBusy(false)
   }, [userId])
 
