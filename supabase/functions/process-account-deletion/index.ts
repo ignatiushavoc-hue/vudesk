@@ -63,7 +63,7 @@ Deno.serve(async (req) => {
   if (req.method !== "POST") return json({ error: "Method not allowed." }, 405);
 
   const expectedSecret = Deno.env.get("ACCOUNT_DELETION_PROCESSOR_SECRET");
-  const suppliedSecret = req.headers.get("Authorization")?.replace(/^Bearer\s+/i, "");
+  const suppliedSecret = req.headers.get("Authorization")?.replace(/^Bearer\\s+/i, "");
   if (!expectedSecret || !suppliedSecret || suppliedSecret !== expectedSecret) {
     return json({ error: "Unauthorized." }, 401);
   }
@@ -142,7 +142,20 @@ Deno.serve(async (req) => {
       .select("id,account_deleted_at")
       .eq("id", userId)
       .maybeSingle();
-    if (profileError || !profile) return await fail("profile_unavailable", "The account profile could not be loaded.");
+
+    if (profileError) {
+      console.error("Account deletion profile lookup query failed.", {
+        code: profileError.code,
+        message: profileError.message,
+        details: profileError.details,
+        hint: profileError.hint,
+      });
+      return await fail("profile_query_failed", "The profile query failed. Check the Edge Function logs for the database error.");
+    }
+    if (!profile) {
+      console.error("Account deletion profile lookup returned no row.", { userId });
+      return await fail("profile_not_found", "No matching profile row was returned for this Auth user.");
+    }
 
     // Remove only user-owned media. Conversation history and its legacy shared
     // message-media bucket are deliberately retained.
