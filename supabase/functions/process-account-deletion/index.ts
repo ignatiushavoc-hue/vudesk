@@ -87,6 +87,16 @@ Deno.serve(async (req) => {
   if (authError || !user?.id || !user.email) {
     return json(req, { error: "Your session could not be verified. Sign in again and retry." }, 401);
   }
+
+  // Enforce recent authentication server-side. Frontend reauthentication alone
+  // is not a security boundary because callers can invoke this endpoint directly.
+  const { data: claimsData, error: claimsError } = await admin.auth.getClaims(token);
+  const authTime = Number(claimsData?.claims?.auth_time);
+  const ageSeconds = Math.floor(Date.now() / 1000) - authTime;
+  if (claimsError || !Number.isFinite(authTime) || ageSeconds < 0 || ageSeconds > 300) {
+    return json(req, { error: "For security, verify your password again before deleting your account." }, 403);
+  }
+
   const userId = user.id;
 
   try {
