@@ -103,12 +103,23 @@ Deno.serve(async (req) => {
   const userId = claimed.user_id as string;
 
   async function fail(code: string, message: string) {
-    await admin.from("account_deletion_requests").update({
+    const { error: recordError } = await admin.from("account_deletion_requests").update({
       status: "failed",
       processed_at: new Date().toISOString(),
       failure_code: code,
     }).eq("id", requestId);
-    return json({ processed: true, status: "failed", message }, 500);
+
+    if (recordError) {
+      console.error("Could not record account deletion failure.", recordError);
+      return json({
+        processed: true,
+        status: "failure_recording_failed",
+        requestId,
+        message: "The processor failed and could not update the request status. The request remains in processing and requires operator inspection.",
+      }, 500);
+    }
+
+    return json({ processed: true, status: "failed", requestId, message }, 500);
   }
 
   try {
@@ -166,6 +177,7 @@ Deno.serve(async (req) => {
 
     return json({ processed: true, status: "completed", requestId });
   } catch (error) {
-    return await fail("processor_error", error instanceof Error ? error.message : "Unexpected processor error.");
+    console.error("Unexpected account deletion processor error.", error);
+    return await fail("processor_error", "An unexpected processor error occurred. Check the Edge Function logs.");
   }
 });
