@@ -28,6 +28,8 @@ export default function ModerationDashboard() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
+  const [contexts, setContexts] = useState<Record<string, Record<string, unknown>>>({})
+  const [contextBusyId, setContextBusyId] = useState<string | null>(null)
 
   const load = useCallback(async () => {
     if (!supabase) { setError('VUDesk is not connected to its database.'); setLoading(false); return }
@@ -49,6 +51,21 @@ export default function ModerationDashboard() {
   }, [])
 
   useEffect(() => { void load() }, [load])
+
+  async function viewContext(report: Report) {
+    if (!supabase || contextBusyId) return
+    if (contexts[report.id]) {
+      setContexts(current => { const next = { ...current }; delete next[report.id]; return next })
+      return
+    }
+    setContextBusyId(report.id)
+    setError('')
+    const { data, error: contextError } = await supabase.rpc('get_vudesk_report_context', { p_report_id: report.id })
+    setContextBusyId(null)
+    if (contextError) { setError(contextError.message); return }
+    const payload = data as { content?: Record<string, unknown> } | null
+    setContexts(current => ({ ...current, [report.id]: payload?.content ?? {} }))
+  }
 
   async function resolve(report: Report, status: 'reviewing' | 'actioned' | 'dismissed', action: 'none' | 'hide_content' | 'suspend_user') {
     if (!supabase || busyId) return
@@ -86,6 +103,8 @@ export default function ModerationDashboard() {
         <h2>{reasonLabel(report.reason)}</h2>
         {report.details && <p className="moderation-details">{report.details}</p>}
         <dl className="moderation-meta"><div><dt>Target ID</dt><dd>{report.target_id}</dd></div><div><dt>Reported account</dt><dd>{report.target_user_id ?? 'Unavailable'}</dd></div><div><dt>Reporter ID</dt><dd>{report.reporter_id}</dd></div></dl>
+        <button className="commission-secondary moderation-context-toggle" disabled={contextBusyId === report.id} onClick={() => void viewContext(report)}>{contextBusyId === report.id ? 'Loading item…' : contexts[report.id] ? 'Hide reported item' : 'View reported item'}</button>
+        {contexts[report.id] && <dl className="moderation-context">{Object.entries(contexts[report.id]).map(([key, value]) => <div key={key}><dt>{reasonLabel(key)}</dt><dd>{Array.isArray(value) ? value.join(', ') : String(value ?? '—')}</dd></div>)}</dl>}
         {report.moderator_notes && <p className="moderation-previous-notes"><strong>Previous notes:</strong> {report.moderator_notes}</p>}
         {(report.status === 'pending' || report.status === 'reviewing') && <div className="moderation-actions">
           <label>Moderator notes<textarea rows={2} maxLength={2000} value={notes[report.id] ?? ''} onChange={event => setNotes(current => ({ ...current, [report.id]: event.target.value }))} placeholder="Record the reason for your decision (optional)"/></label>
