@@ -9,6 +9,7 @@ import ContactMethodsManager from './ContactMethodsManager'
 import CommissionWorkspace from './CommissionWorkspace'
 import CommissionMarketplace from './CommissionMarketplace'
 import ModerationDashboard from './ModerationDashboard'
+import PortfolioManager, { CreatorPortfolio } from './PortfolioManager'
 import { supabase } from './lib/supabase'
 import { ArrowUpRight, Search, SlidersHorizontal, BriefcaseBusiness, Plus, X, ChevronLeft, ChevronRight, Clock3, LogOut, UserRound, Menu, Settings, Bell, MessageCircle, ShieldCheck } from 'lucide-react'
 
@@ -98,10 +99,10 @@ export default function App() {
   const [isModerator, setIsModerator] = useState(false)
   const [authOpen, setAuthOpen] = useState(false)
   const [authMode, setAuthMode] = useState<'login' | 'signup'>('signup')
-  const [page, setPage] = useState<'jobs' | 'talent' | 'how' | 'applications' | 'messages' | 'commissions' | 'commission-board' | 'moderation'>(() => {
+  const [page, setPage] = useState<'jobs' | 'talent' | 'how' | 'applications' | 'messages' | 'commissions' | 'commission-board' | 'moderation' | 'portfolio'>(() => {
     const route = window.location.hash.replace(/^#/, '')
     if (new URLSearchParams(window.location.search).has('commission_invite')) return 'commissions'
-    return route === 'talent' || route === 'how' || route === 'applications' || route === 'messages' || route === 'commissions' || route === 'commission-board' || route === 'moderation' ? route : 'jobs'
+    return route === 'talent' || route === 'how' || route === 'applications' || route === 'messages' || route === 'commissions' || route === 'commission-board' || route === 'moderation' || route === 'portfolio' ? route : 'jobs'
   })
   const [jobs, setJobs] = useState<Job[]>([])
   const [profiles, setProfiles] = useState<Profile[]>([])
@@ -170,7 +171,7 @@ export default function App() {
     }
     const syncPageFromUrl = () => {
       const nextRoute = window.location.hash.replace(/^#/, '')
-      if (nextRoute === 'jobs' || nextRoute === 'talent' || nextRoute === 'how' || nextRoute === 'commission-board' || ((nextRoute === 'applications' || nextRoute === 'messages' || nextRoute === 'commissions' || nextRoute === 'commission-board' || nextRoute === 'moderation') && session)) {
+      if (nextRoute === 'jobs' || nextRoute === 'talent' || nextRoute === 'how' || nextRoute === 'commission-board' || nextRoute === 'portfolio' || ((nextRoute === 'applications' || nextRoute === 'messages' || nextRoute === 'commissions' || nextRoute === 'commission-board' || nextRoute === 'moderation') && session)) {
         setPage(current => current === nextRoute ? current : nextRoute)
       }
     }
@@ -442,7 +443,7 @@ export default function App() {
         </div>}
         {session ? <div className="account-wrap">
           <button className="account-button" onClick={() => setProfileMenu(v => !v)} aria-label="Account menu"><UserRound size={17}/></button>
-          {profileMenu && <div className="account-menu"><span>{session.user.email}</span><button onClick={() => { setPage('applications'); setProfileMenu(false) }}><BriefcaseBusiness size={15}/> Applications{unreadApplicationCount > 0 && <span className="account-menu-count">{unreadApplicationCount > 99 ? '99+' : unreadApplicationCount}</span>}</button><button onClick={() => { setPage('messages'); setProfileMenu(false) }}><MessageCircle size={15}/> Messages{unreadMessageCount > 0 && <span className="account-menu-count">{unreadMessageCount > 99 ? '99+' : unreadMessageCount}</span>}</button><button onClick={() => { setPage('commission-board'); setProfileMenu(false) }}><BriefcaseBusiness size={15}/> Commission Board</button><button onClick={() => { setPage('commissions'); setProfileMenu(false) }}><BriefcaseBusiness size={15}/> My Commissions</button>{isModerator && <button onClick={() => { setPage('moderation'); setProfileMenu(false) }}><ShieldCheck size={15}/> Moderation</button>}<button onClick={() => { setProfileEditOpen(true); setProfileMenu(false) }}><UserRound size={15}/> Edit profile</button><button onClick={() => { setSettingsOpen(true); setProfileMenu(false) }}><Settings size={15}/> Settings</button><button onClick={() => { void supabase?.auth.signOut(); setProfileMenu(false) }}><LogOut size={15}/> Sign out</button></div>}
+          {profileMenu && <div className="account-menu"><span>{session.user.email}</span><button onClick={() => { setPage('applications'); setProfileMenu(false) }}><BriefcaseBusiness size={15}/> Applications{unreadApplicationCount > 0 && <span className="account-menu-count">{unreadApplicationCount > 99 ? '99+' : unreadApplicationCount}</span>}</button><button onClick={() => { setPage('messages'); setProfileMenu(false) }}><MessageCircle size={15}/> Messages{unreadMessageCount > 0 && <span className="account-menu-count">{unreadMessageCount > 99 ? '99+' : unreadMessageCount}</span>}</button><button onClick={() => { setPage('commission-board'); setProfileMenu(false) }}><BriefcaseBusiness size={15}/> Commission Board</button><button onClick={() => { setPage('commissions'); setProfileMenu(false) }}><BriefcaseBusiness size={15}/> My Commissions</button><button onClick={() => { setPage('portfolio'); setProfileMenu(false) }}><UserRound size={15}/> My Portfolio</button>{isModerator && <button onClick={() => { setPage('moderation'); setProfileMenu(false) }}><ShieldCheck size={15}/> Moderation</button>}<button onClick={() => { setProfileEditOpen(true); setProfileMenu(false) }}><UserRound size={15}/> Edit profile</button><button onClick={() => { setSettingsOpen(true); setProfileMenu(false) }}><Settings size={15}/> Settings</button><button onClick={() => { void supabase?.auth.signOut(); setProfileMenu(false) }}><LogOut size={15}/> Sign out</button></div>}
         </div> : <button className="sign-in-button" onClick={() => openAuth('login')}>Sign in</button>}
         <button className="mobile-menu-toggle" type="button" aria-label="Open navigation menu" aria-expanded={mobileMenuOpen} onClick={() => setMobileMenuOpen(true)}><Menu size={21}/></button>
       </div>
@@ -464,6 +465,7 @@ export default function App() {
         <div className="mobile-drawer-footer">
           <button className="post-button" onClick={() => { setMobileMenuOpen(false); session ? setPostOpen(true) : openAuth() }}><Plus size={16}/> Post a Job</button>
           {session ? <>
+            <button className="mobile-drawer-account" onClick={() => { setMobileMenuOpen(false); setPage('portfolio') }}><BriefcaseBusiness size={16}/> My portfolio</button>
             <button className="mobile-drawer-account" onClick={() => { setMobileMenuOpen(false); setProfileEditOpen(true) }}><UserRound size={16}/> Edit profile</button>
             <button className="mobile-drawer-account" onClick={() => { setMobileMenuOpen(false); setSettingsOpen(true) }}><Settings size={16}/> Settings</button>
             <button className="mobile-drawer-account" onClick={() => { setMobileMenuOpen(false); void supabase?.auth.signOut() }}><LogOut size={16}/> Sign out</button>
@@ -472,7 +474,7 @@ export default function App() {
       </aside>
     </div>}
     <main className={`site-main${page === 'messages' ? ' messages-main' : ''}`}>
-      {page !== 'how' && page !== 'applications' && page !== 'messages' && page !== 'commissions' && page !== 'commission-board' && page !== 'moderation' && <section className="page-intro">
+      {page !== 'how' && page !== 'applications' && page !== 'messages' && page !== 'commissions' && page !== 'commission-board' && page !== 'moderation' && page !== 'portfolio' && <section className="page-intro">
         <div>
           <h1>{page === 'jobs' ? 'Find your next opportunity.' : 'Find the right creative.'}</h1>
           <p>{page === 'jobs' ? 'Discover creative opportunities from across the IMVU community.' : 'Discover IMVU creators, explore their work and find the right person for your project.'}</p>
@@ -480,7 +482,7 @@ export default function App() {
         <div className="intro-stat"><strong>{page === 'jobs' ? filteredJobs.length : talent.length}</strong><span>{page === 'jobs' ? 'open opportunities' : 'public profiles'}</span></div>
       </section>}
 
-      {page !== 'how' && page !== 'applications' && page !== 'messages' && page !== 'commissions' && page !== 'commission-board' && page !== 'moderation' && <section className="search-panel">
+      {page !== 'how' && page !== 'applications' && page !== 'messages' && page !== 'commissions' && page !== 'commission-board' && page !== 'moderation' && page !== 'portfolio' && <section className="search-panel">
         <div className="search-input-wrap"><Search size={18}/><input value={search} onChange={e => { setSearch(e.target.value); setPageNumber(1) }} placeholder={page === 'jobs' ? 'Search jobs, skills or keywords' : 'Search names, usernames or skills'} /></div>
         {page === 'jobs' && <>
           <button className="mobile-filter-toggle" type="button" aria-expanded={mobileFiltersOpen} onClick={() => setMobileFiltersOpen(open => !open)}>
@@ -493,7 +495,7 @@ export default function App() {
         </>}
       </section>}
 
-      {page === 'commission-board' ? <CommissionMarketplace userId={session?.user.id ?? null} onSignIn={() => openAuth('login')} onMessage={async commissionId => { if (!session || !supabase) { openAuth('login'); return; } const { data, error: startError } = await supabase.rpc('start_commission_conversation', { p_commission_id: commissionId }); if (startError || !data) { window.alert(startError?.message ?? 'Could not open this conversation. Please try again.'); return; } setActiveConversationId(String(data)); setPage('messages'); }}/> : page === 'moderation' ? <ModerationDashboard/> : page === 'commissions' && !session ? <section className="commission-empty"><strong>Sign in to view your commissions</strong><span>Sign in to manage your projects or accept a commission invitation.</span><button className="post-button" onClick={() => openAuth('login')}>Sign in</button></section> : page === 'commissions' && session ? <CommissionWorkspace userId={session.user.id} onMessage={async commissionId => { if (!supabase) return; const { data, error: startError } = await supabase.rpc('start_commission_conversation', { p_commission_id: commissionId }); if (startError || !data) { window.alert(startError?.message ?? 'Could not open this conversation. Please try again.'); return; } setActiveConversationId(String(data)); setPage('messages'); }}/> : page === 'messages' && session ? <MessagingInbox userId={session.user.id} initialConversationId={activeConversationId} onConversationOpened={() => setActiveConversationId(null)}/> : page === 'how' ? <section className="how-page">
+      {page === 'portfolio' && session ? <PortfolioManager userId={session.user.id} onClose={() => setPage('jobs')}/> : page === 'commission-board' ? <CommissionMarketplace userId={session?.user.id ?? null} onSignIn={() => openAuth('login')} onMessage={async commissionId => { if (!session || !supabase) { openAuth('login'); return; } const { data, error: startError } = await supabase.rpc('start_commission_conversation', { p_commission_id: commissionId }); if (startError || !data) { window.alert(startError?.message ?? 'Could not open this conversation. Please try again.'); return; } setActiveConversationId(String(data)); setPage('messages'); }}/> : page === 'moderation' ? <ModerationDashboard/> : page === 'commissions' && !session ? <section className="commission-empty"><strong>Sign in to view your commissions</strong><span>Sign in to manage your projects or accept a commission invitation.</span><button className="post-button" onClick={() => openAuth('login')}>Sign in</button></section> : page === 'commissions' && session ? <CommissionWorkspace userId={session.user.id} onMessage={async commissionId => { if (!supabase) return; const { data, error: startError } = await supabase.rpc('start_commission_conversation', { p_commission_id: commissionId }); if (startError || !data) { window.alert(startError?.message ?? 'Could not open this conversation. Please try again.'); return; } setActiveConversationId(String(data)); setPage('messages'); }}/> : page === 'messages' && session ? <MessagingInbox userId={session.user.id} initialConversationId={activeConversationId} onConversationOpened={() => setActiveConversationId(null)}/> : page === 'how' ? <section className="how-page">
         <div className="how-intro"><h2>From opportunity to introduction.</h2><p>VUDesk helps IMVU community members find creative work and discover people to work with. The actual project agreement stays between you and the other person.</p></div>
         <div className="how-steps">
           <article><span>01</span><h3>Discover opportunities</h3><p>Browse public job listings, search by creative category and find work that matches your skills.</p></article>
@@ -582,6 +584,7 @@ function CreatorProfileModal({ profile, jobs, onClose, onOpenJob }: { profile: P
         <section className="creator-profile-section"><h3>About</h3><p>{profile.bio?.trim() || 'This creator has not added a bio yet.'}</p></section>
         {(profile.specialties?.length ?? 0) > 0 && <section className="creator-profile-section"><h3>Specialties</h3><div className="skill-tags">{profile.specialties!.map(item => <span key={item}>{item}</span>)}</div></section>}
         {(profile.services?.length ?? 0) > 0 && <section className="creator-profile-section"><h3>Services</h3><div className="skill-tags">{profile.services!.map(item => <span key={item}>{item}</span>)}</div></section>}
+        <CreatorPortfolio userId={profile.id}/>
         <section className="creator-profile-section creator-profile-jobs"><div className="creator-profile-jobs-heading"><h3>Open opportunities</h3><span>{jobs.length}</span></div>
           {jobs.length ? jobs.map(job => <button type="button" className="creator-profile-job" key={job.id} onClick={() => onOpenJob(job)}><span><strong>{job.title}</strong><small>{categoryName(job.category)}</small></span><span className="creator-profile-job-budget">{money(job)} <ArrowUpRight size={14}/></span></button>) : <p className="creator-profile-muted">No open job listings from this creator.</p>}
         </section>
