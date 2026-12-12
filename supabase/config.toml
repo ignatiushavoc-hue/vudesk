@@ -1,6 +1,4 @@
-# Supabase local/deployment configuration.
-# This function authenticates requests with its own high-entropy processor
-# secret. Supabase's built-in JWT gateway check must be disabled for this
-# function only; the function itself rejects every request without the secret.
+# The function performs its own Supabase Auth getUser(token) verification.
+# The browser never receives or supplies a service-role key or deletion secret.
 [functions.process-account-deletion]
 verify_jwt = false
