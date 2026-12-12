@@ -171,14 +171,13 @@ begin
   elsif v_report.target_type = 'message' then
     select jsonb_build_object(
       'body', v_report.target_message_body,
-      'created_at', m.created_at,
-      'sender_id', m.sender_id,
+      'created_at', v_report.created_at,
+      'sender_id', v_report.target_user_id,
       'sender_name', p.display_name,
       'conversation_id', v_report.target_conversation_id
     ) into v_context
-      from public.conversation_messages m
-      left join public.profiles p on p.id = m.sender_id
-     where m.id = v_report.target_id;
+      from (select v_report.target_user_id as sender_id) s
+      left join public.profiles p on p.id = s.sender_id;
 
   elsif v_report.target_type = 'user' then
     select jsonb_build_object(
