@@ -1,6 +1,6 @@
 # VUDesk account-deletion dependency audit
 
-Status: staged implementation. Migrations 0054–0056 are applied in the project. Migration 0057 is a corrective policy migration and must be applied before deletion is enabled. The request queue, profile tombstones and shared-history foreign-key changes exist. Account deletion is not enabled in the frontend and the processor is not deployed.
+Status: staged implementation. Migrations 0054–0056 are applied in the project. Migration 0057 was applied successfully; it restores the moderation-aware public profile policy. The request queue, profile tombstones and shared-history foreign-key changes exist. Account deletion is not enabled in the frontend and the processor is not deployed.
 
 ## Why direct Auth deletion is unsafe
 
@@ -31,7 +31,7 @@ The processor recursively removes only the user's prefix in those three buckets.
 
 ## Trusted processor implementation
 
-The processor is committed at `supabase/functions/process-account-deletion/index.ts`. It claims one requested/reviewing request, removes user-owned storage objects, closes jobs, archives commission listings, anonymizes the profile, then deletes the Auth identity. It retains shared conversations, reports, contact requests, commissions, payments and application history where the schema permits.
+The processor is committed at `supabase/functions/process-account-deletion/index.ts`. It claims one requested/reviewing request, removes user-owned storage objects, closes jobs, archives commission listings, anonymizes the profile (including clearing the legacy banner URL), then deletes the Auth identity. It retains shared conversations, reports, contact requests, commissions, payments and application history where the schema permits.
 
 `supabase/config.toml` disables Supabase's built-in JWT gateway check for this one function only. The function performs its own high-entropy bearer-secret check. This is required because the processor secret is not a Supabase user JWT.
 
