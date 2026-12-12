@@ -6,6 +6,7 @@ export function profileMediaPath(value: string | null): string | null {
   if (!value) return null
   const marker = '/storage/v1/object/public/profile-media/'
   const index = value.indexOf(marker)
+  if (index < 0 && /^https?:\/\//i.test(value)) return null
   const path = index >= 0 ? value.slice(index + marker.length) : value
   return path.split('?')[0].replace(/^\/+/, '') || null
 }
