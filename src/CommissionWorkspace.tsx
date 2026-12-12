@@ -64,8 +64,8 @@ export default function CommissionWorkspace({ userId, onMessage }: { userId: str
       setError(requestCount.error?.message ?? listingCount.error?.message ?? 'Could not load workspace summary.')
     }
     setStats({
-      active: creatorRows.filter(row => !terminalStatuses.has(row.status)).length,
-      completed: creatorRows.filter(row => row.status === 'completed').length,
+      active: rows.filter(row => !terminalStatuses.has(row.status)).length,
+      completed: rows.filter(row => row.status === 'completed').length,
       pendingRequests: requestCount.count ?? 0,
       publishedListings: listingCount.count ?? 0,
     })
