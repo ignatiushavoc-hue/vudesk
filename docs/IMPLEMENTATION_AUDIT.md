@@ -1,6 +1,6 @@
 # VUDesk implementation audit
 
-Last reviewed: 2026-12-10
+Last reviewed: 2026-12-12
 Branch reviewed: `main`
 Review type: repository/source inspection only. Live Supabase state, deployed environment variables, and end-to-end behaviour have not been independently verified.
 
@@ -31,17 +31,17 @@ Legend:
 | Profiles and settings | Implemented in code; audit required | Profile editor, avatar storage, specialties/services, availability, directory visibility and theme setting exist. Verify storage policies, validation, public/private field exposure and account deletion behaviour. |
 | Public job board | Implemented in code; audit required | Browse/search/category/sort/pagination, job detail and job posting exist. Add poster-side listing management (edit, pause, close, reopen, delete draft) if not already covered elsewhere; no such management page is exposed in current navigation. |
 | Applications | Implemented in code; audit required | Apply flow, links/images, received/sent dashboards, status updates and contact requests exist. Verify partial-upload cleanup, withdrawal/reapply rules, race conditions, notification routing and all status transitions. |
-| Creator discovery | Implemented in code; audit required | Public directory/profile view exists. Portfolio tables and storage policies exist in SQL, but no portfolio UI/data access was found in the current app. |
+| Creator discovery and portfolios | Implemented in code; audit required | Public directory/profile view now includes visible portfolio images and external links. Signed URLs are generated from the private portfolio bucket. Signed-in users can add, edit, hide/show, reorder and delete up to 50 portfolio items. Verify anonymous public viewing, upload behaviour on mobile, signed URL expiry and all ownership/storage policies. |
 | Messaging | Implemented in code; audit required | Inbox, realtime, replies, editing/deletion, read state, block/report controls exist. Verify RLS, realtime membership, block enforcement, report submission, abuse edge cases and mobile/desktop flows. |
 | Notifications | Implemented in code; audit required | In-app notifications and read state exist. Verify every event trigger, unread counts, deep links and duplicate prevention. No email/push delivery implementation found. |
 | Contact details | Implemented in code; audit required | Users manage contact methods; accepted connections can access enabled details. Verify privacy and disconnect/block revocation under real accounts. |
-| Commission management | Backend foundation only | Migrations define commissions, payment-history records, invite/accept functions, linked-client access and commission messages. No commission-management UI or queries were found in the current React app. |
-| Public commission forms | Missing | No creator-configurable public commission form, submission workflow, or form management UI found. |
-| Public commission board | Missing | No public commission discovery/board UI or associated submission flow found. |
-| Client management | Backend foundation only / incomplete | Commission client linkage and commission messages exist in SQL, but no client-management workspace was found. |
-| Creator workspace / overview | Missing | No creator overview/dashboard route or dedicated workspace page found. |
-| Saved jobs | Backend foundation only | `saved_jobs` table and policies exist; no save/unsave or saved-jobs UI found. |
-| Moderation/admin | Backend foundation only | Reports, moderators, moderation actions, suspensions and resolution functions exist in migrations. No moderator/admin interface was found. |
+| Commission management | Implemented in code; audit required | Creator workspace supports commission records, lifecycle controls, invite acceptance, client context, payment-history records and shared-inbox routing. Verify every lifecycle transition, permissions and payment-history immutability with separate accounts. |
+| Public commission requests | Implemented in code; audit required | Creators can publish/manage service listings; clients can submit requests, creators accept/decline with response notes, and accepted requests create linked commissions. Verify listing visibility, request withdrawal, duplicate prevention and blocked/suspended-account cases. |
+| Public commission board | Implemented in code; audit required | Public listings, search/category filters, listing visibility controls and request workflows are present. Verify public/private access, archived listing history and request-to-conversation routing. |
+| Client management | Implemented in code; audit required | Client details and accepted client links are surfaced through commission records and the shared inbox. Verify invite ownership and client privacy. |
+| Creator workspace / overview | Implemented in code; audit required | Commission workspace and portfolio manager provide creator-side tools. A consolidated analytics/overview dashboard is still not present. |
+| Saved jobs | Intentionally not exposed | The table and policies remain in the database, but the Save Job feature was removed by product decision. Do not re-add it unless the product direction changes. |
+| Moderation/admin | Implemented in code; audit required | Moderator dashboard supports report context, resolution actions, active suspension review and audited reinstatement. Verify role provisioning, report types and moderator-only RPC access. |
 | Age assurance / 18+ eligibility | Backend foundation only | Private DOB and provider-controlled age-assurance status are defined. Signup does not collect DOB or initiate a check; no client-side age gate or provider integration was found. A self-reported DOB must not be treated as verified age. |
 | Payments and subscriptions | Missing as a product workflow | A legacy commission payment-history table exists, but no payment processor, checkout, subscription entitlements, webhook handling or billing UI was found. VUDesk should not hold or intermediate commission payments. |
 | Account lifecycle | Audit required / incomplete | Verify logout, password reset, email confirmation, account deletion, data export, retention and storage cleanup. No complete account-deletion workflow was identified in the inspected app. |
@@ -49,7 +49,7 @@ Legend:
 
 ## Database migration inventory
 
-The repository contains 28 SQL migrations (`0001` through `0028`). They cover profiles/media, commissions and linked clients, private account data/age-assurance fields, jobs/applications, contact requests, notifications, moderation, portfolios/saved jobs, application media, messaging/realtime, message editing and messaging safety.
+The repository contains 49 SQL migrations (`0001` through `0049`). They cover profiles/media, commissions and linked clients, private account data/age-assurance fields, jobs/applications, contact requests, notifications, moderation, portfolios/saved jobs, application media, messaging/realtime, message editing and messaging safety.
 
 The presence of a migration is **not** proof it has been applied to the live Supabase project. Migration history and live schema must be checked before adding or changing database objects. Existing migrations should not be edited retroactively; use additive migrations.
 
@@ -59,7 +59,7 @@ The presence of a migration is **not** proof it has been applied to the live Sup
 2. **Creator workspace and commission management** — creator overview, commission CRUD/status lifecycle, client records, invite/accept flow, commission conversation and delivery tracking.
 3. **Public commission forms** — creator form builder/settings, public form page, validation, submissions and creator review.
 4. **Public commission board** — discoverable listings, search/filtering and request-to-commission conversion.
-5. **Portfolio and saved jobs** — connect existing backend tables to usable creator/profile and job-discovery UI.
+5. **Portfolio and creator presentation** — portfolio management and public display are now implemented; verify image uploads, public access and mobile behaviour. Saved jobs remain intentionally removed.
 6. **Moderation/admin tools** — report queues, evidence/context, moderator actions, suspension review and audit trail.
 7. **Age assurance and eligibility** — select and integrate a compliant provider before claiming verified 18+ status; enforce eligibility server-side for restricted features.
 8. **Subscriptions and billing** — define entitlements, checkout, webhook verification, cancellation/renewal and billing history. Keep creator-client commission payments outside VUDesk.
