@@ -345,10 +345,13 @@ export default function App() {
       .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'job_applications' }, () => { void loadUnreadApplications() })
       .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'job_applications' }, () => { void loadUnreadApplications() })
       .subscribe()
-    const interval = window.setInterval(() => { void loadUnreadApplications() }, 30000)
+    const refreshWhenVisible = () => { if (document.visibilityState === 'visible') void loadUnreadApplications() }
+    const interval = window.setInterval(refreshWhenVisible, 30000)
+    document.addEventListener('visibilitychange', refreshWhenVisible)
     return () => {
       alive = false
       window.clearInterval(interval)
+      document.removeEventListener('visibilitychange', refreshWhenVisible)
       void supabase!.removeChannel(channel)
     }
   }, [session])
@@ -383,10 +386,13 @@ export default function App() {
       .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'conversation_messages' }, () => { void loadUnreadMessages() })
       .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'conversation_messages' }, () => { void loadUnreadMessages() })
       .subscribe()
-    const interval = window.setInterval(() => { void loadUnreadMessages() }, 30000)
+    const refreshWhenVisible = () => { if (document.visibilityState === 'visible') void loadUnreadMessages() }
+    const interval = window.setInterval(refreshWhenVisible, 30000)
+    document.addEventListener('visibilitychange', refreshWhenVisible)
     return () => {
       alive = false
       window.clearInterval(interval)
+      document.removeEventListener('visibilitychange', refreshWhenVisible)
       void supabase!.removeChannel(channel)
     }
   }, [session])
@@ -416,10 +422,13 @@ export default function App() {
       .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'notifications', filter: `recipient_id=eq.${session.user.id}` }, () => { void loadNotifications() })
       .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'notifications', filter: `recipient_id=eq.${session.user.id}` }, () => { void loadNotifications() })
       .subscribe()
-    const interval = window.setInterval(() => { void loadNotifications() }, 60000)
+    const refreshWhenVisible = () => { if (document.visibilityState === 'visible') void loadNotifications() }
+    const interval = window.setInterval(refreshWhenVisible, 60000)
+    document.addEventListener('visibilitychange', refreshWhenVisible)
     return () => {
       alive = false
       window.clearInterval(interval)
+      document.removeEventListener('visibilitychange', refreshWhenVisible)
       void supabase!.removeChannel(channel)
     }
   }, [session])
