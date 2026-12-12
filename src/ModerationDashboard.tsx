@@ -32,7 +32,7 @@ export default function ModerationDashboard() {
   const [contextBusyId, setContextBusyId] = useState<string | null>(null)
 
   const load = useCallback(async () => {
-    if (!supabase) { setError('VUDesk is not connected to its database.'); setLoading(false); return }
+    if (!supabase) { setAllowed(false); setError('VUDesk is not connected to its database.'); setLoading(false); return }
     setLoading(true)
     setError('')
     const { data: permission, error: permissionError } = await supabase.rpc('is_vudesk_moderator')
