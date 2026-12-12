@@ -50,7 +50,7 @@ export default function ModerationDashboard() {
     setAllowed(Boolean(permission))
     if (!permission) { setReports([]); setSuspensions([]); setLoading(false); return }
     const [{ data, error: queryError }, { data: suspensionRows, error: suspensionError }] = await Promise.all([
-      supabase.from('reports').select('*').order('created_at', { ascending: false }).limit(200),
+      supabase.rpc('get_vudesk_moderation_reports', { p_limit: 200 }),
       supabase.rpc('get_vudesk_active_suspensions'),
     ])
     if (queryError) setError(queryError.message)
