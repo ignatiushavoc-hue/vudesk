@@ -3,14 +3,16 @@ import type { FormEvent } from 'react'
 import { ArrowUpRight, Eye, EyeOff } from 'lucide-react'
 import { supabase } from './lib/supabase'
 
-type AuthScreenProps = { onAuthenticated: () => void; initialMode?: 'login' | 'signup'; onBack?: () => void }
+type AuthMode = 'login' | 'signup' | 'recovery'
+type AuthScreenProps = { onAuthenticated: () => void; initialMode?: AuthMode; onBack?: () => void }
 
 export default function AuthScreen({ onAuthenticated, initialMode = 'signup', onBack }: AuthScreenProps) {
-  const [mode, setMode] = useState<'login' | 'signup'>(initialMode)
+  const [mode, setMode] = useState<AuthMode>(initialMode)
   const [displayName, setDisplayName] = useState('')
   const [imvuUsername, setImvuUsername] = useState('')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
+  const [confirmPassword, setConfirmPassword] = useState('')
   const [showPassword, setShowPassword] = useState(false)
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState('')
@@ -28,7 +30,13 @@ export default function AuthScreen({ onAuthenticated, initialMode = 'signup', on
     setError('')
 
     try {
-      if (mode === 'signup') {
+      if (mode === 'recovery') {
+        if (password !== confirmPassword) throw new Error('The passwords do not match.')
+        const { error: updateError } = await supabase.auth.updateUser({ password })
+        if (updateError) throw updateError
+        setMessage('Your password has been updated.')
+        onAuthenticated()
+      } else if (mode === 'signup') {
         const { data, error: signUpError } = await supabase.auth.signUp({
           email: email.trim(),
           password,
@@ -73,7 +81,9 @@ export default function AuthScreen({ onAuthenticated, initialMode = 'signup', on
     setError('')
     setMessage('')
     try {
-      const { error: resetError } = await supabase.auth.resetPasswordForEmail(email.trim())
+      const { error: resetError } = await supabase.auth.resetPasswordForEmail(email.trim(), {
+        redirectTo: window.location.origin,
+      })
       if (resetError) throw resetError
       setMessage('If an account exists for that email, a password reset link will be sent.')
     } catch (caught) {
@@ -93,34 +103,33 @@ export default function AuthScreen({ onAuthenticated, initialMode = 'signup', on
     </header>
     <section className="auth-layout">
       <div className="auth-intro">
-        
         <h1>Find creative work.<br/>Discover talent.</h1>
         <p>Discover opportunities, meet IMVU creatives and make professional connections.</p>
         <div className="auth-footnote">An independent platform for the IMVU community. Not affiliated with IMVU.</div>
       </div>
       <section className="auth-panel" aria-labelledby="auth-title">
-        <div className="auth-tabs" role="tablist" aria-label="Account access">
+        {mode !== 'recovery' && <div className="auth-tabs" role="tablist" aria-label="Account access">
           <button type="button" role="tab" aria-selected={mode === 'signup'} className={mode === 'signup' ? 'active' : ''} onClick={() => { setMode('signup'); setError(''); setMessage('') }}>Create account</button>
           <button type="button" role="tab" aria-selected={mode === 'login'} className={mode === 'login' ? 'active' : ''} onClick={() => { setMode('login'); setError(''); setMessage('') }}>Sign in</button>
-        </div>
+        </div>}
         <div className="auth-heading">
-          
-          <h2 id="auth-title">{mode === 'signup' ? 'Create your account' : 'Sign in to VUDesk'}</h2>
-          <p>{mode === 'signup' ? 'One account to post opportunities and find creative work.' : 'Sign in to continue.'}</p>
+          <h2 id="auth-title">{mode === 'signup' ? 'Create your account' : mode === 'recovery' ? 'Choose a new password' : 'Sign in to VUDesk'}</h2>
+          <p>{mode === 'signup' ? 'One account to post opportunities and find creative work.' : mode === 'recovery' ? 'Use a new password to secure your account.' : 'Sign in to continue.'}</p>
         </div>
         <form className="auth-form" onSubmit={submit}>
           {mode === 'signup' && <>
             <label>Display name<input autoComplete="name" value={displayName} onChange={e => setDisplayName(e.target.value)} placeholder="How should we address you?" required maxLength={60}/></label>
             <label>IMVU username<input autoComplete="off" value={imvuUsername} onChange={e => setImvuUsername(e.target.value)} placeholder="Your IMVU username" required maxLength={30}/></label>
           </>}
-          <label>Email address<input type="email" autoComplete="email" value={email} onChange={e => setEmail(e.target.value)} placeholder="you@example.com" required/></label>
-          <label>Password<span className="auth-password"><input type={showPassword ? 'text' : 'password'} autoComplete={mode === 'signup' ? 'new-password' : 'current-password'} value={password} onChange={e => setPassword(e.target.value)} placeholder={mode === 'signup' ? 'At least 8 characters' : 'Your password'} minLength={8} required/><button type="button" aria-label={showPassword ? 'Hide password' : 'Show password'} onClick={() => setShowPassword(!showPassword)}>{showPassword ? <EyeOff size={17}/> : <Eye size={17}/>}</button></span></label>
+          {mode !== 'recovery' && <label>Email address<input type="email" autoComplete="email" value={email} onChange={e => setEmail(e.target.value)} placeholder="you@example.com" required/></label>}
+          <label>{mode === 'recovery' ? 'New password' : 'Password'}<span className="auth-password"><input type={showPassword ? 'text' : 'password'} autoComplete={mode === 'signup' || mode === 'recovery' ? 'new-password' : 'current-password'} value={password} onChange={e => setPassword(e.target.value)} placeholder={mode === 'login' ? 'Your password' : 'At least 8 characters'} minLength={8} required/><button type="button" aria-label={showPassword ? 'Hide password' : 'Show password'} onClick={() => setShowPassword(!showPassword)}>{showPassword ? <EyeOff size={17}/> : <Eye size={17}/>}</button></span></label>
+          {mode === 'recovery' && <label>Confirm new password<input type="password" autoComplete="new-password" value={confirmPassword} onChange={e => setConfirmPassword(e.target.value)} placeholder="Enter the new password again" minLength={8} required/></label>}
           {mode === 'login' && <button type="button" className="auth-forgot" onClick={resetPassword} disabled={busy}>Forgot password?</button>}
           {error && <p className="auth-alert error" role="alert">{error}</p>}
           {message && <p className="auth-alert success" role="status">{message}</p>}
-          <button className="auth-submit" type="submit" disabled={busy}>{busy ? 'Please wait…' : mode === 'signup' ? 'Create account' : 'Sign in'} {!busy && <ArrowUpRight size={17}/>}</button>
+          <button className="auth-submit" type="submit" disabled={busy}>{busy ? 'Please wait…' : mode === 'signup' ? 'Create account' : mode === 'recovery' ? 'Update password' : 'Sign in'} {!busy && <ArrowUpRight size={17}/>}</button>
         </form>
-        <p className="auth-switch">{mode === 'signup' ? 'Already have an account?' : 'New to VUDesk?'} <button type="button" onClick={() => { setMode(mode === 'signup' ? 'login' : 'signup'); setError(''); setMessage('') }}>{mode === 'signup' ? 'Sign in' : 'Create an account'}</button></p>
+        {mode !== 'recovery' && <p className="auth-switch">{mode === 'signup' ? 'Already have an account?' : 'New to VUDesk?'} <button type="button" onClick={() => { setMode(mode === 'signup' ? 'login' : 'signup'); setError(''); setMessage('') }}>{mode === 'signup' ? 'Sign in' : 'Create an account'}</button></p>}
       </section>
     </section>
   </main>
