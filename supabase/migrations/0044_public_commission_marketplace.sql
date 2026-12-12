@@ -55,6 +55,10 @@ create policy "Creators can create their own commission listings"
   with check (
     creator_id = (select auth.uid())
     and not public.is_vudesk_account_suspended((select auth.uid()))
+    and exists (
+      select 1 from public.profiles p
+      where p.id = (select auth.uid()) and p.is_creator = true
+    )
   );
 
 drop policy if exists "Creators can update their own commission listings" on public.commission_listings;
@@ -98,7 +102,12 @@ create unique index if not exists commission_requests_one_open_per_client_listin
   where status in ('submitted','accepted');
 
 alter table public.commission_requests enable row level security;
-grant select, insert, update on public.commission_requests to authenticated;
+grant select on public.commission_requests to authenticated;
+revoke insert, update on public.commission_requests from authenticated;
+grant insert (
+  listing_id, creator_id, client_id, message, budget, currency
+) on public.commission_requests to authenticated;
+grant update (status, response_note) on public.commission_requests to authenticated;
 
 drop policy if exists "Participants can view commission requests" on public.commission_requests;
 create policy "Participants can view commission requests"
@@ -130,6 +139,7 @@ create policy "Creators can respond to commission requests"
     creator_id = (select auth.uid())
     and status in ('accepted','declined')
     and not public.is_vudesk_account_suspended((select auth.uid()))
+    and not public.vudesk_users_blocked(client_id, creator_id)
   );
 
 drop trigger if exists commission_requests_set_updated_at on public.commission_requests;
