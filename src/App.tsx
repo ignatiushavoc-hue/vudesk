@@ -829,71 +829,71 @@ function SettingsModal({ userId, theme, onThemeChange, onVisibilityChanged, onCl
 
 
 function AccountDeletionSection({ userId }: { userId: string }) {
-  const [request, setRequest] = useState<{ id: string; status: string; requested_at: string } | null>(null)
+  const [email, setEmail] = useState('')
+  const [password, setPassword] = useState('')
   const [loading, setLoading] = useState(true)
   const [confirming, setConfirming] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
 
-  async function loadRequest() {
-    if (!supabase) { setError('Database connection is unavailable.'); setLoading(false); return }
-    const { data, error: loadError } = await supabase.rpc('get_my_account_deletion_request')
-    if (loadError) setError('Your deletion request status could not be loaded.')
-    else setRequest(Array.isArray(data) && data.length ? data[0] as { id: string; status: string; requested_at: string } : null)
-    setLoading(false)
-  }
+  useEffect(() => {
+    let alive = true
+    async function loadAccountEmail() {
+      if (!supabase) { setError('Authentication is unavailable.'); setLoading(false); return }
+      const { data, error: userError } = await supabase.auth.getUser()
+      if (!alive) return
+      if (userError || data.user?.id !== userId || !data.user.email) {
+        setError('We could not verify the signed-in account. Please sign in again.')
+      } else {
+        setEmail(data.user.email)
+      }
+      setLoading(false)
+    }
+    void loadAccountEmail()
+    return () => { alive = false }
+  }, [userId])
 
-  useEffect(() => { void loadRequest() }, [userId])
-
-  async function submitRequest() {
-    if (!supabase || busy) return
+  async function deleteAccount() {
+    if (!supabase || busy || !email || !password) return
     setBusy(true); setError(''); setNotice('')
-    const { error: requestError } = await supabase.rpc('request_account_deletion')
-    if (requestError) {
-      setError(requestError.code === '23505' ? 'You already have an active deletion request.' : 'Your deletion request could not be submitted. Please try again.')
+    try {
+      // Re-authenticate with the account's existing credentials before the
+      // privileged Edge Function is allowed to delete this authenticated user.
+      const { error: reauthError } = await supabase.auth.signInWithPassword({ email, password })
+      if (reauthError) throw new Error('The password is incorrect. Your account has not been changed.')
+
+      const { data, error: deletionError } = await supabase.functions.invoke('process-account-deletion', { body: {} })
+      if (deletionError) {
+        const detail = typeof data?.error === 'string' ? data.error : ''
+        throw new Error(detail || 'Account deletion could not be completed. Your account is still available; please try again.')
+      }
+      if (data?.status !== 'completed') {
+        throw new Error(typeof data?.error === 'string' ? data.error : 'The deletion service did not confirm completion. Your account has not been signed out.')
+      }
+
+      setNotice('Your account has been permanently deleted.')
+      setPassword('')
+      await supabase.auth.signOut()
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : 'Account deletion failed. Please try again.')
       setBusy(false)
-      return
     }
-    setConfirming(false)
-    setNotice('Your request has been submitted. Your account has not been deleted yet.')
-    await loadRequest()
-    setBusy(false)
   }
 
-  async function cancelRequest() {
-    if (!supabase || !request || busy) return
-    setBusy(true); setError(''); setNotice('')
-    const { data, error: cancelError } = await supabase.rpc('cancel_account_deletion_request', { p_request_id: request.id })
-    if (cancelError || data !== true) {
-      setError('This request could not be cancelled. It may already be processing.')
-    } else {
-      setRequest(null)
-      setConfirming(false)
-      setNotice('Your deletion request has been cancelled. Your account remains active.')
-    }
-    setBusy(false)
-  }
-
-  const statusLabel = request?.status === 'reviewing' ? 'Under review' : request?.status === 'processing' ? 'Processing' : 'Requested'
   return <section className="account-deletion-section">
-    <div className="account-deletion-heading"><div><h3>Delete account</h3><p>Permanently remove your VUDesk account and its personal profile data.</p></div></div>
-    {loading ? <p className="profile-editor-note">Checking deletion status…</p> : request ? <div className="account-deletion-status">
-      <div><strong>Deletion {statusLabel.toLowerCase()}</strong><span>Requested {new Date(request.requested_at).toLocaleDateString()}</span></div>
-      {request.status === 'requested' || request.status === 'reviewing'
-        ? <button type="button" className="account-deletion-cancel" disabled={busy} onClick={() => void cancelRequest()}>{busy ? 'Please wait…' : 'Cancel request'}</button>
-        : <span className="account-deletion-locked">Cancellation unavailable</span>}
-    </div> : confirming ? <div className="account-deletion-confirm">
-      <strong>Are you sure you want to request account deletion?</strong>
-      <p>This is permanent once processed. Your profile will be removed from public discovery, your personal profile data and uploaded profile/portfolio/application media will be deleted, and your sign-in account will be removed. Shared conversation history and report evidence may be retained with identifying account links removed.</p>
-      <p>Submitting this request does not delete your account immediately. You can cancel it while it is still requested or under review.</p>
-      <div><button type="button" className="account-deletion-cancel" disabled={busy} onClick={() => setConfirming(false)}>Keep my account</button><button type="button" className="account-deletion-submit" disabled={busy} onClick={() => void submitRequest()}>{busy ? 'Submitting…' : 'Submit deletion request'}</button></div>
-    </div> : <button type="button" className="account-deletion-start" onClick={() => { setError(''); setNotice(''); setConfirming(true) }}>Request account deletion</button>}
-    {notice && <p className="account-deletion-notice" role="status">{notice}</p>}
+    <div className="account-deletion-heading"><div><h3>Delete account</h3><p>Permanently delete your VUDesk account and personal profile data.</p></div></div>
+    <p className="account-deletion-retention">Your profile and personal uploads will be removed, your public jobs closed, and commission listings archived. Shared conversation history and moderation evidence may be retained without your account identity.</p>
+    {loading ? <p className="profile-editor-note">Loading account details…</p> : notice ? <p className="account-deletion-notice" role="status">{notice}</p> : confirming ? <div className="account-deletion-confirm">
+      <strong>Confirm permanent account deletion</strong>
+      <p>This action cannot be undone. Enter your current account password to verify that it is you. Deletion starts immediately after successful verification.</p>
+      <label className="account-deletion-email-label">Account email<input type="email" value={email} readOnly autoComplete="username" /></label>
+      <label className="account-deletion-password-label">Current password<input type="password" value={password} onChange={event => setPassword(event.target.value)} autoComplete="current-password" placeholder="Enter your current password" required /></label>
+      <div><button type="button" className="account-deletion-cancel" disabled={busy} onClick={() => { setConfirming(false); setPassword(''); setError('') }}>Keep my account</button><button type="button" className="account-deletion-submit" disabled={busy || !password.trim() || !email} onClick={() => void deleteAccount()}>{busy ? 'Deleting account…' : 'Delete my account'}</button></div>
+    </div> : <button type="button" className="account-deletion-start" disabled={!email} onClick={() => { setError(''); setNotice(''); setConfirming(true) }}>Delete account</button>}
     {error && <p className="form-error" role="alert">{error}</p>}
   </section>
 }
-
 
 function ThemedSelect({ value, onChange, options }: { value: string; onChange: (value: string) => void; options: { value: string; label: string }[] }) {
   const [open, setOpen] = useState(false)
