@@ -74,6 +74,7 @@ export default function PortfolioManager({ userId, onClose }: { userId: string; 
     const title = form.title.trim()
     const description = form.description.trim()
     if (!title || title.length > 120) { setError('Title must be between 1 and 120 characters.'); return }
+    if (!editing && items.length >= 50) { setError('Your portfolio is limited to 50 items. Delete an item before adding another.'); return }
     if (description.length > 1000) { setError('Description must be 1,000 characters or fewer.'); return }
     if (form.mediaType === 'link') {
       try { const url = new URL(form.externalUrl.trim()); if (!['http:', 'https:'].includes(url.protocol)) throw new Error() }
@@ -142,12 +143,16 @@ export default function PortfolioManager({ userId, onClose }: { userId: string; 
   async function moveItem(item: DisplayItem, direction: -1 | 1) {
     if (!supabase) return
     const index = items.findIndex(row => row.id === item.id)
-    const target = items[index + direction]
-    if (!target) return
-    const first = await supabase.from('portfolio_items').update({ sort_order: target.sort_order }).eq('id', item.id).eq('user_id', userId)
-    if (first.error) { setError(first.error.message); return }
-    const second = await supabase.from('portfolio_items').update({ sort_order: item.sort_order }).eq('id', target.id).eq('user_id', userId)
-    if (second.error) { setError(second.error.message); await load(); return }
+    const targetIndex = index + direction
+    if (index < 0 || targetIndex < 0 || targetIndex >= items.length) return
+    const reordered = [...items]
+    const [moved] = reordered.splice(index, 1)
+    reordered.splice(targetIndex, 0, moved)
+    for (let position = 0; position < reordered.length; position += 1) {
+      const { error: updateError } = await supabase.from('portfolio_items')
+        .update({ sort_order: position }).eq('id', reordered[position].id).eq('user_id', userId)
+      if (updateError) { setError(updateError.message); await load(); return }
+    }
     await load()
   }
 
