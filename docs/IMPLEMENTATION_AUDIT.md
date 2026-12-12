@@ -8,7 +8,7 @@ Review type: repository/source inspection only. Live Supabase state, deployed en
 
 The current React application exposes:
 - Public job discovery, search, category filtering, sorting, pagination, and job details.
-- Public creator directory and creator profile view.
+- Public creator directory and creator profile view with public portfolio galleries; signed-in creators can manage portfolio images and external links.
 - Email/password account creation, sign-in, password reset, and persisted Supabase sessions.
 - Profile editing, avatar upload, creator specialties/services, availability, and public/hidden directory visibility.
 - Job posting and job applications with links and image attachments.
