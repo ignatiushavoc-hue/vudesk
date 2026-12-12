@@ -1,6 +1,6 @@
 # VUDesk account-deletion dependency audit
 
-Status: design audit only. Account deletion is not enabled by this document.
+Status: staged implementation. The request queue exists and migration 0055 adds profile tombstones. Account deletion is not enabled yet.
 
 ## Why direct Auth deletion is unsafe
 
@@ -10,7 +10,7 @@ The current schema contains cascading relationships from `auth.users` and `publi
 
 | Source | Dependent data | Current relationship / risk |
 |---|---|---|
-| `auth.users` | `profiles` | `profiles.id` cascades on Auth deletion. |
+| `auth.users` | `profiles` | Migration 0055 removes the direct cascade and adds a private tombstone marker. This is not yet applied until the project owner runs it. |
 | `profiles` | `jobs` | `jobs.poster_id` cascades; job posts and their application history can disappear. |
 | `profiles` | `job_applications` | `applicant_id` cascades; a creator's application and associated history can disappear. |
 | `job_applications` | links, status events, application media | These rows cascade with the application. |
@@ -35,7 +35,7 @@ The current schema contains cascading relationships from `auth.users` and `publi
 
 ## Schema changes that must be designed and tested
 
-- `profiles.id -> auth.users.id` currently cascades. Preserving a public-facing tombstone profile requires decoupling its lifetime from the Auth row and preventing the former owner from editing it.
+- Migration 0055 decouples `profiles.id` from `auth.users` and blocks public visibility/client updates for rows marked `account_deleted_at`. The trusted processor still needs to anonymize the row and set this marker.
 - Shared conversation participant and sender references currently cascade. They need nullable/deletion-aware semantics, and all conversation policies, message policies, UI queries and notification triggers must tolerate a deleted participant.
 - Contact request and report identity references need explicit nulling/deletion rules.
 - Profile-owned job and commission records need a deliberate policy: preserve with an anonymized owner, or remove only when no other party's history is affected.
@@ -43,4 +43,4 @@ The current schema contains cascading relationships from `auth.users` and `publi
 
 ## Current implementation boundary
 
-Migration `0054_account_deletion_requests.sql` provides only a private request queue and request/cancel RPCs. It does not anonymize records, remove storage objects, revoke access, or delete Auth users. No destructive processor should be deployed until the preservation migration and its policies have been reviewed and tested against the live schema.
+Migration `0054_account_deletion_requests.sql` provides a private request queue and request/cancel RPCs. Migration `0055_account_deletion_profile_tombstones.sql` adds the first preservation prerequisite; it does not execute deletion. Conversation, contact-request and report identity relationships still need deletion-safe treatment. Storage paths/buckets still need verification. No destructive processor is deployed.
