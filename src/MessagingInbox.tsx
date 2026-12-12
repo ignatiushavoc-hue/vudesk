@@ -327,7 +327,7 @@ export default function MessagingInbox({ userId, initialConversationId, onConver
         if (typingReceiveTimer.current) window.clearTimeout(typingReceiveTimer.current)
         if (payload?.isTyping) typingReceiveTimer.current = window.setTimeout(() => setOtherIsTyping(false), 2200)
       })
-      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'conversation_messages', filter: `conversation_id=eq.${selectedId}` }, () => { void loadMessages(selectedId); void loadInbox() })
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'conversation_messages', filter: `conversation_id=eq.${selectedId}` }, () => { void loadMessages(selectedId) })
       .subscribe()
     channelRef.current = channel
     const refreshMessagesWhenVisible = () => {
