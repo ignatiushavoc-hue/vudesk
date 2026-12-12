@@ -11,7 +11,7 @@ import CommissionMarketplace from './CommissionMarketplace'
 import ModerationDashboard from './ModerationDashboard'
 import PortfolioManager, { CreatorPortfolio } from './PortfolioManager'
 import { supabase } from './lib/supabase'
-import { ArrowUpRight, Search, SlidersHorizontal, BriefcaseBusiness, Plus, X, ChevronLeft, ChevronRight, Clock3, LogOut, UserRound, Menu, Settings, Bell, MessageCircle, ShieldCheck } from 'lucide-react'
+import { ArrowUpRight, Search, SlidersHorizontal, BriefcaseBusiness, Plus, X, ChevronLeft, ChevronRight, Clock3, LogOut, UserRound, Menu, Settings, Bell, MessageCircle, ShieldCheck, RefreshCw } from 'lucide-react'
 
 type Job = {
   id: string; poster_id: string; title: string; category: string; job_type: string
