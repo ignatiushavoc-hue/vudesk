@@ -5437,3 +5437,39 @@ select,
 .moderation-reinstate-controls{display:flex;align-items:center;gap:8px;flex:0 0 min(440px,50%)}
 .moderation-reinstate-controls input{min-width:0;flex:1;height:38px;padding:0 10px;border:1px solid var(--border);border-radius:6px;background:var(--background);color:var(--text-primary);font:inherit;font-size:11px}
 @media(max-width:760px){.moderation-suspension{align-items:stretch;flex-direction:column;gap:10px}.moderation-reinstate-controls{flex-basis:auto;flex-direction:column;align-items:stretch}.moderation-reinstate-controls input{box-sizing:border-box;width:100%}}
+
+
+/* Public commission board */
+.commission-marketplace{width:min(1120px,100%);margin:0 auto;padding:34px 0 64px;color:var(--text-primary)}
+.commission-market-tabs{display:flex;align-items:center;gap:7px;margin:0 0 20px;border-bottom:1px solid var(--border)}
+.commission-market-tabs button{display:inline-flex;align-items:center;gap:8px;min-height:42px;padding:0 13px;border:0;border-bottom:2px solid transparent;background:transparent;color:var(--text-muted);font:inherit;font-size:13px;cursor:pointer}
+.commission-market-tabs button.active{border-bottom-color:var(--accent,#ff6a00);color:var(--text-primary)}
+.commission-market-tabs button span{display:inline-flex;align-items:center;justify-content:center;min-width:19px;height:19px;padding:0 5px;border-radius:10px;background:var(--accent,#ff6a00);color:white;font-size:10px;font-weight:700}
+.commission-market-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.commission-market-card{display:flex;flex-direction:column;gap:12px;min-width:0;padding:18px;border:1px solid var(--border);border-radius:8px;background:var(--surface)}
+.commission-market-card-top{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.commission-market-card-top span{font-size:11px;color:var(--text-muted)}
+.commission-market-card-top strong{font-size:12px}
+.commission-market-card h2{margin:0;font-size:17px;letter-spacing:-.02em}
+.commission-market-card>p{margin:0;color:var(--text-secondary);font-size:13px;line-height:1.65;white-space:pre-wrap;overflow-wrap:anywhere}
+.commission-market-creator{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding-top:10px;border-top:1px solid var(--border);font-size:12px;font-weight:600}
+.commission-market-creator small{color:var(--text-muted);font-weight:400}
+.commission-market-card-foot{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:auto}
+.commission-market-card-foot>span{font-size:11px;color:var(--text-muted)}
+.commission-market-card-foot button{flex:0 0 auto}
+.commission-market-list,.commission-market-requests{display:flex;flex-direction:column;gap:10px}
+.commission-market-list-row{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:15px;border:1px solid var(--border);border-radius:7px;background:var(--surface)}
+.commission-market-list-row>div{display:flex;flex-direction:column;gap:5px;min-width:0}
+.commission-market-list-row strong{font-size:13px}
+.commission-market-list-row span{font-size:11px;color:var(--text-muted)}
+.commission-market-list-row select{min-height:38px;max-width:160px;padding:7px 10px;border:1px solid var(--border);border-radius:6px;background:var(--background);color:var(--text-primary);font:inherit;font-size:12px}
+.commission-market-requests h2{margin:14px 0 2px;font-size:16px}
+.commission-request-card{display:flex;flex-direction:column;gap:10px;padding:16px;border:1px solid var(--border);border-radius:8px;background:var(--surface)}
+.commission-request-top,.commission-request-meta{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.commission-request-top strong{font-size:13px}
+.commission-request-top span{padding:4px 7px;border:1px solid var(--border);border-radius:4px;color:var(--text-muted);font-size:10px;text-transform:capitalize}
+.commission-request-card>p{margin:0;color:var(--text-secondary);font-size:13px;line-height:1.65;white-space:pre-wrap;overflow-wrap:anywhere}
+.commission-request-meta{font-size:11px;color:var(--text-muted)}
+.commission-request-actions{display:flex;justify-content:flex-end;gap:8px}
+.commission-request-card>.commission-secondary{align-self:flex-start}
+@media(max-width:760px){.commission-marketplace{padding:24px 0 42px}.commission-market-grid{grid-template-columns:1fr}.commission-market-card{padding:15px}.commission-market-card-foot{align-items:flex-start;flex-direction:column}.commission-market-card-foot button{width:100%}.commission-market-tabs{overflow-x:auto}.commission-market-tabs button{white-space:nowrap}.commission-request-actions{flex-direction:column}.commission-request-actions button{width:100%}}
