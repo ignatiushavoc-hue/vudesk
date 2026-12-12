@@ -55,7 +55,7 @@ Legend:
 
 ## Database migration inventory
 
-The repository contains 52 SQL migrations (`0001` through `0052`). They cover profiles/media, commissions and linked clients, private account data/age-assurance fields, jobs/applications, contact requests, notifications, moderation, portfolios/saved jobs, application media, messaging/realtime, message editing and messaging safety, and creator-defined commission request forms, and private self-reported adult-age declaration at signup.
+The repository contains 53 SQL migrations (`0001` through `0053`). They cover profiles/media, commissions and linked clients, private account data/age-assurance fields, jobs/applications, contact requests, notifications, moderation, portfolios/saved jobs, application media, messaging/realtime, message editing and messaging safety, and creator-defined commission request forms, and private self-reported adult-age declaration at signup.
 
 The presence of a migration is **not** proof it has been applied to the live Supabase project. Migration history and live schema must be checked before adding or changing database objects. Existing migrations should not be edited retroactively; use additive migrations.
 
