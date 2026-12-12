@@ -27,6 +27,7 @@ const statuses = [
   ['revision_requested', 'Revision requested'], ['paused', 'Paused'], ['ready_for_delivery', 'Ready for delivery'],
   ['completed', 'Completed'], ['declined', 'Declined'], ['cancelled', 'Cancelled'], ['expired', 'Expired'],
 ]
+const terminalStatuses = new Set(['completed', 'declined', 'cancelled', 'expired'])
 const statusLabel = (status: string) => statuses.find(([value]) => value === status)?.[1] ?? status.replaceAll('_', ' ')
 const money = (amount: number | null, currency: string) => amount == null ? 'Not set' : currency === 'IMVU_CREDITS' ? `${amount.toLocaleString()} IMVU Credits` : currency === 'OTHER' ? `${amount.toLocaleString()} (other currency)` : new Intl.NumberFormat(undefined, { style: 'currency', currency, maximumFractionDigits: 2 }).format(amount)
 const emptyForm = { title: '', description: '', client_name: '', client_imvu_username: '', amount: '', currency: 'USD', due_date: '' }
@@ -108,6 +109,16 @@ export default function CommissionWorkspace({ userId, onMessage }: { userId: str
     setItems(current => current.map(row => row.id === item.id ? data as Commission : row))
   }
 
+  async function reopenCommission(item: Commission) {
+    if (!supabase || item.creator_id !== userId || !terminalStatuses.has(item.status)) return
+    setSaving(true); setError(''); setNotice('')
+    const { error: reopenError } = await supabase.rpc('reopen_commission', { p_commission_id: item.id })
+    setSaving(false)
+    if (reopenError) { setError(reopenError.message); return }
+    setItems(current => current.map(row => row.id === item.id ? { ...row, status: 'discussion', updated_at: new Date().toISOString() } : row))
+    setNotice('Commission reopened and moved to Discussion. Its payment history is unchanged.')
+  }
+
   async function makeInvite(item: Commission) {
     if (!supabase || item.creator_id !== userId) return
     setSaving(true); setError(''); setNotice('')
@@ -153,7 +164,7 @@ export default function CommissionWorkspace({ userId, onMessage }: { userId: str
           {item.description && <p>{item.description}</p>}
           <div className="commission-detail-grid"><span><small>Client</small><strong>{item.client_name}{item.client_imvu_username ? ` · @${item.client_imvu_username}` : ''}</strong></span><span><small>Created</small><strong>{new Date(item.created_at).toLocaleDateString()}</strong></span><span><small>Due date</small><strong>{item.due_date ? new Date(item.due_date + 'T00:00:00').toLocaleDateString() : 'Not set'}</strong></span><span><small>Agreed amount</small><strong>{money(item.amount, item.currency)}</strong></span></div>
           {item.creator_id === userId ? <>
-            <div className="commission-detail-actions"><label>Status<select value={item.status} disabled={saving} onChange={event => void updateStatus(item, event.target.value)}>{statuses.map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
+            <div className="commission-detail-actions">{terminalStatuses.has(item.status) ? <><span className={`commission-status status-${item.status}`}>{statusLabel(item.status)}</span><button className="commission-secondary" disabled={saving} onClick={() => void reopenCommission(item)}><RefreshCw size={15}/> Reopen commission</button></> : <label>Status<select value={item.status} disabled={saving} onChange={event => void updateStatus(item, event.target.value)}>{statuses.filter(([value]) => !terminalStatuses.has(value)).concat(statuses.filter(([value]) => terminalStatuses.has(value))).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>}
               {!item.client_profile_id && <button className="commission-secondary" disabled={saving} onClick={() => void makeInvite(item)}><Clipboard size={15}/> Copy client invitation</button>}
               {item.client_profile_id && <><span className="commission-linked">Client account connected</span><button className="commission-secondary" onClick={() => onMessage(item.id)}><MessageCircle size={15}/> Open messages</button></>}
             </div>
