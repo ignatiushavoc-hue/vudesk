@@ -706,13 +706,13 @@ function ProfileEditorModal({ userId, onClose, onSaved }: { userId: string; onCl
         const path = profileMediaPath(data.avatar_url)
         setForm({
           display_name: data.display_name ?? '', imvu_username: data.imvu_username ?? '',
-          avatar_url: path ?? '', bio: data.bio ?? '',
+          avatar_url: path ?? (data.avatar_url?.startsWith('http') ? data.avatar_url : ''), bio: data.bio ?? '',
           specialties: data.specialties ?? [], services: data.services ?? [], availability: data.availability ?? 'available',
         })
         if (path) {
           const { data: signed } = await supabase.storage.from('profile-media').createSignedUrl(path, 300)
           if (alive) setAvatarPreviewUrl(signed?.signedUrl ?? null)
-        }
+        } else if (data.avatar_url?.startsWith('http')) setAvatarPreviewUrl(data.avatar_url)
       }
       setBusy(false)
     }
