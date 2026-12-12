@@ -5593,3 +5593,22 @@ select,
 .commission-request-answer strong{font-size:11px;color:var(--text-muted)}
 .commission-request-answer p{margin:5px 0 0;color:var(--text-primary);font-size:13px;line-height:1.55;white-space:pre-wrap;overflow-wrap:anywhere}
 @media(max-width:560px){.commission-form-builder-head{align-items:flex-start;flex-direction:column}.commission-form-builder-head button{width:100%}}
+
+
+/* Poster-side job management */
+.my-jobs-page{width:min(100%,980px);margin:42px auto 30px}
+.my-jobs-heading{display:flex;align-items:center;justify-content:space-between;gap:18px;margin-bottom:24px}
+.my-jobs-heading h1{margin:0 0 7px;font:700 clamp(25px,3vw,34px)/1.15 Manrope,sans-serif;letter-spacing:-1px}
+.my-jobs-heading p{margin:0;color:var(--muted);font-size:13px;line-height:1.6}
+.my-jobs-list{border-top:1px solid var(--line)}
+.my-job-row{display:flex;align-items:center;justify-content:space-between;gap:22px;padding:20px 4px;border-bottom:1px solid var(--line)}
+.my-job-copy{min-width:0;flex:1}
+.my-job-title{display:flex;align-items:center;gap:11px;flex-wrap:wrap}
+.my-job-title h2{margin:0;color:var(--text,#eee);font:600 15px Manrope,sans-serif}
+.my-job-status{padding:5px 8px;border:1px solid var(--line);color:var(--muted);font-size:10px;border-radius:8px}
+.my-job-status.is-open{border-color:#376b50;color:#8ec9a4}
+.my-job-copy p{margin:9px 0 0;color:var(--muted);font-size:11px;line-height:1.5}
+.my-job-actions{display:flex;align-items:center;gap:8px;flex:none}
+.my-job-actions .outline-button{height:38px}
+.my-jobs-error{padding:12px 14px;border:1px solid #7b3940;color:#e5a1a6;font-size:12px}
+@media(max-width:640px){.my-jobs-page{margin:28px auto 20px}.my-jobs-heading{align-items:flex-start}.my-job-row{align-items:flex-start;flex-direction:column;gap:13px;padding:17px 0}.my-job-actions{width:100%;flex-wrap:wrap}.my-job-actions .outline-button{flex:1;justify-content:center;min-width:110px}}
