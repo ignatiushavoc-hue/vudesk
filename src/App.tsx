@@ -268,18 +268,25 @@ export default function App() {
     let alive = true
     async function load() {
       if (!supabase) { setError('VUDesk is not connected to its database yet.'); setLoading(false); return }
-      setLoading(true); setError('')
-      const { data, error: queryError } = await supabase.from('jobs')
-        .select('id, poster_id, title, category, job_type, description, requirements, skills, budget_type, budget_min, budget_max, budget_currency, positions_count, status, published_at, created_at')
-        .eq('status', 'open').order('created_at', { ascending: false }).limit(100)
+      // Jobs and creator profiles are independent; fetch them together so
+      // neither request adds its latency to the other.
+      setError('')
+      const [jobsResult, profilesResult] = await Promise.all([
+        supabase.from('jobs')
+          .select('id, poster_id, title, category, job_type, description, requirements, skills, budget_type, budget_min, budget_max, budget_currency, positions_count, status, published_at, created_at')
+          .eq('status', 'open').order('created_at', { ascending: false }).limit(100),
+        supabase.from('profiles')
+          .select('id, display_name, imvu_username, avatar_url, bio, specialties, services, profile_visibility, availability')
+          .eq('profile_visibility', 'public').limit(200),
+      ])
       if (!alive) return
-      if (queryError) { setError(queryError.message); setJobs([]); setProfiles([]); setLoading(false); return }
-      const rows = (data ?? []) as Job[]
-      setJobs(rows)
-      const { data: people } = await supabase.from('profiles')
-        .select('id, display_name, imvu_username, avatar_url, bio, specialties, services, profile_visibility, availability')
-        .eq('profile_visibility', 'public').limit(200)
-      if (alive) setProfiles((people ?? []) as Profile[])
+      if (jobsResult.error) {
+        setError(jobsResult.error.message)
+        setJobs([])
+      } else {
+        setJobs((jobsResult.data ?? []) as Job[])
+      }
+      if (!profilesResult.error) setProfiles((profilesResult.data ?? []) as Profile[])
       setLoading(false)
     }
     void load()
@@ -436,7 +443,7 @@ export default function App() {
   const totalPages = Math.max(1, Math.ceil(filteredJobs.length / pageSize))
 
   function openAuth(mode: 'login' | 'signup' = 'signup') { setAuthMode(mode); setAuthOpen(true); setProfileMenu(false) }
-  if (checking || loading) return <LoadingSplash />
+  if (checking) return <LoadingSplash />
   if (authOpen) return <AuthScreen onAuthenticated={() => setAuthOpen(false)} initialMode={authMode} onBack={() => setAuthOpen(false)} />
 
   return <div className="site-shell">
