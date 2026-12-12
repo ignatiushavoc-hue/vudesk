@@ -1,24 +1,57 @@
 # VUDesk
 
-A responsive creator-workspace prototype for VUDesk, an independent commission-management platform for the IMVU community.
+VUDesk is an independent platform for the IMVU creative community. It helps people discover creative jobs and creators, manage applications, present portfolios, and handle commission requests.
+
+VUDesk is not affiliated with IMVU. Payments for work are arranged directly between clients and creators; VUDesk does not hold or intermediate those payments.
 
 ## Stack
+
 - React + TypeScript + Vite
+- Supabase Auth, Postgres, Row Level Security, and Storage
 - Custom CSS
-- GSAP for restrained page entrance motion
 - Lucide React icons
 
-## Current scope
-This first slice implements the creator overview dashboard, a working create-commission dialog, searchable commission preview, notification popover, responsive navigation, and browser-local persistence for demo commissions.
+## Current product areas
 
-The data is demo data. It is stored in the current browser's localStorage and is not shared or backed up. Authentication, Supabase, real messaging, payment processing, and other workspace pages are intentionally not implemented yet.
+- Public job discovery, search, category filters, job details, and job posting
+- Poster-side job management: edit, pause, resume, close, and reopen listings
+- Creator directory, public profiles, and portfolio management
+- Applications, application review, and mutual contact requests
+- Shared messaging inbox, notifications, blocking, and reporting
+- Creator commission workspace and client invite flow
+- Public commission service listings and client request forms
+- Moderator report review and suspension controls
+- Light, dark, and system appearance preferences
 
-## Run locally
-`npm install`
-`npm run dev`
+Feature presence in the interface does not by itself mean every workflow has passed end-to-end testing. See [the implementation audit](docs/IMPLEMENTATION_AUDIT.md) for known verification gaps and release-readiness work.
 
-## Build
-`npm run build`
+## Local development
 
-## Deploy
-Connect the repository to Cloudflare Pages. Build command: `npm run build`. Output directory: `dist`.
+Install dependencies:
+
+```bash
+npm install
+```
+
+Start the development server:
+
+```bash
+npm run dev
+```
+
+Create a production build:
+
+```bash
+npm run build
+```
+
+## Environment and deployment
+
+The app requires the Supabase project URL and anon/publishable key to be configured in the deployment environment using the variable names referenced by `src/lib/supabase.ts`.
+
+For Cloudflare Pages, use:
+
+- Build command: `npm run build`
+- Build output directory: `dist`
+
+Do not commit service-role keys or other privileged credentials to the frontend repository.
