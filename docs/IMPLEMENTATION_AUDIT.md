@@ -44,8 +44,14 @@ Legend:
 | Moderation/admin | Implemented in code; audit required | Moderator dashboard supports report context, resolution actions, active suspension review and audited reinstatement. Verify role provisioning, report types and moderator-only RPC access. |
 | Age assurance / 18+ eligibility | Backend foundation only | Private DOB and provider-controlled age-assurance status are defined. Signup does not collect DOB or initiate a check; no client-side age gate or provider integration was found. A self-reported DOB must not be treated as verified age. |
 | Payments and subscriptions | Missing as a product workflow | A legacy commission payment-history table exists, but no payment processor, checkout, subscription entitlements, webhook handling or billing UI was found. VUDesk should not hold or intermediate commission payments. |
-| Account lifecycle | Audit required / incomplete | Verify logout, password reset, email confirmation, account deletion, data export, retention and storage cleanup. No complete account-deletion workflow was identified in the inspected app. |
-| Operational readiness | Missing / audit required | README still describes a localStorage demo and says auth/Supabase/messaging are not implemented. Update docs only after the actual workflows are completed and verified. Add automated checks and production configuration review. |
+| Account lifecycle | Audit required / incomplete | Sign-out calls Supabase Auth and the app listens for session changes. Password-reset email requests exist, but the complete recovery-link/password-update journey still needs verification. Email confirmation handling exists at signup. No complete account-deletion, data-export, retention or storage-cleanup workflow was identified in the inspected app. |
+| Operational readiness | Audit required | README was updated to describe the current VUDesk product and stack. Automated build checks and production configuration review remain outstanding. The latest Cloudflare Pages build was confirmed successful by the user after fixing a TypeScript JSX parse error in `src/CommissionMarketplace.tsx` (`TS1005: ',' expected`, missing `)` closing a `.map()` expression); fix committed as `499acfb`. Earlier independent Cloudflare failures have not yet been individually diagnosed because their logs have not been provided. |
+
+## Build failure record
+
+| Build | Observed failure | Resolution | Status |
+|---|---|---|---|
+| Cloudflare Pages build at commit `bbebf1a` | `src/CommissionMarketplace.tsx(275,707): error TS1005: ',' expected`; the custom-question `.map()` expression closed its label but not the `.map()` call. | Added the missing `)` in commit `499acfbac68de837f2f0fc37acbd767fb24bb806`. | User confirmed the subsequent Cloudflare deployment passed. Other historical failures remain unclassified until their logs are available. |
 
 ## Database migration inventory
 
