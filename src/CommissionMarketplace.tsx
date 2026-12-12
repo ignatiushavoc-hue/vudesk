@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import type { FormEvent } from 'react'
 import { ArrowUpRight, Plus, RefreshCw, Send, MessageCircle, X } from 'lucide-react'
 import { supabase } from './lib/supabase'
+import { signProfileAvatars } from './lib/profileMedia'
 
 type FormQuestion = { id: string; label: string; type: 'short' | 'long'; required: boolean }
 type Listing = {
@@ -87,7 +88,7 @@ export default function CommissionMarketplace({ userId, onMessage, onSignIn }: {
     if (ids.length) {
       const { data: profileRows, error: peopleError } = await supabase.from('profiles').select('id,display_name,imvu_username,avatar_url').in('id', ids)
       if (peopleError) setError(peopleError.message)
-      setPeople((profileRows ?? []) as Person[])
+      setPeople(await signProfileAvatars((profileRows ?? []) as Person[]))
     } else setPeople([])
     setLoading(false)
   }, [userId])
