@@ -345,7 +345,7 @@ export default function App() {
       .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'job_applications' }, () => { void loadUnreadApplications() })
       .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'job_applications' }, () => { void loadUnreadApplications() })
       .subscribe()
-    const interval = window.setInterval(() => { void loadUnreadApplications() }, 10000)
+    const interval = window.setInterval(() => { void loadUnreadApplications() }, 30000)
     return () => {
       alive = false
       window.clearInterval(interval)
@@ -383,7 +383,7 @@ export default function App() {
       .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'conversation_messages' }, () => { void loadUnreadMessages() })
       .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'conversation_messages' }, () => { void loadUnreadMessages() })
       .subscribe()
-    const interval = window.setInterval(() => { void loadUnreadMessages() }, 10000)
+    const interval = window.setInterval(() => { void loadUnreadMessages() }, 30000)
     return () => {
       alive = false
       window.clearInterval(interval)
