@@ -1,6 +1,6 @@
 # VUDesk account-deletion dependency audit
 
-Status: staged implementation. The request queue exists and migration 0055 adds profile tombstones. Account deletion is not enabled yet.
+Status: staged implementation. The request queue and profile tombstones exist; migration 0056 moves shared-history identity references to durable profiles. Account deletion is not enabled yet.
 
 ## Why direct Auth deletion is unsafe
 
@@ -16,11 +16,11 @@ The current schema contains cascading relationships from `auth.users` and `publi
 | `job_applications` | links, status events, application media | These rows cascade with the application. |
 | `profiles` | portfolio items, commissions, commission listings, commission requests | Creator/profile deletion can remove work history and requests involving another participant. |
 | `commissions` | `commission_payments` | Payment rows cascade from the commission. Client-side delete restrictions do not prevent a parent cascade. |
-| `auth.users` | conversations | Both participant columns and `created_by` currently cascade. |
+| `auth.users` | conversations | Migration 0056 moves participant and creator references to durable profiles, so Auth deletion no longer removes the conversation. |
 | `conversations` | messages and application links | Messages and conversation/application links cascade with the conversation. |
-| `auth.users` | conversation message sender and conversation-link creator | These identity references currently cascade, risking shared chat history. |
+| `auth.users` | conversation message sender and conversation-link creator | Migration 0056 moves sender and link-creator references to durable profiles, preserving attribution through anonymization. |
 | `auth.users` | contact methods, contact requests, blocks, saved jobs, private user data | These are account-owned and generally suitable for removal, subject to shared-request handling. |
-| `auth.users` | reports and moderator assignments | Reporter and moderator relationships need deliberate retention rules; moderation evidence should not be erased accidentally. |
+| `auth.users` | reports and moderator assignments | Migration 0056 moves reporter references to durable profiles; moderator membership still ends when its Auth identity is deleted, while moderator action references already null. |
 | `commission_listings` | commission requests | Listing deletion cascades into requests; accepted work may also have a separate commission record. |
 
 ## Required deletion design
@@ -36,11 +36,11 @@ The current schema contains cascading relationships from `auth.users` and `publi
 ## Schema changes that must be designed and tested
 
 - Migration 0055 decouples `profiles.id` from `auth.users` and blocks public visibility/client updates for rows marked `account_deleted_at`. The trusted processor still needs to anonymize the row and set this marker.
-- Shared conversation participant and sender references currently cascade. They need nullable/deletion-aware semantics, and all conversation policies, message policies, UI queries and notification triggers must tolerate a deleted participant.
-- Contact request and report identity references need explicit nulling/deletion rules.
+- Migration 0056 moves conversation participants, message senders and link creators to durable profile references. Auth deletion preserves conversation rows and sender joins; profile purge remains a separate operation.
+- Migration 0056 moves contact-request participants and report reporters to durable profile references. Contact requests and reports survive Auth deletion; private contact methods remain Auth-owned and can be removed.
 - Profile-owned job and commission records need a deliberate policy: preserve with an anonymized owner, or remove only when no other party's history is affected.
 - Storage object path conventions and all relevant buckets must be verified before cleanup code is written.
 
 ## Current implementation boundary
 
-Migration `0054_account_deletion_requests.sql` provides a private request queue and request/cancel RPCs. Migration `0055_account_deletion_profile_tombstones.sql` adds the first preservation prerequisite; it does not execute deletion. Conversation, contact-request and report identity relationships still need deletion-safe treatment. Storage paths/buckets still need verification. No destructive processor is deployed.
+Migration `0054_account_deletion_requests.sql` provides a private request queue and request/cancel RPCs. Migration `0055_account_deletion_profile_tombstones.sql` adds profile tombstones. Migration `0056_preserve_shared_history_on_auth_deletion.sql` moves shared conversation, contact-request and report identity references to durable profiles. Neither migration executes deletion. Storage paths/buckets still need verification. No destructive processor is deployed.
