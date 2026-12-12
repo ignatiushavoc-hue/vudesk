@@ -5473,3 +5473,5 @@ select,
 .commission-request-actions{display:flex;justify-content:flex-end;gap:8px}
 .commission-request-card>.commission-secondary{align-self:flex-start}
 @media(max-width:760px){.commission-marketplace{padding:24px 0 42px}.commission-market-grid{grid-template-columns:1fr}.commission-market-card{padding:15px}.commission-market-card-foot{align-items:flex-start;flex-direction:column}.commission-market-card-foot button{width:100%}.commission-market-tabs{overflow-x:auto}.commission-market-tabs button{white-space:nowrap}.commission-request-actions{flex-direction:column}.commission-request-actions button{width:100%}}
+
+.commission-marketplace .commission-modal textarea{resize:none}
