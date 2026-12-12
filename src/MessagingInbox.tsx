@@ -239,7 +239,8 @@ export default function MessagingInbox({ userId, initialConversationId, onConver
       if (result.data) latest[result.data.conversation_id] = result.data as Message
     })
     setLatestMessages(latest)
-    setUnreadConversationIds([...new Set((unreadResult.data ?? []).map(row => row.conversation_id as string))])
+    const unreadRows = (unreadResult.data ?? []) as { conversation_id: string }[]
+    setUnreadConversationIds([...new Set(unreadRows.map((row: { conversation_id: string }) => row.conversation_id))])
     setProfiles((profileResult.data ?? []) as Profile[])
     setSelectedId(current => current && rows.some(row => row.id === current) ? current : (initialConversationId && rows.some(row => row.id === initialConversationId) ? initialConversationId : null))
     setBusy(false)
