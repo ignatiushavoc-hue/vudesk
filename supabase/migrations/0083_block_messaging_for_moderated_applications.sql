@@ -1,5 +1,5 @@
 -- Prevent the SECURITY DEFINER conversation starter from bypassing moderation visibility.
--- Hidden applications and jobs cannot be used to create or reopen application chats.
+-- Hidden applications, jobs, or participant profiles cannot be used to create or reopen application chats.
 
 begin;
 
@@ -24,11 +24,16 @@ begin
     into v_applicant_id, v_poster_id
     from public.job_applications a
     join public.jobs j on j.id = a.job_id
+    join public.profiles applicant_profile on applicant_profile.id = a.applicant_id
+    join public.profiles poster_profile on poster_profile.id = j.poster_id
    where a.id = p_application_id
      and a.status <> 'withdrawn'
      and a.moderation_hidden = false
      and j.moderation_hidden = false
-     and j.account_deleted_at is null;
+     and applicant_profile.moderation_hidden = false
+     and applicant_profile.account_deleted_at is null
+     and poster_profile.moderation_hidden = false
+     and poster_profile.account_deleted_at is null;
 
   if not found then
     raise exception 'This application is not available for messaging.';
