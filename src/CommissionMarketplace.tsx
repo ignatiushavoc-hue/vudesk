@@ -240,7 +240,7 @@ export default function CommissionMarketplace({ userId, onMessage, onSignIn }: {
                 <div className="commission-market-card-foot">
                   <span>{item.turnaround_days ? `Typical turnaround: ${item.turnaround_days} days` : 'Turnaround agreed directly'}</span>
                   {userId ? (
-                    <button className="post-button" onClick={() => { setRequesting(item); setError('') }}>Request commission <ArrowUpRight size={15}/></button>
+                    <button className="post-button" onClick={() => { setRequesting(item); setRequestForm({ message: '', budget: '', currency: 'USD', answers: {} }); setError('') }}>Request commission <ArrowUpRight size={15}/></button>
                   ) : (
                     <button className="commission-secondary" onClick={onSignIn}>Sign in to request</button>
                   )}
