@@ -171,7 +171,7 @@ export default function App() {
     }
     const syncPageFromUrl = () => {
       const nextRoute = window.location.hash.replace(/^#/, '')
-      if (nextRoute === 'jobs' || nextRoute === 'talent' || nextRoute === 'how' || nextRoute === 'commission-board' || nextRoute === 'portfolio' || ((nextRoute === 'applications' || nextRoute === 'messages' || nextRoute === 'commissions' || nextRoute === 'commission-board' || nextRoute === 'moderation') && session)) {
+      if (nextRoute === 'jobs' || nextRoute === 'talent' || nextRoute === 'how' || nextRoute === 'commission-board' || ((nextRoute === 'portfolio' || nextRoute === 'applications' || nextRoute === 'messages' || nextRoute === 'commissions' || nextRoute === 'commission-board' || nextRoute === 'moderation') && session)) {
         setPage(current => current === nextRoute ? current : nextRoute)
       }
     }
