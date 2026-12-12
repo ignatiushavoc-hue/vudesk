@@ -92,7 +92,7 @@ export default function CommissionWorkspace({ userId, onMessage }: { userId: str
       creator_id: userId, title: form.title.trim(), description: form.description.trim() || null,
       client_name: form.client_name.trim(), client_imvu_username: form.client_imvu_username.trim() || null,
       amount: form.amount ? Number(form.amount) : null, currency: form.currency,
-      due_date: form.due_date || null, source: 'manual', status: 'discussion',
+      due_date: form.due_date || null,
     }).select('*').single()
     setSaving(false)
     if (insertError || !data) { setError(insertError?.message ?? 'Could not create this commission.'); return }
