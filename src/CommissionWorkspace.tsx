@@ -28,7 +28,7 @@ const statuses = [
   ['completed', 'Completed'], ['declined', 'Declined'], ['cancelled', 'Cancelled'], ['expired', 'Expired'],
 ]
 const statusLabel = (status: string) => statuses.find(([value]) => value === status)?.[1] ?? status.replaceAll('_', ' ')
-const money = (amount: number | null, currency: string) => amount == null ? 'Not set' : currency === 'IMVU_CREDITS' ? `${amount.toLocaleString()} IMVU Credits` : new Intl.NumberFormat(undefined, { style: 'currency', currency: currency === 'OTHER' ? 'USD' : currency, maximumFractionDigits: 2 }).format(amount)
+const money = (amount: number | null, currency: string) => amount == null ? 'Not set' : currency === 'IMVU_CREDITS' ? `${amount.toLocaleString()} IMVU Credits` : currency === 'OTHER' ? `${amount.toLocaleString()} (other currency)` : new Intl.NumberFormat(undefined, { style: 'currency', currency, maximumFractionDigits: 2 }).format(amount)
 const emptyForm = { title: '', description: '', client_name: '', client_imvu_username: '', amount: '', currency: 'USD', due_date: '' }
 
 export default function CommissionWorkspace({ userId, onMessage }: { userId: string; onMessage: (commissionId: string) => void }) {
