@@ -49,7 +49,12 @@ begin
   end if;
 
   if public.is_vudesk_account_suspended(auth.uid())
-     or public.is_vudesk_account_suspended(v_request.client_id) then
+     or exists (
+       select 1 from public.account_suspensions s
+       where s.user_id = v_request.client_id
+         and s.lifted_at is null
+         and (s.expires_at is null or s.expires_at > now())
+     ) then
     raise exception 'A suspended account cannot continue this request.';
   end if;
 
