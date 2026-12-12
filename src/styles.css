@@ -5471,6 +5471,9 @@ select,
 .commission-request-top strong{font-size:13px}
 .commission-request-top span{padding:4px 7px;border:1px solid var(--border);border-radius:4px;color:var(--text-muted);font-size:10px;text-transform:capitalize}
 .commission-request-top .commission-request-status{font-size:11px;font-weight:600;text-transform:none;color:var(--text-primary);background:var(--background)}
+.commission-request-status.status-submitted{border-color:color-mix(in srgb,var(--accent) 38%,var(--border));color:var(--accent)}
+.commission-request-status.status-accepted{border-color:color-mix(in srgb,#27865a 38%,var(--border));color:#27865a}
+.commission-request-status.status-declined,.commission-request-status.status-withdrawn{color:var(--text-muted)}
 .commission-request-status-help{padding:10px 12px;border-left:2px solid var(--accent);background:var(--background);border-radius:0 6px 6px 0;color:var(--text-secondary)!important;font-size:12px!important;line-height:1.55!important}
 .commission-request-link-warning{padding:10px 12px;border:1px solid var(--border);border-radius:6px;color:var(--text-secondary);font-size:12px;line-height:1.5}
 .commission-request-card>p{margin:0;color:var(--text-secondary);font-size:13px;line-height:1.65;white-space:pre-wrap;overflow-wrap:anywhere}
