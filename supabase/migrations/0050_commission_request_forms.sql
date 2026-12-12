@@ -27,8 +27,10 @@ declare
   v_id text;
   v_ids text[] := array[]::text[];
 begin
-  if new.form_questions is null or jsonb_typeof(new.form_questions) <> 'array'
-     or jsonb_array_length(new.form_questions) > 8 then
+  if new.form_questions is null or jsonb_typeof(new.form_questions) <> 'array' then
+    raise exception 'Commission form questions must be a JSON array.';
+  end if;
+  if jsonb_array_length(new.form_questions) > 8 then
     raise exception 'A commission form can contain up to 8 questions.';
   end if;
 
@@ -76,9 +78,11 @@ declare
   v_value jsonb;
   v_allowed text[] := array[]::text[];
 begin
-  if new.answers is null or jsonb_typeof(new.answers) <> 'object'
-     or (select count(*) from jsonb_object_keys(new.answers)) > 8 then
-    raise exception 'Invalid commission form answers.';
+  if new.answers is null or jsonb_typeof(new.answers) <> 'object' then
+    raise exception 'Commission form answers must be a JSON object.';
+  end if;
+  if (select count(*) from jsonb_object_keys(new.answers)) > 8 then
+    raise exception 'A commission request can contain at most 8 answers.';
   end if;
 
   select form_questions into v_questions
@@ -111,8 +115,8 @@ begin
   end loop;
 
   if exists (
-    select 1 from jsonb_object_keys(new.answers) answer_key
-    where not (answer_key = any(v_allowed))
+    select 1 from jsonb_object_keys(new.answers) as keys(answer_key)
+    where not (keys.answer_key = any(v_allowed))
   ) then
     raise exception 'The request contains answers for questions that are not on this listing.';
   end if;
