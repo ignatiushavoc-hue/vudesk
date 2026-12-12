@@ -61,7 +61,7 @@ where id = '<REQUEST_UUID>'
   and status in ('failed', 'processing');
 ```
 
-The update must affect exactly one row. The update must affect exactly one row. If it affects zero or more than one, stop and investigate. Do not requeue a request whose Auth user has already been deleted or while a previous invocation may still be running. Cleanup is designed to be repeatable, but inspect the account's storage and profile state before retrying.
+The update must affect exactly one row. If it affects zero or more than one, stop and investigate. Do not requeue a request whose Auth user has already been deleted or while a previous invocation may still be running. Cleanup is designed to be repeatable, but inspect the account's storage and profile state before retrying.
 
 ### Reconcile when Auth deletion succeeded but final status update failed
 
