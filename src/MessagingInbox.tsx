@@ -273,10 +273,13 @@ export default function MessagingInbox({ userId, initialConversationId, onConver
       .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'conversation_messages' }, refreshInbox)
       .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'conversation_messages' }, refreshInbox)
       .subscribe()
-    const interval = window.setInterval(refreshInbox, 5000)
+    const refreshWhenVisible = () => { if (document.visibilityState === 'visible') refreshInbox() }
+    const interval = window.setInterval(refreshWhenVisible, 30000)
+    document.addEventListener('visibilitychange', refreshWhenVisible)
     return () => {
       alive = false
       window.clearInterval(interval)
+      document.removeEventListener('visibilitychange', refreshWhenVisible)
       void supabase?.removeChannel(channel)
     }
   }, [userId])
@@ -327,9 +330,14 @@ export default function MessagingInbox({ userId, initialConversationId, onConver
       .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'conversation_messages', filter: `conversation_id=eq.${selectedId}` }, () => { void loadMessages(selectedId); void loadInbox() })
       .subscribe()
     channelRef.current = channel
-    const interval = window.setInterval(() => { void loadMessages(selectedId); void loadInbox() }, 3000)
+    const refreshMessagesWhenVisible = () => {
+      if (document.visibilityState === 'visible') void loadMessages(selectedId)
+    }
+    const interval = window.setInterval(refreshMessagesWhenVisible, 15000)
+    document.addEventListener('visibilitychange', refreshMessagesWhenVisible)
     return () => {
       window.clearInterval(interval)
+      document.removeEventListener('visibilitychange', refreshMessagesWhenVisible)
       if (typingSendTimer.current) window.clearTimeout(typingSendTimer.current)
       if (typingReceiveTimer.current) window.clearTimeout(typingReceiveTimer.current)
       channelRef.current = null
