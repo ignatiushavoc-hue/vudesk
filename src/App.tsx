@@ -102,7 +102,7 @@ export default function App() {
   const [page, setPage] = useState<'jobs' | 'talent' | 'how' | 'applications' | 'messages' | 'commissions' | 'commission-board' | 'moderation' | 'portfolio'>(() => {
     const route = window.location.hash.replace(/^#/, '')
     if (new URLSearchParams(window.location.search).has('commission_invite')) return 'commissions'
-    return route === 'talent' || route === 'how' || route === 'applications' || route === 'messages' || route === 'commissions' || route === 'commission-board' || route === 'moderation' || route === 'portfolio' ? route : 'jobs'
+    return route === 'talent' || route === 'how' || route === 'applications' || route === 'messages' || route === 'commissions' || route === 'commission-board' || route === 'moderation' ? route : 'jobs'
   })
   const [jobs, setJobs] = useState<Job[]>([])
   const [profiles, setProfiles] = useState<Profile[]>([])
