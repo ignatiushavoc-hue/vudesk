@@ -44,3 +44,40 @@ The current schema contains cascading relationships from `auth.users` and `publi
 ## Current implementation boundary
 
 Migration `0054_account_deletion_requests.sql` provides a private request queue and request/cancel RPCs. Migration `0055_account_deletion_profile_tombstones.sql` adds profile tombstones. Migration `0056_preserve_shared_history_on_auth_deletion.sql` moves shared conversation, contact-request and report identity references to durable profiles. Neither migration executes deletion. Storage paths/buckets still need verification. No destructive processor is deployed.
+
+## Trusted processor implementation
+
+The first server-side processor is committed at
+`supabase/functions/process-account-deletion/index.ts`. It is not deployed or
+scheduled automatically by a GitHub commit. It requires these Edge Function
+secrets:
+
+- `SUPABASE_URL`
+- `SUPABASE_SERVICE_ROLE_KEY` (server-side only; never expose to the browser)
+- `ACCOUNT_DELETION_PROCESSOR_SECRET` (a separate long random secret)
+
+The processor claims one requested/reviewing queue row, removes only the
+account-owned prefixes from `profile-media`, `portfolio-media`, and
+`application-media`, closes the user's jobs, archives their public commission
+listings, anonymizes and tombstones the profile, then deletes the Auth user.
+It deliberately does not delete shared message history or the legacy
+`message-media` bucket. Historical commissions, payments, applications,
+reports and contact-request records are retained where their schema permits.
+
+The function currently has no scheduler. It must be deployed and invoked only
+by a trusted operator/scheduler using the separate processor secret. Do not
+expose this secret in VUDesk frontend code. Before enabling user-facing account
+deletion, validate the function against a disposable test account with:
+- a profile avatar,
+- at least one portfolio image,
+- at least one application work image,
+- an open job and published commission listing,
+- a conversation with another account,
+- a report submitted by the account,
+- a commission with payment history.
+
+Confirm that the other participant retains their conversation, that report and
+commission history remain available, and that no shared storage is removed.
+The function is not considered production-ready until that end-to-end test and
+the failure/retry path have been verified.
+
