@@ -126,7 +126,6 @@ create policy "Clients can submit commission requests"
         and l.creator_id = creator_id
         and l.status = 'published'
         and l.creator_id <> (select auth.uid())
-        and not public.is_vudesk_account_suspended(l.creator_id)
         and not public.vudesk_users_blocked((select auth.uid()), l.creator_id)
     )
   );
@@ -141,6 +140,43 @@ create policy "Creators can respond to commission requests"
     and not public.is_vudesk_account_suspended((select auth.uid()))
     and not public.vudesk_users_blocked(client_id, creator_id)
   );
+
+
+-- Check both sides' suspension state inside a trusted trigger. The public
+-- suspension helper intentionally allows callers to inspect only themselves.
+create or replace function public.guard_commission_marketplace_request()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $function$
+begin
+  if auth.uid() is null or new.client_id <> auth.uid() then
+    raise exception 'Sign in with the account submitting this request.';
+  end if;
+
+  if public.is_vudesk_account_suspended(auth.uid()) then
+    raise exception 'This account is currently suspended from VUDesk activity.';
+  end if;
+
+  if exists (
+    select 1 from public.account_suspensions s
+    where s.user_id = new.creator_id
+      and s.lifted_at is null
+      and (s.expires_at is null or s.expires_at > now())
+  ) then
+    raise exception 'This creator is currently unable to receive commission requests.';
+  end if;
+
+  return new;
+end;
+$function$;
+
+revoke all on function public.guard_commission_marketplace_request() from public, anon, authenticated;
+drop trigger if exists commission_requests_guard_suspensions on public.commission_requests;
+create trigger commission_requests_guard_suspensions
+  before insert on public.commission_requests
+  for each row execute function public.guard_commission_marketplace_request();
 
 drop trigger if exists commission_requests_set_updated_at on public.commission_requests;
 create trigger commission_requests_set_updated_at
