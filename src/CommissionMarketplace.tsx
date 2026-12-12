@@ -1,0 +1,165 @@
+import { useCallback, useEffect, useMemo, useState } from 'react'
+import type { FormEvent } from 'react'
+import { ArrowUpRight, Plus, RefreshCw, Send, MessageCircle, X } from 'lucide-react'
+import { supabase } from './lib/supabase'
+
+type Listing = {
+  id: string; creator_id: string; title: string; description: string; category: string
+  pricing_type: 'fixed' | 'starting_at' | 'quote'; price: number | null; currency: string
+  turnaround_days: number | null; status: 'draft' | 'published' | 'paused' | 'archived'
+  created_at: string; updated_at: string
+}
+type Request = {
+  id: string; listing_id: string; creator_id: string; client_id: string; message: string
+  budget: number | null; currency: string; status: 'submitted' | 'accepted' | 'declined' | 'withdrawn'
+  response_note: string | null; linked_commission_id: string | null; created_at: string
+}
+type Person = { id: string; display_name: string | null; imvu_username: string | null; avatar_url: string | null }
+const categories = [
+  ['clothing_fashion','Clothing & fashion'],['accessories','Accessories'],['rooms_furniture','Rooms & furniture'],
+  ['textures_materials','Textures & materials'],['avatars_appearance','Avatars & appearance'],
+  ['graphics_branding','Graphics & branding'],['animation_poses','Animation & poses'],['technical_other','Other creative work'],
+]
+const currencies = ['USD','NGN','EUR','GBP','CAD','AUD','IMVU_CREDITS','OTHER']
+const money = (value: number | null, currency: string) => {
+  if (value == null) return 'Quote required'
+  if (currency === 'IMVU_CREDITS') return `${Number(value).toLocaleString()} IMVU Credits`
+  if (currency === 'OTHER') return `${Number(value).toLocaleString()} (other currency)`
+  try { return new Intl.NumberFormat(undefined, { style: 'currency', currency, maximumFractionDigits: 2 }).format(Number(value)) }
+  catch { return `${value} ${currency}` }
+}
+const personName = (person?: Person) => person?.display_name || person?.imvu_username || 'VUDesk member'
+const blankListing = { title: '', description: '', category: 'technical_other', pricing_type: 'quote', price: '', currency: 'USD', turnaround_days: '' }
+
+export default function CommissionMarketplace({ userId, onMessage }: { userId: string | null; onMessage: (commissionId: string) => void }) {
+  const [listings, setListings] = useState<Listing[]>([])
+  const [requests, setRequests] = useState<Request[]>([])
+  const [people, setPeople] = useState<Person[]>([])
+  const [isCreator, setIsCreator] = useState(false)
+  const [tab, setTab] = useState<'browse' | 'listings' | 'requests'>('browse')
+  const [loading, setLoading] = useState(true)
+  const [saving, setSaving] = useState(false)
+  const [error, setError] = useState('')
+  const [notice, setNotice] = useState('')
+  const [listingOpen, setListingOpen] = useState(false)
+  const [requesting, setRequesting] = useState<Listing | null>(null)
+  const [listingForm, setListingForm] = useState(blankListing)
+  const [requestForm, setRequestForm] = useState({ message: '', budget: '', currency: 'USD' })
+
+  const load = useCallback(async () => {
+    if (!supabase) { setError('VUDesk is not connected to its database.'); setLoading(false); return }
+    setLoading(true); setError('')
+    const listingQuery = supabase.from('commission_listings').select('*').order('created_at', { ascending: false }).limit(100)
+    const requestQuery = userId
+      ? supabase.from('commission_requests').select('*').order('created_at', { ascending: false }).limit(100)
+      : Promise.resolve({ data: [], error: null } as any)
+    const [listingResult, requestResult, profileResult] = await Promise.all([
+      listingQuery, requestQuery,
+      userId ? supabase.from('profiles').select('is_creator').eq('id', userId).maybeSingle() : Promise.resolve({ data: null, error: null } as any),
+    ])
+    if (listingResult.error) setError(listingResult.error.message)
+    const listingRows = (listingResult.data ?? []) as Listing[]
+    const requestRows = (requestResult.data ?? []) as Request[]
+    setListings(listingRows); setRequests(requestRows); setIsCreator(Boolean(profileResult.data?.is_creator))
+    const ids = Array.from(new Set([...listingRows.map(row => row.creator_id), ...requestRows.flatMap(row => [row.creator_id, row.client_id])]))
+    if (ids.length) {
+      const { data: profileRows } = await supabase.from('profiles').select('id,display_name,imvu_username,avatar_url').in('id', ids)
+      setPeople((profileRows ?? []) as Person[])
+    } else setPeople([])
+    setLoading(false)
+  }, [userId])
+
+  useEffect(() => { void load() }, [load])
+  const peopleById = useMemo(() => new Map(people.map(person => [person.id, person])), [people])
+  const myListings = listings.filter(item => item.creator_id === userId)
+  const visibleListings = listings.filter(item => item.status === 'published' && item.creator_id !== userId)
+  const myRequests = requests.filter(item => item.client_id === userId)
+  const incomingRequests = requests.filter(item => item.creator_id === userId)
+
+  async function saveListing(event: FormEvent) {
+    event.preventDefault()
+    if (!supabase || !userId) return
+    if (!isCreator) { setError('Set your account as a creator in your profile before publishing a commission listing.'); return }
+    const price = listingForm.price.trim() ? Number(listingForm.price) : null
+    if (listingForm.pricing_type !== 'quote' && (price == null || !Number.isFinite(price) || price < 0)) {
+      setError('Enter a valid price, or choose Quote required.'); return
+    }
+    setSaving(true); setError(''); setNotice('')
+    const { data, error: saveError } = await supabase.from('commission_listings').insert({
+      creator_id: userId, title: listingForm.title.trim(), description: listingForm.description.trim(),
+      category: listingForm.category, pricing_type: listingForm.pricing_type, price,
+      currency: listingForm.currency, turnaround_days: listingForm.turnaround_days ? Number(listingForm.turnaround_days) : null,
+      status: 'published',
+    }).select('*').single()
+    setSaving(false)
+    if (saveError || !data) { setError(saveError?.message ?? 'Could not publish this listing.'); return }
+    setListings(current => [data as Listing, ...current]); setListingForm(blankListing); setListingOpen(false); setTab('listings')
+    setNotice('Your commission listing is now public.')
+  }
+
+  async function submitRequest(event: FormEvent) {
+    event.preventDefault()
+    if (!supabase || !userId || !requesting) return
+    const budget = requestForm.budget.trim() ? Number(requestForm.budget) : null
+    if (budget != null && (!Number.isFinite(budget) || budget < 0)) { setError('Enter a valid budget.'); return }
+    setSaving(true); setError(''); setNotice('')
+    const { data, error: submitError } = await supabase.from('commission_requests').insert({
+      listing_id: requesting.id, creator_id: requesting.creator_id, client_id: userId,
+      message: requestForm.message.trim(), budget, currency: requestForm.currency,
+    }).select('*').single()
+    setSaving(false)
+    if (submitError || !data) { setError(submitError?.code === '23505' ? 'You already have an open request for this listing.' : submitError?.message ?? 'Could not send your request.'); return }
+    setRequests(current => [data as Request, ...current]); setRequesting(null); setRequestForm({ message: '', budget: '', currency: 'USD' })
+    setNotice('Request sent. The creator can accept or decline it; no payment has been made.')
+  }
+
+  async function respond(request: Request, decision: 'accepted' | 'declined') {
+    if (!supabase) return
+    setSaving(true); setError(''); setNotice('')
+    const { data, error: responseError } = await supabase.rpc('respond_to_commission_request', {
+      p_request_id: request.id, p_decision: decision, p_response_note: null,
+    })
+    setSaving(false)
+    if (responseError) { setError(responseError.message); return }
+    setRequests(current => current.map(row => row.id === request.id ? { ...row, status: decision, linked_commission_id: data ? String(data) : null } : row))
+    if (decision === 'accepted' && data) setNotice('Request accepted and a shared commission was created. You can now open its conversation.')
+    else setNotice('Request declined.')
+  }
+
+  async function changeListingStatus(listing: Listing, status: Listing['status']) {
+    if (!supabase || listing.creator_id !== userId) return
+    setSaving(true); setError('')
+    const { error: updateError } = await supabase.from('commission_listings').update({ status }).eq('id', listing.id)
+    setSaving(false)
+    if (updateError) { setError(updateError.message); return }
+    setListings(current => current.map(row => row.id === listing.id ? { ...row, status } : row))
+  }
+
+  const priceLabel = (item: Listing) => item.pricing_type === 'quote' ? 'Quote required' : item.pricing_type === 'starting_at' ? `From ${money(item.price, item.currency)}` : money(item.price, item.currency)
+
+  return <section className="commission-marketplace">
+    <div className="commission-heading"><div><h1>Commission Board</h1><p>Browse creator services or publish what you offer. Project agreements and payments stay between both people.</p></div><div className="commission-heading-actions"><button className="commission-secondary" onClick={() => void load()} disabled={loading}><RefreshCw size={15}/> Refresh</button>{userId && isCreator && <button className="post-button" onClick={() => { setListingOpen(true); setError('') }}><Plus size={16}/> List a service</button>}</div></div>
+    <div className="commission-market-tabs">
+      <button className={tab === 'browse' ? 'active' : ''} onClick={() => setTab('browse')}>Browse services</button>
+      {userId && <button className={tab === 'requests' ? 'active' : ''} onClick={() => setTab('requests')}>My requests{incomingRequests.filter(row => row.status === 'submitted').length > 0 && <span>{incomingRequests.filter(row => row.status === 'submitted').length}</span>}</button>}
+      {userId && isCreator && <button className={tab === 'listings' ? 'active' : ''} onClick={() => setTab('listings')}>My listings</button>}
+    </div>
+    {error && <div className="commission-alert commission-error" role="alert">{error}</div>}
+    {notice && <div className="commission-alert commission-notice" role="status">{notice}</div>}
+    {loading ? <div className="commission-empty">Loading commission listings…</div> : tab === 'browse' ? visibleListings.length ? <div className="commission-market-grid">{visibleListings.map(item => <article className="commission-market-card" key={item.id}>
+      <div className="commission-market-card-top"><span>{categories.find(([value]) => value === item.category)?.[1] ?? 'Creative work'}</span><strong>{priceLabel(item)}</strong></div>
+      <h2>{item.title}</h2><p>{item.description}</p>
+      <div className="commission-market-creator"><span>{personName(peopleById.get(item.creator_id))}</span>{peopleById.get(item.creator_id)?.imvu_username && <small>@{peopleById.get(item.creator_id)?.imvu_username}</small>}</div>
+      <div className="commission-market-card-foot"><span>{item.turnaround_days ? `Typical turnaround: ${item.turnaround_days} days` : 'Turnaround agreed directly'}</span>
+        {userId ? <button className="post-button" onClick={() => { setRequesting(item); setError('') }}>Request commission <ArrowUpRight size={15}/></button> : <button className="commission-secondary" onClick={() => setError('Sign in to request a commission.')}>Sign in to request</button>}
+      </div>
+    </article>)}</div> : <div className="commission-empty"><strong>No published services yet</strong><span>When creators publish commission listings, they will appear here.</span></div>
+    : tab === 'listings' ? myListings.length ? <div className="commission-market-list">{myListings.map(item => <article className="commission-market-list-row" key={item.id}><div><strong>{item.title}</strong><span>{priceLabel(item)} · {item.status}</span></div><select value={item.status} disabled={saving} onChange={event => void changeListingStatus(item, event.target.value as Listing['status'])}><option value="draft">Draft</option><option value="published">Published</option><option value="paused">Paused</option><option value="archived">Archived</option></select></article>)}</div> : <div className="commission-empty"><strong>You haven't listed a service</strong><span>Publish a service so clients can find and request your work.</span>{isCreator && <button className="post-button" onClick={() => setListingOpen(true)}><Plus size={15}/> List a service</button>}</div>
+    : <div className="commission-market-requests">
+      {incomingRequests.length > 0 && <><h2>Requests for your services</h2>{incomingRequests.map(item => <article className="commission-request-card" key={item.id}><div className="commission-request-top"><strong>{personName(peopleById.get(item.client_id))}</strong><span>{item.status}</span></div><p>{item.message}</p><div className="commission-request-meta"><span>{item.budget == null ? 'Budget not specified' : money(item.budget, item.currency)}</span><time>{new Date(item.created_at).toLocaleDateString()}</time></div>{item.response_note && <p className="commission-muted">{item.response_note}</p>}{item.status === 'submitted' && <div className="commission-request-actions"><button className="commission-secondary" disabled={saving} onClick={() => void respond(item,'declined')}>Decline</button><button className="post-button" disabled={saving} onClick={() => void respond(item,'accepted')}>Accept request <ArrowUpRight size={15}/></button></div>}{item.linked_commission_id && <button className="commission-secondary" onClick={() => onMessage(item.linked_commission_id!)}><MessageCircle size={15}/> Open conversation</button>}</article>)}</>}
+      <h2>Your requests</h2>{myRequests.length ? myRequests.map(item => <article className="commission-request-card" key={item.id}><div className="commission-request-top"><strong>{personName(peopleById.get(item.creator_id))}</strong><span>{item.status}</span></div><p>{item.message}</p><div className="commission-request-meta"><span>{item.budget == null ? 'Budget not specified' : money(item.budget, item.currency)}</span><time>{new Date(item.created_at).toLocaleDateString()}</time></div>{item.response_note && <p className="commission-muted">{item.response_note}</p>}{item.linked_commission_id && <button className="commission-secondary" onClick={() => onMessage(item.linked_commission_id!)}><MessageCircle size={15}/> Open conversation</button>}</article>) : <div className="commission-empty"><strong>No requests sent yet</strong><span>Requests you send to creators will appear here.</span></div>}
+    </div>}
+    {listingOpen && <div className="detail-backdrop" onMouseDown={event => { if (event.target === event.currentTarget && !saving) setListingOpen(false) }}><section className="commission-modal" role="dialog" aria-modal="true"><div className="commission-modal-head"><h2>List a commission service</h2><button className="detail-close" onClick={() => setListingOpen(false)} aria-label="Close"><X size={18}/></button></div><form onSubmit={event => void saveListing(event)}><label>Service title<input required maxLength={120} value={listingForm.title} onChange={event => setListingForm(current => ({...current,title:event.target.value}))} placeholder="e.g. Custom IMVU clothing"/></label><label>What do you offer?<textarea required minLength={30} maxLength={5000} rows={5} value={listingForm.description} onChange={event => setListingForm(current => ({...current,description:event.target.value}))} placeholder="Describe deliverables, requirements and what clients should provide."/></label><div className="commission-form-grid"><label>Category<select value={listingForm.category} onChange={event => setListingForm(current => ({...current,category:event.target.value}))}>{categories.map(([value,label]) => <option key={value} value={value}>{label}</option>)}</select></label><label>Pricing<select value={listingForm.pricing_type} onChange={event => setListingForm(current => ({...current,pricing_type:event.target.value}))}><option value="quote">Quote required</option><option value="starting_at">Starting at</option><option value="fixed">Fixed price</option></select></label>{listingForm.pricing_type !== 'quote' && <><label>Price<input type="number" min="0" step="0.01" required value={listingForm.price} onChange={event => setListingForm(current => ({...current,price:event.target.value}))}/></label><label>Currency<select value={listingForm.currency} onChange={event => setListingForm(current => ({...current,currency:event.target.value}))}>{currencies.map(value => <option key={value}>{value}</option>)}</select></label></>}<label>Typical turnaround (days)<input type="number" min="1" max="365" value={listingForm.turnaround_days} onChange={event => setListingForm(current => ({...current,turnaround_days:event.target.value}))} placeholder="Optional"/></label></div><div className="commission-modal-actions"><button type="button" className="commission-secondary" onClick={() => setListingOpen(false)}>Cancel</button><button type="submit" className="post-button" disabled={saving}>{saving ? 'Publishing…' : 'Publish listing'} <ArrowUpRight size={15}/></button></div></form></section></div>}
+    {requesting && <div className="detail-backdrop" onMouseDown={event => { if (event.target === event.currentTarget && !saving) setRequesting(null) }}><section className="commission-modal" role="dialog" aria-modal="true"><div className="commission-modal-head"><h2>Request {requesting.title}</h2><button className="detail-close" onClick={() => setRequesting(null)} aria-label="Close"><X size={18}/></button></div><form onSubmit={event => void submitRequest(event)}><p className="commission-muted">Tell the creator what you need. A request is not an agreement or payment.</p><label>Project details <span>50–3,000 characters</span><textarea required minLength={50} maxLength={3000} rows={6} value={requestForm.message} onChange={event => setRequestForm(current => ({...current,message:event.target.value}))} placeholder="Describe the work, references, deliverables and any important requirements."/></label><div className="commission-form-grid"><label>Your budget (optional)<input type="number" min="0" step="0.01" value={requestForm.budget} onChange={event => setRequestForm(current => ({...current,budget:event.target.value}))}/></label><label>Currency<select value={requestForm.currency} onChange={event => setRequestForm(current => ({...current,currency:event.target.value}))}>{currencies.map(value => <option key={value}>{value}</option>)}</select></label></div><div className="commission-modal-actions"><button type="button" className="commission-secondary" onClick={() => setRequesting(null)}>Cancel</button><button type="submit" className="post-button" disabled={saving}>{saving ? 'Sending…' : 'Send request'} <Send size={15}/></button></div></form></section></div>}
+  </section>
+}
