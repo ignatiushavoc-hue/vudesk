@@ -11,6 +11,7 @@ import CommissionMarketplace from './CommissionMarketplace'
 import ModerationDashboard from './ModerationDashboard'
 import PortfolioManager, { CreatorPortfolio } from './PortfolioManager'
 import { supabase } from './lib/supabase'
+import { profileMediaPath, signProfileAvatar, signProfileAvatars } from './lib/profileMedia'
 import { ArrowUpRight, Search, SlidersHorizontal, BriefcaseBusiness, Plus, X, ChevronLeft, ChevronRight, Clock3, LogOut, UserRound, Menu, Settings, Bell, MessageCircle, ShieldCheck, RefreshCw } from 'lucide-react'
 
 type Job = {
@@ -286,7 +287,7 @@ export default function App() {
       } else {
         setJobs((jobsResult.data ?? []) as Job[])
       }
-      if (!profilesResult.error) setProfiles((profilesResult.data ?? []) as Profile[])
+      if (!profilesResult.error) setProfiles(await signProfileAvatars((profilesResult.data ?? []) as Profile[]))
       setLoading(false)
     }
     void load()
@@ -684,6 +685,7 @@ function CreatorProfileModal({ profile, jobs, onClose, onOpenJob }: { profile: P
 
 function ProfileEditorModal({ userId, onClose, onSaved }: { userId: string; onClose: () => void; onSaved: (profile: Profile) => void }) {
   const [form, setForm] = useState<{ display_name: string; imvu_username: string; avatar_url: string; bio: string; specialties: string[]; services: string[]; availability: 'available' | 'limited' | 'unavailable' }>({ display_name: '', imvu_username: '', avatar_url: '', bio: '', specialties: [], services: [], availability: 'available' })
+  const [avatarPreviewUrl, setAvatarPreviewUrl] = useState<string | null>(null)
   const [specialtyInput, setSpecialtyInput] = useState('')
   const [serviceInput, setServiceInput] = useState('')
   const [busy, setBusy] = useState(true)
@@ -700,11 +702,18 @@ function ProfileEditorModal({ userId, onClose, onSaved }: { userId: string; onCl
         .eq('id', userId).single()
       if (!alive) return
       if (loadError) setError(loadError.message)
-      else setForm({
-        display_name: data.display_name ?? '', imvu_username: data.imvu_username ?? '',
-        avatar_url: data.avatar_url ?? '', bio: data.bio ?? '',
-        specialties: data.specialties ?? [], services: data.services ?? [], availability: data.availability ?? 'available',
-      })
+      else {
+        const path = profileMediaPath(data.avatar_url)
+        setForm({
+          display_name: data.display_name ?? '', imvu_username: data.imvu_username ?? '',
+          avatar_url: path ?? '', bio: data.bio ?? '',
+          specialties: data.specialties ?? [], services: data.services ?? [], availability: data.availability ?? 'available',
+        })
+        if (path) {
+          const { data: signed } = await supabase.storage.from('profile-media').createSignedUrl(path, 300)
+          if (alive) setAvatarPreviewUrl(signed?.signedUrl ?? null)
+        }
+      }
       setBusy(false)
     }
     void load()
@@ -751,8 +760,14 @@ function ProfileEditorModal({ userId, onClose, onSaved }: { userId: string; onCl
       setUploading(null)
       return
     }
-    const { data } = supabase.storage.from('profile-media').getPublicUrl(path)
-    set('avatar_url', `${data.publicUrl}?v=${Date.now()}`)
+    const { data: signed, error: signedError } = await supabase.storage.from('profile-media').createSignedUrl(path, 300)
+    if (signedError || !signed?.signedUrl) {
+      setError(signedError?.message || 'The uploaded image could not be opened.')
+      setUploading(null)
+      return
+    }
+    set('avatar_url', path)
+    setAvatarPreviewUrl(signed.signedUrl)
     setUploading(null)
   }
 
@@ -762,6 +777,7 @@ function ProfileEditorModal({ userId, onClose, onSaved }: { userId: string; onCl
     const { error: removeError } = await supabase.storage.from('profile-media').remove([path])
     if (removeError) { setError(removeError.message); return }
     set('avatar_url', '')
+    setAvatarPreviewUrl(null)
   }
 
   async function submit(event: FormEvent) {
@@ -778,7 +794,7 @@ function ProfileEditorModal({ userId, onClose, onSaved }: { userId: string; onCl
       .select('id, display_name, imvu_username, avatar_url, bio, specialties, services, profile_visibility, availability')
       .single()
     if (saveError) { setError(saveError.message); setSaving(false); return }
-    onSaved(data as Profile)
+    onSaved(await signProfileAvatar(data as Profile))
   }
 
   return <div className="detail-backdrop" onMouseDown={event => { if (event.target === event.currentTarget) onClose() }}>
@@ -790,7 +806,7 @@ function ProfileEditorModal({ userId, onClose, onSaved }: { userId: string; onCl
             <span className="profile-media-label">Profile picture</span>
             <div className="profile-media-control">
               <label className="profile-media-preview avatar-preview" aria-label="Tap to add or change profile picture">
-                {form.avatar_url ? <img src={form.avatar_url} alt="Profile preview"/> : <span className="media-prompt">Tap to add</span>}
+                {avatarPreviewUrl ? <img src={avatarPreviewUrl} alt="Profile preview"/> : <span className="media-prompt">Tap to add</span>}
                 <input className="media-file-input" type="file" accept="image/jpeg,image/png,image/webp,image/gif" disabled={uploading !== null} onChange={event => { void uploadProfileImage('avatar', event.target.files?.[0]); event.currentTarget.value = '' }}/>
               </label>
               <div className="profile-media-actions">
