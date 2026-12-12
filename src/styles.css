@@ -5617,17 +5617,17 @@ select,
 /* Account deletion controls */
 .account-deletion-section{display:flex;flex-direction:column;gap:12px;margin-top:22px;padding-top:20px;border-top:1px solid var(--border)}
 .account-deletion-heading h3{margin:0 0 5px;color:var(--text-primary);font-size:14px;font-weight:650}
-.account-deletion-heading p,.account-deletion-confirm p{margin:0;color:var(--text-muted);font-size:12px;line-height:1.6}
-.account-deletion-start,.account-deletion-cancel,.account-deletion-submit{display:inline-flex;align-items:center;justify-content:center;min-height:40px;padding:0 13px;border:1px solid var(--border);border-radius:8px;background:var(--surface);color:var(--text-primary);font:inherit;font-size:12px;font-weight:600;cursor:pointer}
+.account-deletion-heading p,.account-deletion-confirm p,.account-deletion-retention{margin:0;color:var(--text-muted);font-size:12px;line-height:1.6}
+.account-deletion-start,.account-deletion-cancel,.account-deletion-submit{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 14px;border:1px solid var(--border);border-radius:8px;background:var(--surface);color:var(--text-primary);font:inherit;font-size:12px;font-weight:600;cursor:pointer}
 .account-deletion-start,.account-deletion-submit{align-self:flex-start;border-color:#9a443c;background:rgba(154,68,60,.12);color:#d98b82}
 .account-deletion-cancel{background:transparent}
 .account-deletion-start:disabled,.account-deletion-cancel:disabled,.account-deletion-submit:disabled{opacity:.55;cursor:not-allowed}
-.account-deletion-confirm{display:flex;flex-direction:column;gap:11px;padding:14px;border:1px solid rgba(190,90,80,.4);border-radius:10px;background:rgba(190,90,80,.055)}
+.account-deletion-confirm{display:flex;flex-direction:column;gap:12px;padding:14px;border:1px solid rgba(190,90,80,.4);border-radius:10px;background:rgba(190,90,80,.055)}
 .account-deletion-confirm>strong{color:var(--text-primary);font-size:13px}
-.account-deletion-confirm>div{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
-.account-deletion-status{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px;border:1px solid var(--border);border-radius:9px;background:var(--surface)}
-.account-deletion-status>div{display:flex;flex-direction:column;gap:4px;min-width:0}
-.account-deletion-status strong{color:var(--text-primary);font-size:12px}
-.account-deletion-status span,.account-deletion-locked{color:var(--text-muted);font-size:11px}
+.account-deletion-confirm label{display:flex;flex-direction:column;gap:7px;color:var(--text-secondary);font-size:12px;font-weight:600}
+.account-deletion-confirm input{width:100%;min-height:44px;padding:0 12px;border:1px solid var(--border);border-radius:10px;background:var(--surface);color:var(--text-primary);font:inherit;font-size:13px;box-sizing:border-box}
+.account-deletion-confirm input:focus{outline:2px solid var(--accent);outline-offset:2px}
+.account-deletion-confirm input[readonly]{color:var(--text-muted);opacity:.85}
+.account-deletion-confirm>div{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:2px}
 .account-deletion-notice{margin:0;color:var(--text-secondary);font-size:12px;line-height:1.5}
-@media(max-width:560px){.account-deletion-status{align-items:flex-start;flex-direction:column}.account-deletion-start,.account-deletion-status button{width:100%}.account-deletion-confirm>div>*{flex:1}}
+@media(max-width:560px){.account-deletion-start{width:100%}.account-deletion-confirm>div>*{flex:1}}
