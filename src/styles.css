@@ -5462,6 +5462,7 @@ select,
 .commission-market-list-row>div{display:flex;flex-direction:column;gap:5px;min-width:0}
 .commission-market-list-row strong{font-size:13px}
 .commission-market-list-row span{font-size:11px;color:var(--text-muted)}
+.commission-market-list-row>div>.commission-secondary{align-self:flex-start;min-height:34px;padding:6px 10px;font-size:12px}
 .commission-market-list-row select{min-height:38px;max-width:160px;padding:7px 10px;border:1px solid var(--border);border-radius:6px;background:var(--background);color:var(--text-primary);font:inherit;font-size:12px}
 .commission-market-requests h2{margin:14px 0 2px;font-size:16px}
 .commission-request-card{display:flex;flex-direction:column;gap:10px;padding:16px;border:1px solid var(--border);border-radius:8px;background:var(--surface)}
