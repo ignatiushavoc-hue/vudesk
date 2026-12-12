@@ -5446,6 +5446,7 @@ select,
 .commission-market-tabs button.active{border-bottom-color:var(--accent,#ff6a00);color:var(--text-primary)}
 .commission-market-tabs button span{display:inline-flex;align-items:center;justify-content:center;min-width:19px;height:19px;padding:0 5px;border-radius:10px;background:var(--accent,#ff6a00);color:white;font-size:10px;font-weight:700}
 .commission-market-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.commission-market-filters{display:grid;grid-template-columns:minmax(0,1fr) minmax(180px,240px);gap:10px;margin-bottom:14px}.commission-market-filters input,.commission-market-filters select{width:100%;min-height:42px;padding:9px 12px;border:1px solid var(--border);border-radius:7px;background:var(--surface);color:var(--text-primary);font:inherit;font-size:13px;outline:none}.commission-market-filters input:focus,.commission-market-filters select:focus{border-color:var(--accent)}
 .commission-market-card{display:flex;flex-direction:column;gap:12px;min-width:0;padding:18px;border:1px solid var(--border);border-radius:8px;background:var(--surface)}
 .commission-market-card-top{display:flex;align-items:center;justify-content:space-between;gap:10px}
 .commission-market-card-top span{font-size:11px;color:var(--text-muted)}
@@ -5474,6 +5475,6 @@ select,
 .commission-request-actions{display:flex;justify-content:flex-end;gap:8px}
 .commission-response-note{display:flex;flex-direction:column;gap:7px;color:var(--text-primary);font-size:12px;font-weight:600}.commission-response-note>span{color:var(--text-muted);font-size:11px;font-weight:400}.commission-response-note textarea{width:100%;min-height:76px;padding:11px 12px;border:1px solid var(--border);border-radius:7px;background:var(--background);color:var(--text-primary);font:inherit;font-size:13px;line-height:1.5;resize:none;outline:none}.commission-response-note textarea:focus{border-color:var(--accent)}
 .commission-request-card>.commission-secondary{align-self:flex-start}
-@media(max-width:760px){.commission-marketplace{padding:24px 0 42px}.commission-market-grid{grid-template-columns:1fr}.commission-market-card{padding:15px}.commission-market-card-foot{align-items:flex-start;flex-direction:column}.commission-market-card-foot button{width:100%}.commission-market-tabs{overflow-x:auto}.commission-market-tabs button{white-space:nowrap}.commission-request-actions{flex-direction:column}.commission-request-actions button{width:100%}}
+@media(max-width:760px){.commission-market-filters{grid-template-columns:1fr}.commission-marketplace{padding:24px 0 42px}.commission-market-grid{grid-template-columns:1fr}.commission-market-card{padding:15px}.commission-market-card-foot{align-items:flex-start;flex-direction:column}.commission-market-card-foot button{width:100%}.commission-market-tabs{overflow-x:auto}.commission-market-tabs button{white-space:nowrap}.commission-request-actions{flex-direction:column}.commission-request-actions button{width:100%}}
 
 .commission-marketplace .commission-modal textarea{resize:none}
