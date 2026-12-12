@@ -76,8 +76,17 @@ export default function CommissionMarketplace({ userId, onMessage, onSignIn }: {
     }
     const listingRows = (listingResult.data ?? []) as Listing[]
     const requestRows = (requestResult.data ?? []) as Request[]
-    setListings(listingRows); setRequests(requestRows); setIsCreator(Boolean(profileResult.data?.is_creator))
-    const ids = Array.from(new Set([...listingRows.map(row => row.creator_id), ...requestRows.flatMap(row => [row.creator_id, row.client_id])]))
+    const referencedListingIds = Array.from(new Set(requestRows.map(row => row.listing_id)))
+    const missingListingIds = referencedListingIds.filter(id => !listingRows.some(row => row.id === id))
+    let relatedListings: Listing[] = []
+    if (missingListingIds.length) {
+      const { data: relatedRows, error: relatedError } = await supabase.from('commission_listings').select('*').in('id', missingListingIds)
+      if (relatedError) setError(relatedError.message)
+      relatedListings = (relatedRows ?? []) as Listing[]
+    }
+    const allListingRows = [...listingRows, ...relatedListings]
+    setListings(allListingRows); setRequests(requestRows); setIsCreator(Boolean(profileResult.data?.is_creator))
+    const ids = Array.from(new Set([...allListingRows.map(row => row.creator_id), ...requestRows.flatMap(row => [row.creator_id, row.client_id])]))
     if (ids.length) {
       const { data: profileRows, error: peopleError } = await supabase.from('profiles').select('id,display_name,imvu_username,avatar_url').in('id', ids)
       if (peopleError) setError(peopleError.message)
