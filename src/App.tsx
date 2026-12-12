@@ -389,7 +389,7 @@ export default function App() {
       window.clearInterval(interval)
       void supabase!.removeChannel(channel)
     }
-  }, [session, page])
+  }, [session])
 
   useEffect(() => {
     if (!session || !supabase) { setNotifications([]); return }
