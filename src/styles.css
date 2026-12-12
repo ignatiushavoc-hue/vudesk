@@ -5612,3 +5612,22 @@ select,
 .my-job-actions .outline-button{height:38px}
 .my-jobs-error{padding:12px 14px;border:1px solid #7b3940;color:#e5a1a6;font-size:12px}
 @media(max-width:640px){.my-jobs-page{margin:28px auto 20px}.my-jobs-heading{align-items:flex-start}.my-job-row{align-items:flex-start;flex-direction:column;gap:13px;padding:17px 0}.my-job-actions{width:100%;flex-wrap:wrap}.my-job-actions .outline-button{flex:1;justify-content:center;min-width:110px}}
+
+
+/* Account deletion controls */
+.account-deletion-section{display:flex;flex-direction:column;gap:12px;margin-top:22px;padding-top:20px;border-top:1px solid var(--border)}
+.account-deletion-heading h3{margin:0 0 5px;color:var(--text-primary);font-size:14px;font-weight:650}
+.account-deletion-heading p,.account-deletion-confirm p{margin:0;color:var(--text-muted);font-size:12px;line-height:1.6}
+.account-deletion-start,.account-deletion-cancel,.account-deletion-submit{display:inline-flex;align-items:center;justify-content:center;min-height:40px;padding:0 13px;border:1px solid var(--border);border-radius:8px;background:var(--surface);color:var(--text-primary);font:inherit;font-size:12px;font-weight:600;cursor:pointer}
+.account-deletion-start,.account-deletion-submit{align-self:flex-start;border-color:#9a443c;background:rgba(154,68,60,.12);color:#d98b82}
+.account-deletion-cancel{background:transparent}
+.account-deletion-start:disabled,.account-deletion-cancel:disabled,.account-deletion-submit:disabled{opacity:.55;cursor:not-allowed}
+.account-deletion-confirm{display:flex;flex-direction:column;gap:11px;padding:14px;border:1px solid rgba(190,90,80,.4);border-radius:10px;background:rgba(190,90,80,.055)}
+.account-deletion-confirm>strong{color:var(--text-primary);font-size:13px}
+.account-deletion-confirm>div{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.account-deletion-status{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px;border:1px solid var(--border);border-radius:9px;background:var(--surface)}
+.account-deletion-status>div{display:flex;flex-direction:column;gap:4px;min-width:0}
+.account-deletion-status strong{color:var(--text-primary);font-size:12px}
+.account-deletion-status span,.account-deletion-locked{color:var(--text-muted);font-size:11px}
+.account-deletion-notice{margin:0;color:var(--text-secondary);font-size:12px;line-height:1.5}
+@media(max-width:560px){.account-deletion-status{align-items:flex-start;flex-direction:column}.account-deletion-start,.account-deletion-status button{width:100%}.account-deletion-confirm>div>*{flex:1}}
