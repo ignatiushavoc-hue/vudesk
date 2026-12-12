@@ -62,9 +62,16 @@ Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
   if (req.method !== "POST") return json({ error: "Method not allowed." }, 405);
 
-  const expectedSecret = Deno.env.get("ACCOUNT_DELETION_PROCESSOR_SECRET");
-  const suppliedSecret = req.headers.get("Authorization")?.replace(/^Bearer\\s+/i, "");
+  const expectedSecret = Deno.env.get("ACCOUNT_DELETION_PROCESSOR_SECRET")?.trim();
+  const dedicatedSecret = req.headers.get("x-account-deletion-secret")?.trim();
+  const authorizationSecret = req.headers.get("Authorization")?.replace(/^Bearer\\s+/i, "").trim();
+  const suppliedSecret = dedicatedSecret || authorizationSecret;
   if (!expectedSecret || !suppliedSecret || suppliedSecret !== expectedSecret) {
+    console.warn("Account deletion processor rejected authentication.", {
+      secretConfigured: Boolean(expectedSecret),
+      dedicatedHeaderProvided: Boolean(dedicatedSecret),
+      authorizationHeaderProvided: Boolean(authorizationSecret),
+    });
     return json({ error: "Unauthorized." }, 401);
   }
 
