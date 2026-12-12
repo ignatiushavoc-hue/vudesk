@@ -26,11 +26,18 @@ Only a trusted operator or private server may invoke the function. Send one POST
 
 `https://<PROJECT_REF>.supabase.co/functions/v1/process-account-deletion`
 
-Header:
+Headers:
 
 `Authorization: Bearer <ACCOUNT_DELETION_PROCESSOR_SECRET>`
+`Content-Type: application/json`
 
-No request body is required. Each successful invocation processes at most one queued request. A response with `processed: false` means no request was claimed. A successful response reports `status: completed`.
+JSON body:
+
+```json
+{ "requestId": "<EXACT_ACCOUNT_DELETION_REQUEST_UUID>" }
+```
+
+The processor only claims the exact request ID supplied, and only while its status is `requested` or `reviewing` and its Auth user still exists. It never automatically selects another user's oldest queued request. A response with `processed: false` means that exact request was not available to claim. A successful response reports `status: completed`.
 
 Never paste the secret into chat, browser devtools, frontend source, or client-side network code.
 
