@@ -409,8 +409,19 @@ export default function App() {
       }
     }
     void loadNotifications()
-    const interval = window.setInterval(() => { void loadNotifications() }, 30000)
-    return () => { alive = false; window.clearInterval(interval) }
+    // Realtime keeps the notification list current; polling remains a fallback
+    // in case the subscription is unavailable or temporarily disconnected.
+    const channel = supabase!
+      .channel(`notifications-${session.user.id}`)
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'notifications', filter: `recipient_id=eq.${session.user.id}` }, () => { void loadNotifications() })
+      .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'notifications', filter: `recipient_id=eq.${session.user.id}` }, () => { void loadNotifications() })
+      .subscribe()
+    const interval = window.setInterval(() => { void loadNotifications() }, 60000)
+    return () => {
+      alive = false
+      window.clearInterval(interval)
+      void supabase!.removeChannel(channel)
+    }
   }, [session])
 
   async function openNotification(notification: typeof notifications[number]) {
