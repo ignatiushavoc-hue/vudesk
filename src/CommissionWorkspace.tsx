@@ -21,6 +21,7 @@ type Commission = {
   updated_at: string
 }
 type Payment = { id: string; commission_id: string; entry_type: 'payment' | 'refund'; amount: number; payment_method: string | null; reference: string | null; notes: string | null; recorded_at: string }
+type WorkspaceStats = { active: number; completed: number; pendingRequests: number; publishedListings: number }
 const statuses = [
   ['request_submitted', 'Request submitted'], ['under_review', 'Under review'], ['creator_selected', 'Creator selected'],
   ['discussion', 'Discussion'], ['awaiting_payment', 'Awaiting payment'], ['in_progress', 'In progress'],
@@ -35,6 +36,7 @@ const emptyForm = { title: '', description: '', client_name: '', client_imvu_use
 export default function CommissionWorkspace({ userId, onMessage }: { userId: string; onMessage: (commissionId: string) => void }) {
   const [items, setItems] = useState<Commission[]>([])
   const [payments, setPayments] = useState<Payment[]>([])
+  const [stats, setStats] = useState<WorkspaceStats>({ active: 0, completed: 0, pendingRequests: 0, publishedListings: 0 })
   const [busy, setBusy] = useState(true)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
@@ -53,7 +55,21 @@ export default function CommissionWorkspace({ userId, onMessage }: { userId: str
     if (queryError) { setError(queryError.message); setItems([]); setBusy(false); return }
     const rows = (data ?? []) as Commission[]
     setItems(rows)
-    const owned = rows.filter(row => row.creator_id === userId).map(row => row.id)
+    const creatorRows = rows.filter(row => row.creator_id === userId)
+    const [requestCount, listingCount] = await Promise.all([
+      supabase.from('commission_requests').select('id', { count: 'exact', head: true }).eq('creator_id', userId).eq('status', 'submitted'),
+      supabase.from('commission_listings').select('id', { count: 'exact', head: true }).eq('creator_id', userId).eq('status', 'published'),
+    ])
+    if (requestCount.error || listingCount.error) {
+      setError(requestCount.error?.message ?? listingCount.error?.message ?? 'Could not load workspace summary.')
+    }
+    setStats({
+      active: creatorRows.filter(row => !terminalStatuses.has(row.status)).length,
+      completed: creatorRows.filter(row => row.status === 'completed').length,
+      pendingRequests: requestCount.count ?? 0,
+      publishedListings: listingCount.count ?? 0,
+    })
+    const owned = creatorRows.map(row => row.id)
     if (owned.length) {
       const { data: paymentRows, error: paymentError } = await supabase.from('commission_payments').select('*').in('commission_id', owned).order('recorded_at', { ascending: false })
       if (paymentError) setError(paymentError.message)
@@ -152,6 +168,12 @@ export default function CommissionWorkspace({ userId, onMessage }: { userId: str
     <div className="commission-heading"><div><h1>Commissions</h1><p>Keep track of projects, clients, progress and payment records.</p></div><div className="commission-heading-actions"><button className="commission-secondary" onClick={() => void load()} disabled={busy}><RefreshCw size={15}/> Refresh</button><button className="post-button" onClick={() => { setCreateOpen(true); setError(''); setNotice('') }}><Plus size={16}/> New commission</button></div></div>
     {error && <div className="commission-alert commission-error" role="alert">{error}</div>}
     {notice && <div className="commission-alert commission-notice" role="status">{notice}</div>}
+    <div className="commission-overview" aria-label="Creator workspace overview">
+      <article><span>Active commissions</span><strong>{busy ? '—' : stats.active}</strong></article>
+      <article><span>Awaiting requests</span><strong>{busy ? '—' : stats.pendingRequests}</strong></article>
+      <article><span>Published services</span><strong>{busy ? '—' : stats.publishedListings}</strong></article>
+      <article><span>Completed commissions</span><strong>{busy ? '—' : stats.completed}</strong></article>
+    </div>
     {busy ? <div className="commission-empty">Loading commissions…</div> : items.length === 0 ? <div className="commission-empty"><Wallet size={25}/><strong>No commissions yet</strong><span>Create a commission to start tracking a project, or accept an invitation from a creator.</span><button className="post-button" onClick={() => setCreateOpen(true)}><Plus size={16}/> Create commission</button></div> :
       <div className="commission-list">{items.map(item => <article className={`commission-row${selectedId === item.id ? ' selected' : ''}`} key={item.id}>
         <button className="commission-row-main" onClick={() => { setSelectedId(selectedId === item.id ? null : item.id); setError(''); setNotice('') }}>
