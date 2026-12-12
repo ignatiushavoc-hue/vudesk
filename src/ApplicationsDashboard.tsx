@@ -113,7 +113,7 @@ export default function ApplicationsDashboard({ userId, selectedApplicationId, o
   async function load(silent = false) {
     if (!silent) setBusy(true)
     if (!supabase) { setError('Database connection is unavailable.'); setBusy(false); return }
-    setBusy(true); setError('')
+    setError('')
     const { data: jobRows, error: jobError } = await supabase.from('jobs')
       .select('id,title,category,status,created_at').eq('poster_id', userId).order('created_at', { ascending: false })
     if (jobError) { setError(jobError.message); setBusy(false); return }
@@ -160,7 +160,6 @@ export default function ApplicationsDashboard({ userId, selectedApplicationId, o
   async function loadSentApplications(silent = false) {
     if (!silent) setSentBusy(true)
     if (!supabase) { setSentBusy(false); return }
-    setSentBusy(true)
     const { data, error: sentError } = await supabase.from('job_applications')
       .select('id,job_id,applicant_id,introduction,status,created_at')
       .eq('applicant_id', userId).order('created_at', { ascending: false })
@@ -172,13 +171,17 @@ export default function ApplicationsDashboard({ userId, selectedApplicationId, o
     if (jobsResult.error) { setError(jobsResult.error.message); setSentBusy(false); return }
     const jobRows = (jobsResult.data ?? []) as (PostedJob & { poster_id: string })[]
     const posterIds = [...new Set(jobRows.map(job => job.poster_id))]
-    const peopleResult = posterIds.length
-      ? await supabase.from('profiles').select('id,display_name,imvu_username,avatar_url').in('id', posterIds)
-      : { data: [], error: null }
-    if (peopleResult.error) { setError(peopleResult.error.message); setSentBusy(false); return }
-    const { data: contactRows, error: contactError } = await supabase.from('contact_requests')
-      .select('id,application_id,requester_id,recipient_id,status,expires_at,disconnected_at').in('application_id', applications.map(application => application.id)).order('created_at', { ascending: true })
-    if (contactError) { setError(contactError.message); setSentBusy(false); return }
+    const [peopleResult, contactsResult] = await Promise.all([
+      posterIds.length
+        ? supabase.from('profiles').select('id,display_name,imvu_username,avatar_url').in('id', posterIds)
+        : Promise.resolve({ data: [], error: null }),
+      supabase.from('contact_requests')
+        .select('id,application_id,requester_id,recipient_id,status,expires_at,disconnected_at')
+        .in('application_id', applications.map(application => application.id)).order('created_at', { ascending: true }),
+    ])
+    const relatedError = peopleResult.error || contactsResult.error
+    if (relatedError) { setError(relatedError.message); setSentBusy(false); return }
+    const contactRows = contactsResult.data
     const jobsById = new Map(jobRows.map(job => [job.id, job]))
     const peopleById = new Map(((peopleResult.data ?? []) as Applicant[]).map(person => [person.id, person]))
     const contactsByApplication = new Map(((contactRows ?? []) as ContactRequest[]).map(request => [request.application_id, request]))
