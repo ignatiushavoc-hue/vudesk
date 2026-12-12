@@ -97,8 +97,9 @@ export default function App() {
   const [session, setSession] = useState<Session | null>(null)
   const [checking, setChecking] = useState(true)
   const [isModerator, setIsModerator] = useState(false)
-  const [authOpen, setAuthOpen] = useState(false)
-  const [authMode, setAuthMode] = useState<'login' | 'signup'>('signup')
+  const isPasswordRecovery = new URLSearchParams(window.location.hash.replace(/^#/, '')).get('type') === 'recovery'
+  const [authOpen, setAuthOpen] = useState(isPasswordRecovery)
+  const [authMode, setAuthMode] = useState<'login' | 'signup' | 'recovery'>(isPasswordRecovery ? 'recovery' : 'signup')
   const [page, setPage] = useState<'jobs' | 'talent' | 'how' | 'applications' | 'messages' | 'commissions' | 'commission-board' | 'moderation' | 'portfolio' | 'my-jobs'>(() => {
     const route = window.location.hash.replace(/^#/, '')
     if (new URLSearchParams(window.location.search).has('commission_invite')) return 'commissions'
@@ -166,6 +167,7 @@ export default function App() {
   // Keep the selected public section in the URL so reloads and browser history restore it.
   useEffect(() => {
     const route = page
+    if (new URLSearchParams(window.location.hash.replace(/^#/, '')).get('type') === 'recovery') return
     if (window.location.hash !== `#${route}`) {
       window.history.replaceState(null, '', `#${route}`)
     }
