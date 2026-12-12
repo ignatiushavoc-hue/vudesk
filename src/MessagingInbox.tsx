@@ -219,30 +219,28 @@ export default function MessagingInbox({ userId, initialConversationId, onConver
     const rows = (data ?? []) as Conversation[]
     setConversations(rows)
     const conversationIds = rows.map(row => row.id)
-    if (conversationIds.length) {
-      const [latestResults, unreadResult] = await Promise.all([
-        Promise.all(conversationIds.map(id => client.from('conversation_messages')
-          .select('id,conversation_id,sender_id,body,read_at,created_at,edited_at,reply_to_message_id')
-          .eq('conversation_id', id).order('created_at', { ascending: false }).limit(1).maybeSingle())),
-        client.from('conversation_messages').select('conversation_id')
-          .in('conversation_id', conversationIds).neq('sender_id', userId).is('read_at', null),
-      ])
-      const latest: Record<string, Message> = {}
-      latestResults.forEach(result => {
-        if (result.data) latest[result.data.conversation_id] = result.data as Message
-      })
-      setLatestMessages(latest)
-      setUnreadConversationIds([...new Set((unreadResult.data ?? []).map(row => row.conversation_id as string))])
-    } else {
-      setLatestMessages({})
-      setUnreadConversationIds([])
-    }
     const ids = [...new Set(rows.flatMap(row => [row.participant_one, row.participant_two]))]
-    if (ids.length) {
-      const { data: profileRows } = await client.from('profiles')
-        .select('id,display_name,imvu_username,avatar_url').in('id', ids)
-      setProfiles((profileRows ?? []) as Profile[])
-    } else setProfiles([])
+    // Inbox previews, unread state and participant profiles are independent.
+    // Fetch them together so profile lookup does not add another network round trip.
+    const [latestResults, unreadResult, profileResult] = await Promise.all([
+      Promise.all(conversationIds.map(id => client.from('conversation_messages')
+        .select('id,conversation_id,sender_id,body,read_at,created_at,edited_at,reply_to_message_id')
+        .eq('conversation_id', id).order('created_at', { ascending: false }).limit(1).maybeSingle())),
+      conversationIds.length
+        ? client.from('conversation_messages').select('conversation_id')
+            .in('conversation_id', conversationIds).neq('sender_id', userId).is('read_at', null)
+        : Promise.resolve({ data: [], error: null } as any),
+      ids.length
+        ? client.from('profiles').select('id,display_name,imvu_username,avatar_url').in('id', ids)
+        : Promise.resolve({ data: [], error: null } as any),
+    ])
+    const latest: Record<string, Message> = {}
+    latestResults.forEach(result => {
+      if (result.data) latest[result.data.conversation_id] = result.data as Message
+    })
+    setLatestMessages(latest)
+    setUnreadConversationIds([...new Set((unreadResult.data ?? []).map(row => row.conversation_id as string))])
+    setProfiles((profileResult.data ?? []) as Profile[])
     setSelectedId(current => current && rows.some(row => row.id === current) ? current : (initialConversationId && rows.some(row => row.id === initialConversationId) ? initialConversationId : null))
     setBusy(false)
   }
