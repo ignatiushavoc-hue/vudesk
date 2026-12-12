@@ -72,6 +72,21 @@ Deno.serve(async (req) => {
   const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
   if (!url || !serviceKey) return json({ error: "Processor configuration is incomplete." }, 500);
 
+  let requestBody: { requestId?: unknown };
+  try {
+    requestBody = await req.json();
+  } catch {
+    return json({ error: "A JSON body containing requestId is required." }, 400);
+  }
+
+  const requestIdInput = requestBody?.requestId;
+  if (
+    typeof requestIdInput !== "string" ||
+    !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(requestIdInput)
+  ) {
+    return json({ error: "A valid requestId is required." }, 400);
+  }
+
   const admin = createClient(url, serviceKey, {
     auth: { autoRefreshToken: false, persistSession: false },
   });
@@ -79,10 +94,9 @@ Deno.serve(async (req) => {
   const { data: queued, error: queueError } = await admin
     .from("account_deletion_requests")
     .select("id,user_id")
+    .eq("id", requestIdInput)
     .in("status", ["requested", "reviewing"])
     .not("user_id", "is", null)
-    .order("requested_at", { ascending: true })
-    .limit(1)
     .maybeSingle();
 
   if (queueError) return json({ error: "Could not read deletion queue." }, 500);
