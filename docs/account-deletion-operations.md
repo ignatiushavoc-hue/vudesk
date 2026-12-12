@@ -49,7 +49,7 @@ Do not blindly retry. First establish whether the Auth user still exists and whe
 
 ### Requeue only when Auth deletion did not happen
 
-After confirming the Auth user still exists and the failure cause has been fixed, requeue that exact request:
+A worker crash can leave a row in `processing` because there is deliberately no automatic timeout/retry. After confirming the Auth user still exists, the profile is present, and the previous invocation is no longer running, inspect the partial cleanup and fix the cause. Then requeue that exact request. This applies to `failed` rows and stale `processing` rows only after those checks:
 
 ```sql
 update public.account_deletion_requests
@@ -58,10 +58,10 @@ set status = 'requested',
     failure_code = null
 where id = '<REQUEST_UUID>'
   and user_id = '<AUTH_USER_UUID>'
-  and status = 'failed';
+  and status in ('failed', 'processing');
 ```
 
-The update must affect exactly one row. If it affects zero or more than one, stop and investigate. Do not requeue a request whose Auth user has already been deleted.
+The update must affect exactly one row. The update must affect exactly one row. If it affects zero or more than one, stop and investigate. Do not requeue a request whose Auth user has already been deleted or while a previous invocation may still be running. Cleanup is designed to be repeatable, but inspect the account's storage and profile state before retrying.
 
 ### Reconcile when Auth deletion succeeded but final status update failed
 
