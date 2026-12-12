@@ -37,10 +37,10 @@ begin
   for v_question in select value from jsonb_array_elements(new.form_questions)
   loop
     if jsonb_typeof(v_question) <> 'object'
-       or jsonb_typeof(v_question->'id') <> 'string'
-       or jsonb_typeof(v_question->'label') <> 'string'
-       or jsonb_typeof(v_question->'type') <> 'string'
-       or jsonb_typeof(v_question->'required') <> 'boolean' then
+       or jsonb_typeof(v_question->'id') is distinct from 'string'
+       or jsonb_typeof(v_question->'label') is distinct from 'string'
+       or jsonb_typeof(v_question->'type') is distinct from 'string'
+       or jsonb_typeof(v_question->'required') is distinct from 'boolean' then
       raise exception 'Each form question must include an ID, label, type and required setting.';
     end if;
     v_id := v_question->>'id';
