@@ -1,22 +1,29 @@
-// VUDesk account deletion processor.
-// Deploy as a Supabase Edge Function named "process-account-deletion".
-// Required secrets: SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY,
-// ACCOUNT_DELETION_PROCESSOR_SECRET.
-// Invoke only from a trusted scheduler/operator with
-// Authorization: Bearer <ACCOUNT_DELETION_PROCESSOR_SECRET>.
+// VUDesk immediate self-service account deletion.
+// Invoke from an authenticated VUDesk session. The caller identity is derived
+// from the verified Supabase access token; no user ID or shared secret is accepted.
 
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
-const corsHeaders = {
-  "Access-Control-Allow-Origin": "https://vudesk.pages.dev",
-  "Access-Control-Allow-Headers": "authorization, content-type",
-  "Access-Control-Allow-Methods": "POST, OPTIONS",
-};
+const allowedOrigins = new Set([
+  "https://vudesk.pages.dev",
+  "http://localhost:5173",
+  "http://127.0.0.1:5173",
+]);
 
-function json(body: unknown, status = 200) {
+function corsHeaders(req: Request) {
+  const origin = req.headers.get("Origin") ?? "";
+  return {
+    "Access-Control-Allow-Origin": allowedOrigins.has(origin) ? origin : "https://vudesk.pages.dev",
+    "Access-Control-Allow-Headers": "authorization, apikey, content-type, x-client-info",
+    "Access-Control-Allow-Methods": "POST, OPTIONS",
+    "Vary": "Origin",
+  };
+}
+
+function json(req: Request, body: unknown, status = 200) {
   return new Response(JSON.stringify(body), {
     status,
-    headers: { ...corsHeaders, "Content-Type": "application/json" },
+    headers: { ...corsHeaders(req), "Content-Type": "application/json" },
   });
 }
 
@@ -32,7 +39,6 @@ async function removeUserStorage(
     if (depth > 4) throw new Error("Storage folder nesting exceeded safety limit.");
     let offset = 0;
     const pageSize = 500;
-
     while (true) {
       const { data, error } = await storage.list(prefix, {
         limit: pageSize,
@@ -59,89 +65,29 @@ async function removeUserStorage(
 }
 
 Deno.serve(async (req) => {
-  if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
-  if (req.method !== "POST") return json({ error: "Method not allowed." }, 405);
+  if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders(req) });
+  if (req.method !== "POST") return json(req, { error: "Method not allowed." }, 405);
 
-  const expectedSecret = Deno.env.get("ACCOUNT_DELETION_PROCESSOR_SECRET")?.trim();
-  const dedicatedSecret = req.headers.get("x-account-deletion-secret")?.trim();
-  const authorizationSecret = req.headers.get("Authorization")?.replace(/^Bearer\\s+/i, "").trim();
-  const suppliedSecret = dedicatedSecret || authorizationSecret;
-  if (!expectedSecret || !suppliedSecret || suppliedSecret !== expectedSecret) {
-    console.warn("Account deletion processor rejected authentication.", {
-      secretConfigured: Boolean(expectedSecret),
-      dedicatedHeaderProvided: Boolean(dedicatedSecret),
-      authorizationHeaderProvided: Boolean(authorizationSecret),
-    });
-    return json({ error: "Unauthorized." }, 401);
-  }
+  const authorization = req.headers.get("Authorization") ?? "";
+  const token = authorization.match(/^Bearer\s+(.+)$/i)?.[1]?.trim();
+  if (!token) return json(req, { error: "You must be signed in to delete your account." }, 401);
 
   const url = Deno.env.get("SUPABASE_URL");
   const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
-  if (!url || !serviceKey) return json({ error: "Processor configuration is incomplete." }, 500);
-
-  let requestBody: { requestId?: unknown };
-  try {
-    requestBody = await req.json();
-  } catch {
-    return json({ error: "A JSON body containing requestId is required." }, 400);
-  }
-
-  const requestIdInput = requestBody?.requestId;
-  if (
-    typeof requestIdInput !== "string" ||
-    !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(requestIdInput)
-  ) {
-    return json({ error: "A valid requestId is required." }, 400);
-  }
+  if (!url || !serviceKey) return json(req, { error: "Deletion service configuration is incomplete." }, 500);
 
   const admin = createClient(url, serviceKey, {
     auth: { autoRefreshToken: false, persistSession: false },
   });
 
-  const { data: queued, error: queueError } = await admin
-    .from("account_deletion_requests")
-    .select("id,user_id")
-    .eq("id", requestIdInput)
-    .in("status", ["requested", "reviewing"])
-    .not("user_id", "is", null)
-    .maybeSingle();
-
-  if (queueError) return json({ error: "Could not read deletion queue." }, 500);
-  if (!queued) return json({ processed: false, message: "No pending deletion requests." });
-
-  const { data: claimed, error: claimError } = await admin
-    .from("account_deletion_requests")
-    .update({ status: "processing", failure_code: null })
-    .eq("id", queued.id)
-    .in("status", ["requested", "reviewing"])
-    .select("id,user_id")
-    .maybeSingle();
-
-  if (claimError) return json({ error: "Could not claim deletion request." }, 500);
-  if (!claimed?.user_id) return json({ processed: false, message: "Request was claimed by another worker." });
-
-  const requestId = claimed.id as string;
-  const userId = claimed.user_id as string;
-
-  async function fail(code: string, message: string) {
-    const { error: recordError } = await admin.from("account_deletion_requests").update({
-      status: "failed",
-      processed_at: new Date().toISOString(),
-      failure_code: code,
-    }).eq("id", requestId);
-
-    if (recordError) {
-      console.error("Could not record account deletion failure.", recordError);
-      return json({
-        processed: true,
-        status: "failure_recording_failed",
-        requestId,
-        message: "The processor failed and could not update the request status. The request remains in processing and requires operator inspection.",
-      }, 500);
-    }
-
-    return json({ processed: true, status: "failed", requestId, message }, 500);
+  // getUser(token) validates the JWT with Supabase Auth. Never accept an
+  // account ID supplied by the browser.
+  const { data: authData, error: authError } = await admin.auth.getUser(token);
+  const user = authData.user;
+  if (authError || !user?.id || !user.email) {
+    return json(req, { error: "Your session could not be verified. Sign in again and retry." }, 401);
   }
+  const userId = user.id;
 
   try {
     const { data: profile, error: profileError } = await admin
@@ -151,34 +97,24 @@ Deno.serve(async (req) => {
       .maybeSingle();
 
     if (profileError) {
-      console.error("Account deletion profile lookup query failed.", {
-        code: profileError.code,
-        message: profileError.message,
-        details: profileError.details,
-        hint: profileError.hint,
-      });
-      return await fail("profile_query_failed", "The profile query failed. Check the Edge Function logs for the database error.");
+      console.error("Account deletion profile lookup failed.", profileError);
+      return json(req, { error: "We could not access your profile to complete deletion. Please retry." }, 500);
     }
-    if (!profile) {
-      console.error("Account deletion profile lookup returned no row.", { userId });
-      return await fail("profile_not_found", "No matching profile row was returned for this Auth user.");
-    }
+    if (!profile) return json(req, { error: "Your profile could not be found. Please contact support." }, 404);
 
-    // Remove only user-owned media. Conversation history and its legacy shared
-    // message-media bucket are deliberately retained.
+    // Delete only this user's personal media. Shared conversation attachments
+    // and moderation evidence are intentionally retained.
     for (const bucket of ["profile-media", "portfolio-media", "application-media"]) {
       await removeUserStorage(admin, bucket, userId);
     }
 
-    // Stop new public work while retaining historical jobs, applications,
-    // commissions, payments, conversations and moderation evidence.
     const { error: jobsError } = await admin.from("jobs")
       .update({ status: "closed" }).eq("poster_id", userId).neq("status", "closed");
-    if (jobsError) return await fail("jobs_archive_failed", "Could not close the account's open job posts.");
+    if (jobsError) throw new Error("Could not close your public job posts. Please retry.");
 
     const { error: listingsError } = await admin.from("commission_listings")
       .update({ status: "archived" }).eq("creator_id", userId).neq("status", "archived");
-    if (listingsError) return await fail("listings_archive_failed", "Could not archive the account's commission listings.");
+    if (listingsError) throw new Error("Could not archive your commission listings. Please retry.");
 
     const anonymizedUsername = `deleted-${userId.replaceAll("-", "").slice(0, 16)}`;
     const { error: anonymizeError } = await admin.from("profiles").update({
@@ -193,25 +129,19 @@ Deno.serve(async (req) => {
       availability: "unavailable",
       account_deleted_at: profile.account_deleted_at ?? new Date().toISOString(),
     }).eq("id", userId);
-    if (anonymizeError) return await fail("profile_anonymization_failed", "Could not anonymize the account profile.");
+    if (anonymizeError) throw new Error("Could not anonymize your profile. Please retry.");
 
     const { error: deleteError } = await admin.auth.admin.deleteUser(userId);
-    if (deleteError) return await fail("auth_deletion_failed", "The profile was anonymized, but Auth account deletion failed. A trusted operator must retry.");
-
-    const { error: completeError } = await admin.from("account_deletion_requests").update({
-      status: "completed",
-      processed_at: new Date().toISOString(),
-      failure_code: null,
-    }).eq("id", requestId);
-    if (completeError) {
-      // Auth deletion has already succeeded. The request row remains available
-      // because user_id uses ON DELETE SET NULL; reconcile it manually.
-      return json({ processed: true, status: "auth_deleted_completion_update_failed", requestId }, 500);
+    if (deleteError) {
+      console.error("Supabase Auth account deletion failed.", deleteError);
+      return json(req, { error: "Your profile was anonymized, but sign-in account deletion failed. Please contact support before retrying." }, 500);
     }
 
-    return json({ processed: true, status: "completed", requestId });
+    return json(req, { status: "completed" });
   } catch (error) {
-    console.error("Unexpected account deletion processor error.", error);
-    return await fail("processor_error", "An unexpected processor error occurred. Check the Edge Function logs.");
+    console.error("Account deletion failed.", error);
+    return json(req, {
+      error: error instanceof Error ? error.message : "Account deletion failed. Please retry.",
+    }, 500);
   }
 });
