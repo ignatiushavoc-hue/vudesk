@@ -101,6 +101,22 @@ export default function ModerationDashboard() {
     await load()
   }
 
+  async function restoreContent(report: Report) {
+    if (!supabase || busyId) return
+    setBusyId(report.id)
+    setError('')
+    setNotice('')
+    const { error: restoreError } = await supabase.rpc('restore_vudesk_report_content', {
+      p_report_id: report.id,
+      p_moderator_notes: notes[report.id]?.trim() || null,
+    })
+    setBusyId(null)
+    if (restoreError) { setError(restoreError.message); return }
+    setContexts(current => ({ ...current, [report.id]: { ...current[report.id], moderation_hidden: false } }))
+    setNotice('Reported content restored.')
+    await load()
+  }
+
   async function reinstate(suspension: Suspension) {
     if (!supabase || reinstatingId) return
     setReinstatingId(suspension.id)
@@ -141,6 +157,7 @@ export default function ModerationDashboard() {
         <dl className="moderation-meta"><div><dt>Target ID</dt><dd>{report.target_id}</dd></div><div><dt>Reported account</dt><dd>{report.target_user_id ?? 'Unavailable'}</dd></div><div><dt>Reporter ID</dt><dd>{report.reporter_id}</dd></div></dl>
         <button className="commission-secondary moderation-context-toggle" disabled={contextBusyId === report.id} onClick={() => void viewContext(report)}>{contextBusyId === report.id ? 'Loading item…' : contexts[report.id] ? 'Hide reported item' : 'View reported item'}</button>
         {contexts[report.id] && <dl className="moderation-context">{Object.entries(contexts[report.id]).map(([key, value]) => <div key={key}><dt>{reasonLabel(key)}</dt><dd>{Array.isArray(value) ? value.join(', ') : String(value ?? '—')}</dd></div>)}</dl>}
+        {contexts[report.id]?.moderation_hidden === true && <button className="commission-secondary moderation-context-toggle" disabled={busyId === report.id} onClick={() => void restoreContent(report)}>{busyId === report.id ? 'Restoring…' : 'Restore content'}</button>}
         {report.moderator_notes && <p className="moderation-previous-notes"><strong>Previous notes:</strong> {report.moderator_notes}</p>}
         {(report.status === 'pending' || report.status === 'reviewing') && <div className="moderation-actions">
           <label>Moderator notes<textarea rows={2} maxLength={2000} value={notes[report.id] ?? ''} onChange={event => setNotes(current => ({ ...current, [report.id]: event.target.value }))} placeholder="Record the reason for your decision (optional)"/></label>
