@@ -21,7 +21,7 @@ type Commission = {
 type WorkspaceStats = { active: number; completed: number; pendingRequests: number; publishedListings: number }
 const statuses = [
   ['request_submitted', 'Request submitted'], ['under_review', 'Under review'], ['creator_selected', 'Creator selected'],
-  ['discussion', 'Discussion'], ['awaiting_payment', 'Awaiting payment'], ['in_progress', 'In progress'],
+  ['discussion', 'Discussion'], ['in_progress', 'In progress'],
   ['revision_requested', 'Revision requested'], ['paused', 'Paused'], ['ready_for_delivery', 'Ready for delivery'],
   ['completed', 'Completed'], ['declined', 'Declined'], ['cancelled', 'Cancelled'], ['expired', 'Expired'],
 ]
