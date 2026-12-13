@@ -64,22 +64,31 @@ export default function ApplicationsDashboard({ userId, selectedApplicationId, o
     if (!silent) setBusy(true)
     if (!supabase) { setError('Database connection is unavailable.'); setBusy(false); return }
     setError('')
-    const { data: jobRows, error: jobError } = await supabase.from('jobs')
-      .select('id,title,category,status,created_at').eq('poster_id', userId).order('created_at', { ascending: false })
-    if (requestId !== receivedLoadRequestRef.current) return
-    if (jobError) { setError(jobError.message); setBusy(false); return }
-    const postedJobs = (jobRows ?? []) as PostedJob[]
-    setJobs(postedJobs)
-    if (!postedJobs.length) { setItems([]); setReceivedCount(0); setReceivedHasMore(false); setReceivedPage(0); setBusy(false); return }
     let applicationQuery = supabase.from('job_applications')
       .select('id,job_id,applicant_id,introduction,status,created_at,jobs!inner(id)', { count: 'exact' })
       .eq('jobs.poster_id', userId)
     if (listingFilter !== 'all') applicationQuery = applicationQuery.eq('job_id', listingFilter)
     applicationQuery = applicationQuery.order('created_at', { ascending: false }).order('id', { ascending: true })
     const offset = page * pageSize
-    const { data: applicationRows, error: applicationError, count } = await applicationQuery.range(offset, offset + pageSize - 1)
+    const [jobsResult, applicationsResult] = await Promise.all([
+      supabase.from('jobs')
+        .select('id,title,category,status,created_at').eq('poster_id', userId).order('created_at', { ascending: false }),
+      applicationQuery.range(offset, offset + pageSize - 1),
+    ])
     if (requestId !== receivedLoadRequestRef.current) return
-    if (applicationError) { setError(applicationError.message); setBusy(false); return }
+    if (jobsResult.error) { setError(jobsResult.error.message); setBusy(false); return }
+    if (applicationsResult.error) { setError(applicationsResult.error.message); setBusy(false); return }
+    const postedJobs = (jobsResult.data ?? []) as PostedJob[]
+    setJobs(postedJobs)
+    const applicationRows = applicationsResult.data
+    const count = applicationsResult.count
+    if (!postedJobs.length || !applicationRows?.length) {
+      setItems([])
+      setReceivedCount(count ?? 0)
+      setReceivedHasMore(false)
+      setBusy(false)
+      return
+    }
     setReceivedCount(count ?? 0)
     setReceivedHasMore(offset + (applicationRows ?? []).length < (count ?? 0))
     const applications = (applicationRows ?? []) as Application[]
