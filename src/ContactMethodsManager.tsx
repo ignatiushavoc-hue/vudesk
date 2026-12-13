@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
 import { Plus, Trash2 } from 'lucide-react'
 import { supabase } from './lib/supabase'
+import ThemedSelect from './ThemedSelect'
 
 type ContactMethod = {
   id: string
@@ -87,7 +88,7 @@ export default function ContactMethodsManager({ userId }: { userId: string }) {
     </div> : <p className="contact-methods-empty">You haven't added any contact details yet.</p>}
     <form className="contact-method-form" onSubmit={add}>
       <div className="contact-method-fields">
-        <label>Type<select value={type} onChange={event => setType(event.target.value as ContactMethod['method_type'])}><option value="discord">Discord</option><option value="instagram">Instagram</option><option value="email">Email</option><option value="other">Other</option></select></label>
+        <label>Type<ThemedSelect value={type} onChange={value => setType(value as ContactMethod['method_type'])} options={[{value:'discord',label:'Discord'},{value:'instagram',label:'Instagram'},{value:'email',label:'Email'},{value:'other',label:'Other'}]}/></label>
         <label>Label <span className="optional">Optional</span><input value={label} onChange={event => setLabel(event.target.value)} maxLength={60} placeholder="e.g. Work Discord"/></label>
       </div>
       <label>Contact detail<input value={value} onChange={event => setValue(event.target.value)} maxLength={300} required placeholder={type === 'email' ? 'you@example.com' : type === 'discord' ? 'Username or invite' : type === 'instagram' ? '@username or profile link' : 'Contact information'}/></label>
