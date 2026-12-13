@@ -21,8 +21,9 @@ update public.reports r
      when r.target_type = 'application' then (
        select a.applicant_id from public.job_applications a where a.id = r.target_id
      )
-     when r.target_type = 'message' then (
-       select m.sender_id from public.conversation_messages m where m.id = r.target_id
+     when r.target_type = 'message' then coalesce(
+       (select m.sender_id from public.conversation_messages m where m.id = r.target_id),
+       r.target_user_id
      )
      else null
    end;
