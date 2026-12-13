@@ -293,7 +293,7 @@ export default function ApplicationsDashboard({ userId, selectedApplicationId, o
       if (requestError) { setError(requestError.message); return }
       const { data: request, error: fetchError } = await supabase.from('contact_requests')
         .select('id,application_id,requester_id,recipient_id,status,expires_at,disconnected_at')
-        .eq('application_id', application.id).maybeSingle()
+        .eq('application_id', application.id).order('created_at', { ascending: false }).limit(1).maybeSingle()
       if (fetchError) { setError(fetchError.message); return }
       if (request) {
         setItems(current => current.map(item => item.id === application.id
