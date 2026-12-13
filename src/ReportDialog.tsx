@@ -52,7 +52,7 @@ export default function ReportDialog({ reporterId, targetType, targetId, onClose
     onClose()
   }
 
-  return <div className="message-delete-backdrop" onMouseDown={event => { if (event.target === event.currentTarget && !busy) onClose() }}>
+  return <div className="detail-backdrop report-dialog-backdrop" onMouseDown={event => { if (event.target === event.currentTarget && !busy) onClose() }}>
     <form className="message-delete-dialog message-report-dialog" role="dialog" aria-modal="true" aria-labelledby="report-dialog-title" onSubmit={submit}>
       <div className="message-delete-icon"><Flag size={19}/></div>
       <h2 id="report-dialog-title">Report {targetType === 'job' ? 'listing' : targetType === 'profile' ? 'profile' : 'application'}</h2>
