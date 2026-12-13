@@ -1,0 +1,70 @@
+-- Preserve contact-request history but end active contact sharing when an
+-- account is permanently deleted. This prevents stale pending requests from
+-- later generating notifications for a deleted Auth identity.
+
+begin;
+
+create or replace function public.disconnect_contacts_for_deleted_profile()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $function$
+begin
+  if old.account_deleted_at is null and new.account_deleted_at is not null then
+    update public.contact_requests
+       set status = 'cancelled',
+           responded_at = coalesce(responded_at, now())
+     where status = 'pending'
+       and (requester_id = new.id or recipient_id = new.id);
+
+    update public.contact_requests
+       set disconnected_at = now()
+     where status = 'accepted'
+       and disconnected_at is null
+       and (requester_id = new.id or recipient_id = new.id);
+  end if;
+
+  return new;
+end;
+$function$;
+
+revoke all on function public.disconnect_contacts_for_deleted_profile()
+  from public, anon, authenticated;
+
+drop trigger if exists profiles_disconnect_deleted_contacts
+  on public.profiles;
+
+create trigger profiles_disconnect_deleted_contacts
+  after update of account_deleted_at on public.profiles
+  for each row
+  execute function public.disconnect_contacts_for_deleted_profile();
+
+-- Reconcile any existing deleted-profile records before the scheduled expiry
+-- worker next processes them.
+select pg_catalog.set_config('request.jwt.claim.role', 'service_role', true);
+
+update public.contact_requests cr
+   set status = 'cancelled',
+       responded_at = coalesce(cr.responded_at, now())
+  where cr.status = 'pending'
+    and exists (
+      select 1 from public.profiles p
+       where p.id in (cr.requester_id, cr.recipient_id)
+         and p.account_deleted_at is not null
+    );
+
+update public.contact_requests cr
+   set disconnected_at = now()
+  where cr.status = 'accepted'
+    and cr.disconnected_at is null
+    and exists (
+      select 1 from public.profiles p
+       where p.id in (cr.requester_id, cr.recipient_id)
+         and p.account_deleted_at is not null
+    );
+
+comment on function public.disconnect_contacts_for_deleted_profile() is
+  'Cancels pending and disconnects accepted mutual-contact requests when a profile is tombstoned by account deletion, retaining request history without leaving active contact sharing.';
+
+commit;
