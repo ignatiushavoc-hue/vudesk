@@ -28,6 +28,17 @@ begin
        set status = case when client_id = new.id then 'withdrawn' else 'declined' end
      where status = 'submitted'
        and (client_id = new.id or creator_id = new.id);
+
+    update public.job_applications a
+       set status = case when a.applicant_id = new.id then 'withdrawn' else 'declined' end
+     where a.status in ('submitted', 'viewed', 'shortlisted', 'awaiting_response', 'connected')
+       and (
+         a.applicant_id = new.id
+         or exists (
+           select 1 from public.jobs j
+            where j.id = a.job_id and j.poster_id = new.id
+         )
+       );
   end if;
 
   return new;
@@ -82,6 +93,27 @@ update public.commission_requests cr
      select 1 from public.profiles p
       where p.id in (cr.client_id, cr.creator_id)
         and p.account_deleted_at is not null
+   );
+
+update public.job_applications a
+   set status = case
+     when exists (
+       select 1 from public.profiles p
+        where p.id = a.applicant_id and p.account_deleted_at is not null
+     ) then 'withdrawn'
+     else 'declined'
+   end
+ where a.status in ('submitted', 'viewed', 'shortlisted', 'awaiting_response', 'connected')
+   and (
+     exists (
+       select 1 from public.profiles p
+        where p.id = a.applicant_id and p.account_deleted_at is not null
+     )
+     or exists (
+       select 1 from public.jobs j
+       join public.profiles p on p.id = j.poster_id
+        where j.id = a.job_id and p.account_deleted_at is not null
+     )
    );
 
 comment on function public.disconnect_contacts_for_deleted_profile() is
