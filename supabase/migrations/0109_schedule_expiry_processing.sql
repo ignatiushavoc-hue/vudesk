@@ -37,7 +37,7 @@ select cron.schedule(
 select cron.schedule(
   'vudesk-cron-history-cleanup',
   '0 0 * * *',
-  delete from cron.job_run_details where end_time < now() - interval '7 days';
+  'delete from cron.job_run_details where end_time < now() - interval ''7 days'';'
 );
 
 comment on function public.run_vudesk_expirations() is
