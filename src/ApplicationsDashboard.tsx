@@ -132,10 +132,11 @@ export default function ApplicationsDashboard({ userId, selectedApplicationId, o
     const postedJobs = (jobRows ?? []) as PostedJob[]
     setJobs(postedJobs)
     if (!postedJobs.length) { setItems([]); setReceivedCount(0); setReceivedHasMore(false); setBusy(false); if (append) { loadingMoreReceivedRef.current = false; setLoadingMoreReceived(false) }; return }
-    const jobIds = postedJobs.map(job => job.id)
     let applicationQuery = supabase.from('job_applications')
-      .select('id,job_id,applicant_id,introduction,status,created_at', { count: 'exact' })
-      .in('job_id', listingFilter === 'all' ? jobIds : [listingFilter]).order('created_at', { ascending: false }).order('id', { ascending: true })
+      .select('id,job_id,applicant_id,introduction,status,created_at,jobs!inner(id)', { count: 'exact' })
+      .eq('jobs.poster_id', userId)
+    if (listingFilter !== 'all') applicationQuery = applicationQuery.eq('job_id', listingFilter)
+    applicationQuery = applicationQuery.order('created_at', { ascending: false }).order('id', { ascending: true })
     const offset = append ? items.length : 0
     const { data: applicationRows, error: applicationError, count } = await applicationQuery.range(offset, offset + pageSize - 1)
     if (applicationError) { setError(applicationError.message); setBusy(false); if (append) { loadingMoreReceivedRef.current = false; setLoadingMoreReceived(false) }; return }
