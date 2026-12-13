@@ -135,7 +135,7 @@ export default function ApplicationsDashboard({ userId, selectedApplicationId, o
     const jobIds = postedJobs.map(job => job.id)
     let applicationQuery = supabase.from('job_applications')
       .select('id,job_id,applicant_id,introduction,status,created_at', { count: 'exact' })
-      .in('job_id', listingFilter === 'all' ? jobIds : [listingFilter]).order('created_at', { ascending: false })
+      .in('job_id', listingFilter === 'all' ? jobIds : [listingFilter]).order('created_at', { ascending: false }).order('id', { ascending: true })
     const offset = append ? items.length : 0
     const { data: applicationRows, error: applicationError, count } = await applicationQuery.range(offset, offset + pageSize - 1)
     if (applicationError) { setError(applicationError.message); setBusy(false); if (append) { loadingMoreReceivedRef.current = false; setLoadingMoreReceived(false) }; return }
@@ -192,7 +192,7 @@ export default function ApplicationsDashboard({ userId, selectedApplicationId, o
     const offset = append ? sentItems.length : 0
     const { data, error: sentError, count } = await supabase.from('job_applications')
       .select('id,job_id,applicant_id,introduction,status,created_at', { count: 'exact' })
-      .eq('applicant_id', userId).order('created_at', { ascending: false }).range(offset, offset + pageSize - 1)
+      .eq('applicant_id', userId).order('created_at', { ascending: false }).order('id', { ascending: true }).range(offset, offset + pageSize - 1)
     if (sentError) { setError(sentError.message); setSentBusy(false); if (append) { loadingMoreSentRef.current = false; setLoadingMoreSent(false) }; return }
     setSentCount(count ?? 0)
     setSentHasMore(offset + (data ?? []).length < (count ?? 0))
