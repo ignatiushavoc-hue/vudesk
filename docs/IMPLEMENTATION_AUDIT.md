@@ -30,7 +30,7 @@ Legacy commission management and public commission-request features remain in th
 
 ## Database and product clean-up
 
-The repository currently contains migrations `0001` through `0113`. The user has confirmed applying migrations through `0108` successfully; `0109` through `0113` are new and still need to be applied. Repository presence alone is not proof of live schema state; the user's confirmation is the source for applied status.
+The repository currently contains migrations `0001` through `0113`. The user has confirmed applying migrations through `0113` successfully. Repository presence alone is not proof of live schema state; the user's confirmation is the source for applied status.
 
 Recent product clean-up migrations:
 - `0100`: removed saved jobs and the job-type column.
@@ -52,7 +52,8 @@ Do not edit already-applied migrations. Use new forward migrations for future da
 ## Current release verification state
 
 - Cloudflare Pages build at commit `099b3f3` was confirmed passed by the user.
-- Migration `0108` was confirmed applied successfully by the user. Migrations `0109` through `0113` are pending application.
+- Migrations `0108` through `0113` were confirmed applied successfully by the user.
+- The `vudesk-expiration-processing` pg_cron job was verified active on `*/5 * * * *`; its run history returned `succeeded`.
 - After that build, application reporting, account/contact lifecycle handling, conversation access, moderation restoration, shared themed dropdowns, scroll locking, browser-dialog removal, and dependency cleanup were changed. These later frontend commits still need a Cloudflare build confirmation.
 - No automated test suite or test script is currently configured. The production build runs TypeScript checking followed by Vite.
 - Source inspection cannot verify deployed environment variables, Edge Function deployment/secrets, live RLS behavior, or real-world user flows.
