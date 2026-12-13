@@ -79,6 +79,7 @@ export default function MessagingInbox({ userId, initialConversationId, onConver
   const [isBlockedPair, setIsBlockedPair] = useState(false)
   const [canSendMessages, setCanSendMessages] = useState(true)
   const [checkingSendPermission, setCheckingSendPermission] = useState(false)
+  const [sendPermissionCheckFailed, setSendPermissionCheckFailed] = useState(false)
   const [blockBusy, setBlockBusy] = useState(false)
   const [notice, setNotice] = useState('')
 
@@ -159,11 +160,13 @@ export default function MessagingInbox({ userId, initialConversationId, onConver
     if (!supabase || !otherId || !selectedId) {
       setCanSendMessages(true)
       setCheckingSendPermission(false)
+      setSendPermissionCheckFailed(false)
       return
     }
     let alive = true
     setCanSendMessages(false)
     setCheckingSendPermission(true)
+    setSendPermissionCheckFailed(false)
     void Promise.all([
       supabase.from('user_blocks').select('blocked_id')
         .eq('blocker_id', userId).eq('blocked_id', otherId).maybeSingle(),
@@ -174,11 +177,13 @@ export default function MessagingInbox({ userId, initialConversationId, onConver
       setIsOtherBlocked(Boolean(ownBlock.data))
       setIsBlockedPair(Boolean(pairBlock.data))
       setCanSendMessages(!sendPermission.error && Boolean(sendPermission.data))
+      setSendPermissionCheckFailed(Boolean(sendPermission.error))
       setCheckingSendPermission(false)
     }).catch(() => {
       if (!alive) return
       setCanSendMessages(false)
       setCheckingSendPermission(false)
+      setSendPermissionCheckFailed(true)
       setError('Could not verify messaging permissions. Refresh and try again.')
     })
     return () => { alive = false }
@@ -230,6 +235,7 @@ export default function MessagingInbox({ userId, initialConversationId, onConver
       ])
       setIsBlockedPair(Boolean(pairBlocked))
       setCanSendMessages(!permissionError && Boolean(sendPermission))
+      setSendPermissionCheckFailed(Boolean(permissionError))
       setNotice(isOtherBlocked ? 'This account has been unblocked.' : 'This account has been blocked. You can unblock them from this conversation.')
       if (!isOtherBlocked) broadcastTyping(false)
     }
@@ -472,16 +478,24 @@ export default function MessagingInbox({ userId, initialConversationId, onConver
     setSending(true)
     setError('')
     const { data: sendPermission, error: permissionError } = await supabase.rpc('vudesk_can_send_message', { p_conversation_id: selectedId })
-    if (permissionError || !sendPermission) {
+    if (permissionError) {
+      setSendPermissionCheckFailed(true)
+      setError('Could not verify messaging permissions. Refresh and try again.')
+      setSending(false)
+      return
+    }
+    if (!sendPermission) {
       const { data: blockedNow } = await supabase.rpc('vudesk_users_blocked', { p_user_one: userId, p_user_two: otherId })
       setIsBlockedPair(Boolean(blockedNow))
       setCanSendMessages(false)
+      setSendPermissionCheckFailed(false)
       setError(blockedNow
         ? 'Messaging is unavailable because one of you has blocked the other.'
         : 'Messaging is unavailable for this conversation.')
       setSending(false)
       return
     }
+    setSendPermissionCheckFailed(false)
     const { data, error: sendError } = await supabase.from('conversation_messages').insert({
       id: crypto.randomUUID(), conversation_id: selectedId, sender_id: userId, body,
       reply_to_message_id: replyingTo?.id ?? null,
@@ -590,7 +604,7 @@ export default function MessagingInbox({ userId, initialConversationId, onConver
               </div>}
             </div>
           }) : <div className="messages-empty">Start the conversation.</div>}</div>
-          {isBlockedPair && <div className="messages-blocked-notice">Messaging is unavailable because one of you has blocked the other.</div>}{!isBlockedPair && !checkingSendPermission && !canSendMessages && <div className="messages-blocked-notice">Messaging is unavailable because this account is hidden or deleted.</div>}<form className="messages-composer" onSubmit={sendMessage}>{replyingTo && <div className="messages-replying-to"><div><strong>Replying to {replyingTo.sender_id === userId ? 'yourself' : other?.display_name || 'member'}</strong><span>{replyingTo.body}</span></div><button type="button" aria-label="Cancel reply" onClick={() => setReplyingTo(null)}><X size={16}/></button></div>}<div className="messages-composer-field"><textarea ref={composerRef} value={draft} disabled={isBlockedPair || checkingSendPermission || !canSendMessages} onChange={event => {
+          {isBlockedPair && <div className="messages-blocked-notice">Messaging is unavailable because one of you has blocked the other.</div>}{!isBlockedPair && !checkingSendPermission && !canSendMessages && <div className="messages-blocked-notice">{sendPermissionCheckFailed ? 'Could not verify messaging permissions. Refresh to try again.' : 'Messaging is unavailable because this account is hidden or deleted.'}</div>}<form className="messages-composer" onSubmit={sendMessage}>{replyingTo && <div className="messages-replying-to"><div><strong>Replying to {replyingTo.sender_id === userId ? 'yourself' : other?.display_name || 'member'}</strong><span>{replyingTo.body}</span></div><button type="button" aria-label="Cancel reply" onClick={() => setReplyingTo(null)}><X size={16}/></button></div>}<div className="messages-composer-field"><textarea ref={composerRef} value={draft} disabled={isBlockedPair || checkingSendPermission || !canSendMessages} onChange={event => {
             const value = event.target.value
             setDraft(value)
             event.currentTarget.style.height = '42px'
