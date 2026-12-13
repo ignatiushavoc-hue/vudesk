@@ -30,7 +30,7 @@ Legacy commission management and public commission-request features remain in th
 
 ## Database and product clean-up
 
-The repository currently contains migrations `0001` through `0108`. The user has confirmed applying migrations through `0108` successfully. Repository presence alone is not proof of live schema state; the user's confirmation is the source for that applied status.
+The repository currently contains migrations `0001` through `0110`. The user has confirmed applying migrations through `0108` successfully; `0109` and `0110` are new and still need to be applied. Repository presence alone is not proof of live schema state; the user's confirmation is the source for applied status.
 
 Recent product clean-up migrations:
 - `0100`: removed saved jobs and the job-type column.
@@ -41,14 +41,16 @@ Recent product clean-up migrations:
 - `0106`: removed the `awaiting_payment` commission status.
 - `0107`: corrected the commission reopen function description.
 - `0108`: restricts application reports to the applicant or job poster.
+- `0109`: enables `pg_cron` and schedules expiry processing every five minutes through a private database wrapper that supplies the service-role claim only inside the trusted scheduled task.
+- `0110`: cancels pending contact requests when an application is declined or withdrawn, and persists lazy expiry when a recipient responds after the deadline.
 
 Do not edit already-applied migrations. Use new forward migrations for future database changes.
 
 ## Current release verification state
 
 - Cloudflare Pages build at commit `099b3f3` was confirmed passed by the user.
-- Migration `0108` was confirmed applied successfully by the user.
-- After that build, application-report modal ownership/scroll locking and dependency cleanup were committed. Those later commits still need a Cloudflare build confirmation.
+- Migration `0108` was confirmed applied successfully by the user. Migrations `0109` and `0110` are pending application.
+- After that build, application-report modal ownership/scroll locking, dependency cleanup, and contact-response UI handling were committed. Those later frontend commits still need a Cloudflare build confirmation.
 - No automated test suite or test script is currently configured. The production build runs TypeScript checking followed by Vite.
 - Source inspection cannot verify deployed environment variables, Edge Function deployment/secrets, live RLS behavior, or real-world user flows.
 
