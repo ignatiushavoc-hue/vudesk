@@ -5,7 +5,6 @@ import AuthScreen from './AuthScreen'
 import LoadingSplash from './LoadingSplash'
 import ApplicationsDashboard from './ApplicationsDashboard'
 import MessagingInbox from './MessagingInbox'
-import ContactMethodsManager from './ContactMethodsManager'
 import CommissionWorkspace from './CommissionWorkspace'
 import CommissionMarketplace from './CommissionMarketplace'
 import ModerationDashboard from './ModerationDashboard'
@@ -569,7 +568,7 @@ export default function App() {
         <div className="how-steps">
           <article><span>01</span><h3>Discover opportunities</h3><p>Browse public job listings, search by creative category and find work that matches your skills.</p></article>
           <article><span>02</span><h3>Apply or find creators</h3><p>Apply with a short introduction, or browse public creator profiles and portfolios to find the right fit.</p></article>
-          <article><span>03</span><h3>Connect by mutual consent</h3><p>When a job poster is interested, both people can choose to exchange contact details. Discuss the project independently.</p></article>
+          <article><span>03</span><h3>Start a conversation</h3><p>Message each other on VUDesk to discuss the project. Share external contact details only if you both choose to.</p></article>
         </div>
         <div className="how-notice"><strong>Important</strong><p>VUDesk is a discovery and introduction platform. It does not process payments, hold funds, supervise work or guarantee another member. Verify who you are dealing with before sharing money or sensitive information.</p></div>
         <div className="how-cta"><button className="post-button" onClick={() => setPage('jobs')}>Browse jobs <ArrowUpRight size={16}/></button><button className="outline-button" onClick={() => setPage('talent')}>Find creators</button></div>
@@ -948,7 +947,6 @@ function SettingsModal({ userId, theme, onThemeChange, onVisibilityChanged, onDe
         {error && <p className="form-error">{error}</p>}
         <div className="post-modal-foot"><span/><button className="post-button" disabled={saving}>{saving ? 'Saving…' : 'Save settings'}</button></div>
       </form>}
-      <ContactMethodsManager userId={userId}/>
       <AccountDeletionSection userId={userId} onDeleted={onDeleted}/>
     </section>
   </div>
@@ -1184,7 +1182,7 @@ function ApplyModal({ job, userId, onClose, onSubmitted }: { job: Job; userId: s
       }
       if (imageUploadError) {
         if (uploadedPaths.length) await storage.remove(uploadedPaths)
-        notices.push('Your application was submitted, but the work images could not be attached. Please contact the poster after connecting.')
+        notices.push('Your application was submitted, but the work images could not be attached. Use VUDesk messages to discuss your application.')
       }
     }
 
