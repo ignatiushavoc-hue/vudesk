@@ -103,6 +103,8 @@ export default function ApplicationsDashboard({ userId, selectedApplicationId, o
   const [loadingMoreSent, setLoadingMoreSent] = useState(false)
   const loadingMoreReceivedRef = useRef(false)
   const loadingMoreSentRef = useRef(false)
+  const receivedLoadRequestRef = useRef(0)
+  const sentLoadRequestRef = useRef(0)
   const pageSize = 20
   const [view, setView] = useState<'received' | 'sent'>('received')
   const [jobs, setJobs] = useState<PostedJob[]>([])
@@ -122,12 +124,15 @@ export default function ApplicationsDashboard({ userId, selectedApplicationId, o
 
   async function load(silent = false, append = false, listingFilter = filter) {
     if (append && loadingMoreReceivedRef.current) return
+    const requestId = ++receivedLoadRequestRef.current
+    if (!append) { loadingMoreReceivedRef.current = false; setLoadingMoreReceived(false) }
     if (append) { loadingMoreReceivedRef.current = true; setLoadingMoreReceived(true) }
     if (!silent) setBusy(true)
     if (!supabase) { setError('Database connection is unavailable.'); setBusy(false); if (append) { loadingMoreReceivedRef.current = false; setLoadingMoreReceived(false) }; return }
     setError('')
     const { data: jobRows, error: jobError } = await supabase.from('jobs')
       .select('id,title,category,status,created_at').eq('poster_id', userId).order('created_at', { ascending: false })
+    if (requestId !== receivedLoadRequestRef.current) return
     if (jobError) { setError(jobError.message); setBusy(false); if (append) { loadingMoreReceivedRef.current = false; setLoadingMoreReceived(false) }; return }
     const postedJobs = (jobRows ?? []) as PostedJob[]
     setJobs(postedJobs)
@@ -139,6 +144,7 @@ export default function ApplicationsDashboard({ userId, selectedApplicationId, o
     applicationQuery = applicationQuery.order('created_at', { ascending: false }).order('id', { ascending: true })
     const offset = append ? items.length : 0
     const { data: applicationRows, error: applicationError, count } = await applicationQuery.range(offset, offset + pageSize - 1)
+    if (requestId !== receivedLoadRequestRef.current) return
     if (applicationError) { setError(applicationError.message); setBusy(false); if (append) { loadingMoreReceivedRef.current = false; setLoadingMoreReceived(false) }; return }
     setReceivedCount(count ?? 0)
     setReceivedHasMore(offset + (applicationRows ?? []).length < (count ?? 0))
@@ -152,12 +158,14 @@ export default function ApplicationsDashboard({ userId, selectedApplicationId, o
       supabase.from('job_application_media').select('id,application_id,file_name,storage_path').in('application_id', applicationIds),
       supabase.from('contact_requests').select('id,application_id,requester_id,recipient_id,status,expires_at,disconnected_at').in('application_id', applicationIds).order('created_at', { ascending: true }),
     ])
+    if (requestId !== receivedLoadRequestRef.current) return
     const relatedError = peopleResult.error || linksResult.error || mediaResult.error || contactsResult.error
     if (relatedError) { setError(relatedError.message); setBusy(false); if (append) { loadingMoreReceivedRef.current = false; setLoadingMoreReceived(false) }; return }
     const mediaRows = (mediaResult.data ?? []) as MediaRow[]
     const { data: signedUrls, error: signedError } = mediaRows.length
       ? await supabase.storage.from('application-media').createSignedUrls(mediaRows.map(media => media.storage_path), 3600)
       : { data: [], error: null }
+    if (requestId !== receivedLoadRequestRef.current) return
     const urlsByPath = new Map<string, string>()
     ;(signedUrls ?? []).forEach(item => {
       if (item.path && item.signedUrl) urlsByPath.set(item.path, item.signedUrl)
@@ -169,6 +177,7 @@ export default function ApplicationsDashboard({ userId, selectedApplicationId, o
     }))
     if (imageAccessFailed) setError('Some private work images could not be opened. Check that migration 0018 is applied and its storage policies are active.')
     const signedPeople = await signProfileAvatars((peopleResult.data ?? []) as Applicant[])
+    if (requestId !== receivedLoadRequestRef.current) return
     const peopleById = new Map(signedPeople.map(person => [person.id, person]))
     const jobsById = new Map(postedJobs.map(job => [job.id, job]))
     const linksByApplication = new Map<string, LinkRow[]>()
@@ -187,6 +196,8 @@ export default function ApplicationsDashboard({ userId, selectedApplicationId, o
 
   async function loadSentApplications(silent = false, append = false) {
     if (append && loadingMoreSentRef.current) return
+    const requestId = ++sentLoadRequestRef.current
+    if (!append) { loadingMoreSentRef.current = false; setLoadingMoreSent(false) }
     if (append) { loadingMoreSentRef.current = true; setLoadingMoreSent(true) }
     if (!silent) setSentBusy(true)
     if (!supabase) { setSentBusy(false); if (append) { loadingMoreSentRef.current = false; setLoadingMoreSent(false) }; return }
@@ -194,6 +205,7 @@ export default function ApplicationsDashboard({ userId, selectedApplicationId, o
     const { data, error: sentError, count } = await supabase.from('job_applications')
       .select('id,job_id,applicant_id,introduction,status,created_at', { count: 'exact' })
       .eq('applicant_id', userId).order('created_at', { ascending: false }).order('id', { ascending: true }).range(offset, offset + pageSize - 1)
+    if (requestId !== sentLoadRequestRef.current) return
     if (sentError) { setError(sentError.message); setSentBusy(false); if (append) { loadingMoreSentRef.current = false; setLoadingMoreSent(false) }; return }
     setSentCount(count ?? 0)
     setSentHasMore(offset + (data ?? []).length < (count ?? 0))
@@ -201,6 +213,7 @@ export default function ApplicationsDashboard({ userId, selectedApplicationId, o
     if (!applications.length) { if (!append) setSentItems([]); setSentBusy(false); if (append) { loadingMoreSentRef.current = false; setLoadingMoreSent(false) }; return }
     const jobIds = [...new Set(applications.map(application => application.job_id))]
     const jobsResult = await supabase.from('jobs').select('id,title,category,status,created_at,poster_id').in('id', jobIds)
+    if (requestId !== sentLoadRequestRef.current) return
     if (jobsResult.error) { setError(jobsResult.error.message); setSentBusy(false); if (append) { loadingMoreSentRef.current = false; setLoadingMoreSent(false) }; return }
     const jobRows = (jobsResult.data ?? []) as (PostedJob & { poster_id: string })[]
     const posterIds = [...new Set(jobRows.map(job => job.poster_id))]
@@ -212,11 +225,13 @@ export default function ApplicationsDashboard({ userId, selectedApplicationId, o
         .select('id,application_id,requester_id,recipient_id,status,expires_at,disconnected_at')
         .in('application_id', applications.map(application => application.id)).order('created_at', { ascending: true }),
     ])
+    if (requestId !== sentLoadRequestRef.current) return
     const relatedError = peopleResult.error || contactsResult.error
     if (relatedError) { setError(relatedError.message); setSentBusy(false); if (append) { loadingMoreSentRef.current = false; setLoadingMoreSent(false) }; return }
     const contactRows = contactsResult.data
     const jobsById = new Map(jobRows.map(job => [job.id, job]))
     const signedPeople = await signProfileAvatars((peopleResult.data ?? []) as Applicant[])
+    if (requestId !== sentLoadRequestRef.current) return
     const peopleById = new Map(signedPeople.map(person => [person.id, person]))
     const contactsByApplication = new Map(((contactRows ?? []) as ContactRequest[]).map(request => [request.application_id, request]))
     const pageItems = applications.map(application => {
