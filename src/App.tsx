@@ -631,7 +631,9 @@ export default function App() {
 
 function MyJobs({ userId }: { userId: string }) {
   const [jobs, setJobs] = useState<Job[]>([])
+  const [jobsTotal, setJobsTotal] = useState(0)
   const [loading, setLoading] = useState(true)
+  const [loadingMore, setLoadingMore] = useState(false)
   const [error, setError] = useState('')
   const [editing, setEditing] = useState<Job | null>(null)
   const [busyId, setBusyId] = useState<string | null>(null)
@@ -639,12 +641,26 @@ function MyJobs({ userId }: { userId: string }) {
   const load = async () => {
     if (!supabase) { setError('Database connection is unavailable.'); setLoading(false); return }
     setLoading(true); setError('')
+    const { data, error: queryError, count } = await supabase.from('jobs')
+      .select('id, poster_id, title, category, description, requirements, skills, budget_type, budget_min, budget_max, budget_currency, positions_count, status, published_at, created_at', { count: 'exact' })
+      .eq('poster_id', userId).order('created_at', { ascending: false }).order('id', { ascending: true }).range(0, 49)
+    if (queryError) setError(queryError.message)
+    else { setJobs((data ?? []) as Job[]); setJobsTotal(count ?? 0) }
+    setLoading(false)
+  }
+
+  const loadMore = async () => {
+    if (!supabase || loadingMore || jobs.length >= jobsTotal) return
+    setLoadingMore(true)
     const { data, error: queryError } = await supabase.from('jobs')
       .select('id, poster_id, title, category, description, requirements, skills, budget_type, budget_min, budget_max, budget_currency, positions_count, status, published_at, created_at')
-      .eq('poster_id', userId).order('created_at', { ascending: false }).limit(100)
+      .eq('poster_id', userId).order('created_at', { ascending: false }).order('id', { ascending: true }).range(jobs.length, jobs.length + 49)
     if (queryError) setError(queryError.message)
-    else setJobs((data ?? []) as Job[])
-    setLoading(false)
+    else setJobs(current => {
+      const existing = new Set(current.map(job => job.id))
+      return [...current, ...((data ?? []) as Job[]).filter(job => !existing.has(job.id))]
+    })
+    setLoadingMore(false)
   }
 
   useEffect(() => { void load() }, [userId])
@@ -664,10 +680,10 @@ function MyJobs({ userId }: { userId: string }) {
     <div className="my-jobs-heading"><div><h1>My Jobs</h1><p>Manage the opportunities you have posted.</p></div><button className="commission-secondary" onClick={() => void load()} disabled={loading}><RefreshCw size={15}/> Refresh</button></div>
     {error && <p className="my-jobs-error">{error}</p>}
     {loading ? <div className="empty-results">Loading your job listings…</div> : jobs.length === 0 ? <div className="empty-results"><BriefcaseBusiness size={24}/><strong>You haven't posted any jobs yet</strong><span>Your job listings will appear here after you publish one.</span></div> :
-      <div className="my-jobs-list">{jobs.map(job => <article className="my-job-row" key={job.id}>
+      <><div className="my-jobs-list">{jobs.map(job => <article className="my-job-row" key={job.id}>
         <div className="my-job-copy"><div className="my-job-title"><h2>{job.title}</h2><span className={job.status === 'open' ? 'my-job-status is-open' : 'my-job-status'}>{job.status === 'open' ? 'Published' : job.status === 'paused' ? 'Paused' : job.status === 'expired' ? 'Expired' : job.status === 'draft' ? 'Draft' : job.status === 'filled' ? 'Filled' : 'Closed'}</span></div><p>{categoryName(job.category)} · {money(job)} · Posted {shortDate(job.published_at ?? job.created_at)}</p></div>
         <div className="my-job-actions"><button className="outline-button" onClick={() => setEditing(job)}>Edit</button>{busyId === job.id ? <button className="outline-button" disabled>Saving…</button> : job.status === 'open' ? <><button className="outline-button" onClick={() => void changeStatus(job, 'paused')}>Pause listing</button><button className="outline-button" onClick={() => void changeStatus(job, 'closed')}>Close listing</button></> : job.status === 'paused' ? <button className="outline-button" onClick={() => void changeStatus(job, 'open')}>Resume listing</button> : job.status === 'closed' ? <button className="outline-button" onClick={() => void changeStatus(job, 'open')}>Reopen listing</button> : null}</div>
-      </article>)}</div>}
+      </article>)}</div>{jobs.length < jobsTotal && <button className="outline-button" onClick={() => void loadMore()} disabled={loadingMore}>{loadingMore ? 'Loading…' : 'Load more jobs'}</button>}</>}
     {editing && <PostJobModal key={editing.id} userId={userId} initialJob={editing} onClose={() => setEditing(null)} onUpdated={updated => { setJobs(current => current.map(job => job.id === updated.id ? updated : job)); setEditing(null) }}/>}
   </section>
 }
