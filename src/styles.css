@@ -153,7 +153,8 @@ html::-webkit-scrollbar, body::-webkit-scrollbar, #root::-webkit-scrollbar,
   height:0;
   display:none;
 }
-.themed-select-menu { max-height:none; overflow:visible; }
+.themed-select-menu { max-height:min(60vh,320px); overflow-y:auto; scrollbar-width:none; }
+.themed-select-menu::-webkit-scrollbar { display:none; }
 .profile-editor { width:min(100%,680px); }
 .profile-editor form { gap:13px; }
 .profile-editor-note { color:#999; font-size:11px; }
