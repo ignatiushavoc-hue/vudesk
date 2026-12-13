@@ -279,10 +279,10 @@ export default function App() {
       const [jobsResult, profilesResult] = await Promise.all([
         supabase.from('jobs')
           .select('id, poster_id, title, category, description, requirements, skills, budget_type, budget_min, budget_max, budget_currency, positions_count, status, published_at, created_at', { count: 'exact' })
-          .eq('status', 'open').order('created_at', { ascending: false }).range(0, 99),
+          .eq('status', 'open').order('created_at', { ascending: false }).order('id', { ascending: true }).range(0, 99),
         supabase.from('profiles')
           .select('id, display_name, imvu_username, avatar_url, bio, specialties, services, profile_visibility, availability', { count: 'exact' })
-          .eq('profile_visibility', 'public').order('created_at', { ascending: false }).range(0, 99),
+          .eq('profile_visibility', 'public').order('created_at', { ascending: false }).order('id', { ascending: true }).range(0, 99),
       ])
       if (!alive) return
       if (jobsResult.error) {
@@ -476,7 +476,7 @@ export default function App() {
     setJobsLoadingMore(true)
     const { data, error: loadError } = await supabase.from('jobs')
       .select('id, poster_id, title, category, description, requirements, skills, budget_type, budget_min, budget_max, budget_currency, positions_count, status, published_at, created_at')
-      .eq('status', 'open').order('created_at', { ascending: false }).range(jobs.length, jobs.length + 99)
+      .eq('status', 'open').order('created_at', { ascending: false }).order('id', { ascending: true }).range(jobs.length, jobs.length + 99)
     if (loadError) setError(loadError.message)
     else setJobs(current => [...current, ...((data ?? []) as Job[]).filter(job => !current.some(existing => existing.id === job.id))])
     setJobsLoadingMore(false)
@@ -487,7 +487,7 @@ export default function App() {
     setProfilesLoadingMore(true)
     const { data, error: loadError } = await supabase.from('profiles')
       .select('id, display_name, imvu_username, avatar_url, bio, specialties, services, profile_visibility, availability')
-      .eq('profile_visibility', 'public').order('created_at', { ascending: false }).range(profiles.length, profiles.length + 99)
+      .eq('profile_visibility', 'public').order('created_at', { ascending: false }).order('id', { ascending: true }).range(profiles.length, profiles.length + 99)
     if (loadError) setError(loadError.message)
     else {
       const signed = await signProfileAvatars((data ?? []) as Profile[])
