@@ -13,7 +13,7 @@ type SentReviewItem = Application & { job: PostedJob | null; poster: Applicant |
 
 const statusLabels: Record<string, string> = {
   submitted: 'Submitted', viewed: 'Viewed', shortlisted: 'Shortlisted',
-  awaiting_response: 'Awaiting response', connected: 'Connected',
+  awaiting_response: 'Awaiting response',
   declined: 'Declined', withdrawn: 'Withdrawn',
 }
 const dateLabel = (value: string) => new Date(value).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' })
@@ -237,7 +237,7 @@ export default function ApplicationsDashboard({ userId, selectedApplicationId, o
             <div><span className="sent-application-category">{application.job?.category ? application.job.category.replace(/_/g, ' ') : 'Job application'}</span><h3>{application.job?.title ?? 'Listing unavailable'}</h3><p>To {application.poster?.display_name || 'IMVU member'}{application.poster?.imvu_username ? <span> · @{application.poster.imvu_username}</span> : null}</p></div>
             <span className={'application-status status-' + application.status}>{statusLabels[application.status] ?? application.status}</span>
           </div>
-          <div className="sent-application-footer"><span>Sent {dateLabel(application.created_at)}</span><span>{application.status === 'submitted' ? 'Waiting for the poster to review your application.' : application.status === 'viewed' ? 'The poster has viewed your application.' : application.status === 'shortlisted' ? 'The poster has shortlisted your application.' : application.status === 'awaiting_response' ? 'The poster is interested and would like to discuss next steps. You can message them directly.' : application.status === 'connected' ? 'You are in discussion with the poster.' : application.status === 'declined' ? 'The poster declined this application.' : application.status === 'withdrawn' ? 'You withdrew this application.' : ''}</span></div>
+          <div className="sent-application-footer"><span>Sent {dateLabel(application.created_at)}</span><span>{application.status === 'submitted' ? 'Waiting for the poster to review your application.' : application.status === 'viewed' ? 'The poster has viewed your application.' : application.status === 'shortlisted' ? 'The poster has shortlisted your application.' : application.status === 'awaiting_response' ? 'The poster is interested and would like to discuss next steps. You can message them directly.' : application.status === 'declined' ? 'The poster declined this application.' : application.status === 'withdrawn' ? 'You withdrew this application.' : ''}</span></div>
 
         </article>)}{sentHasMore && <div className="applications-pagination"><span>Showing {sentItems.length} of {sentCount}</span><button type="button" className="outline-button" disabled={loadingMoreSent} onClick={() => void loadSentApplications(true, true)}>{loadingMoreSent ? 'Loading…' : 'Load more'}</button></div>}</div>}
     </div> : busy ? <div className="empty-results">Loading applications…</div> : jobs.length === 0 ? <div className="applications-empty"><BriefcaseBusiness size={25}/><strong>You haven't posted a job yet.</strong><span>Applications to your listings will appear here.</span></div> : <>
