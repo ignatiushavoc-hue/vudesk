@@ -85,6 +85,6 @@ update public.commission_requests cr
    );
 
 comment on function public.disconnect_contacts_for_deleted_profile() is
-  'Cancels pending and disconnects accepted mutual-contact requests when a profile is tombstoned by account deletion, retaining request history without leaving active contact sharing.';
+  'Cancels pending contact and commission requests and disconnects accepted contact sharing when a profile is tombstoned by account deletion, retaining historical records without leaving active workflows.';
 
 commit;
