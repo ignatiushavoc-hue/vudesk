@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { supabase } from './lib/supabase'
 import { signProfileAvatars } from './lib/profileMedia'
 import { ArrowLeft, ArrowRight, ArrowUpRight, BriefcaseBusiness, ExternalLink, Image as ImageIcon, RefreshCw, X, ChevronRight, MessageCircle } from 'lucide-react'
