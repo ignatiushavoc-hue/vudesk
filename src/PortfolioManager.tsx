@@ -28,11 +28,11 @@ const categoryLabel = (value: string) => categories.find(([key]) => key === valu
 
 async function withImageUrls(items: PortfolioItem[]): Promise<DisplayItem[]> {
   if (!supabase) return items
-  return Promise.all(items.map(async item => {
-    if (item.media_type !== 'image' || !item.image_path) return item
-    const { data } = await supabase!.storage.from('portfolio-media').createSignedUrl(item.image_path, 3600)
-    return { ...item, image_url: data?.signedUrl }
-  }))
+  const paths = items.filter(item => item.media_type === 'image' && item.image_path).map(item => item.image_path!)
+  if (!paths.length) return items
+  const { data } = await supabase.storage.from('portfolio-media').createSignedUrls(paths, 3600)
+  const urls = new Map((data ?? []).map(item => [item.path, item.signedUrl]))
+  return items.map(item => item.image_path ? { ...item, image_url: urls.get(item.image_path) } : item)
 }
 
 export default function PortfolioManager({ userId, onClose }: { userId: string; onClose: () => void }) {
