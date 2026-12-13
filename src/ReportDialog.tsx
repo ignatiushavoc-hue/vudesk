@@ -16,12 +16,11 @@ const reasons = [
   ['other', 'Other'],
 ]
 
-export default function ReportDialog({ reporterId, targetType, targetId, onClose, onSubmitted }: {
+export default function ReportDialog({ reporterId, targetType, targetId, onClose }: {
   reporterId: string
   targetType: ReportTargetType
   targetId: string
   onClose: () => void
-  onSubmitted?: () => void
 }) {
   const [reason, setReason] = useState('other')
   const [details, setDetails] = useState('')
@@ -49,7 +48,6 @@ export default function ReportDialog({ reporterId, targetType, targetId, onClose
       setBusy(false)
       return
     }
-    onSubmitted?.()
     onClose()
   }
 
