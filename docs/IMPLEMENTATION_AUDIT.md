@@ -1,83 +1,67 @@
 # VUDesk implementation audit
 
-Last reviewed: 2026-12-12
-Branch reviewed: `main`
-Review type: repository/source inspection only. Live Supabase state, deployed environment variables, and end-to-end behaviour have not been independently verified.
+Last reviewed: 2026-12-13
+Branch: `main`
+Review type: repository and migration source inspection. This is not a live penetration test or end-to-end verification of the deployed Supabase project.
 
-## Current product surface
+## Current product
 
-The current React application exposes:
-- Public job discovery, search, category filtering, sorting, pagination, and job details.
-- Public creator directory and creator profile view with public portfolio galleries; signed-in creators can manage portfolio images and external links.
-- Email/password account creation, sign-in, password reset, and persisted Supabase sessions.
-- Profile editing, avatar upload, creator specialties/services, availability, and public/hidden directory visibility.
-- Job posting and job applications with links and image attachments.
-- Received/sent application workflows, mutual contact requests, and contact-detail sharing after acceptance.
-- Messaging with conversation history, realtime updates, replies, edit/delete, read state, blocking, and reporting controls.
-- In-app notifications and unread counts.
-- Appearance preference (system/light/dark).
+VUDesk is an independent IMVU creative job board and creator discovery platform. It supports job discovery and posting, creator profiles and portfolios, applications, mutual contact requests, messaging, and reporting/moderation.
 
-## Feature status
+Legacy commission management and public commission-request features remain in the codebase. They overlap with the newer job-board workflow; they have not been removed because the product decision is to finish and audit the website before deciding what to consolidate.
 
-Legend:
-- **Implemented in code**: UI and database calls/schema are present; still requires end-to-end verification.
-- **Backend foundation only**: schema/functions/policies exist, but no corresponding product UI/workflow was found in the current application.
-- **Missing**: no implementation found in the current source tree.
-- **Audit required**: code exists, but correctness/security/runtime behaviour needs verification.
+## Current implementation inventory
 
-| Area | Status | Findings / next work |
+| Area | Source-level status | Remaining verification |
 |---|---|---|
-| Authentication | Implemented in code; audit required | Email/password signup, login, password-reset email request, recovery-link password update, and session persistence exist in code. The recovery route preserves Supabase recovery tokens in the URL, validates matching new-password fields, and calls `auth.updateUser`. Signup now collects date of birth and rejects self-declared ages under 18 in the client, while migration `0051` enforces the same rule in the `auth.users` creation trigger and stores DOB in `private_user_data`; migration `0052` applies the adult-age check to DOB inserts and updates in that private table. This is self-reported age eligibility only, not independent age verification; provider integration and enforcement for legacy accounts remain outstanding. Verify the full reset journey with a real account, including Supabase redirect allow-list configuration, email confirmation, expired sessions and duplicate usernames. |
-| Profiles and settings | Implemented in code; audit required | Profile editor, avatar storage, specialties/services, availability, directory visibility and theme setting exist. Verify storage policies, validation, public/private field exposure and account deletion behaviour. |
-| Public job board | Implemented in code; audit required | Browse/search/category/sort/pagination, job detail and job posting exist. Poster-side `My Jobs` page lists the signed-in user's listings and supports editing, pausing, resuming, closing and reopening. Draft deletion is still not exposed. Verify lifecycle permissions, application preservation, expired-listing renewal and separate-account behaviour. |
-| Applications | Implemented in code; audit required | Apply flow, links/images, received/sent dashboards, status updates and contact requests exist. Verify partial-upload cleanup, withdrawal/reapply rules, race conditions, notification routing and all status transitions. |
-| Creator discovery and portfolios | Implemented in code; audit required | Public directory/profile view now includes visible portfolio images and external links. Signed URLs are generated from the private portfolio bucket. Signed-in users can add, edit, hide/show, reorder and delete up to 50 portfolio items. Verify anonymous public viewing, upload behaviour on mobile, signed URL expiry and all ownership/storage policies. |
-| Messaging | Implemented in code; audit required | Inbox, realtime, replies, editing/deletion, read state, block/report controls exist. Verify RLS, realtime membership, block enforcement, report submission, abuse edge cases and mobile/desktop flows. |
-| Notifications | Implemented in code; audit required | In-app notifications and read state exist. Verify every event trigger, unread counts, deep links and duplicate prevention. No email/push delivery implementation found. |
-| Contact details | Implemented in code; audit required | Users manage contact methods; accepted connections can access enabled details. Verify privacy and disconnect/block revocation under real accounts. |
-| Commission management | Implemented in code; audit required | Creator workspace supports commission records, lifecycle controls, invite acceptance, client context, payment-history records and shared-inbox routing. Verify every lifecycle transition, permissions and payment-history immutability with separate accounts. |
-| Public commission requests | Implemented in code; migration reported applied; audit required | Creators can add up to eight listing-specific intake questions (short/long text, required/optional); clients answer them when requesting, and both parties can review submitted answers. The user reported successful application of migration `0050`; live schema state has not been independently checked. Verify required/optional answers, listing edits, request history, and blocked/suspended-account cases. |
-| Public commission board | Implemented in code; audit required | Public listings, search/category filters, listing visibility controls and request workflows are present. Verify public/private access, archived listing history and request-to-conversation routing. |
-| Client management | Implemented in code; audit required | Client details and accepted client links are surfaced through commission records and the shared inbox. Verify invite ownership and client privacy. |
-| Creator workspace / overview | Implemented in code; audit required | Commission workspace now shows live counts for active and completed creator commissions, submitted incoming requests and published services, alongside the existing commission manager. This is an operational summary, not a full analytics/reporting suite. Verify counts with separate creator/client accounts and empty/error states. |
-| Saved jobs | Intentionally not exposed | The table and policies remain in the database, but the Save Job feature was removed by product decision. Do not re-add it unless the product direction changes. |
-| Moderation/admin | Implemented in code; audit required | Moderator dashboard supports report context, resolution actions, active suspension review and audited reinstatement. Verify role provisioning, report types and moderator-only RPC access. |
-| Age assurance / 18+ eligibility | Self-declared eligibility implemented; verification missing | Signup collects DOB and the auth-user trigger enforces a self-declared age of 18+; migration `0052` guards DOB writes. DOB is stored in private account data. This is not independent age verification. Provider integration and enforcement for legacy accounts remain outstanding. |
-| Payments and subscriptions | Missing as a product workflow | A legacy commission payment-history table exists, but no payment processor, checkout, subscription entitlements, webhook handling or billing UI was found. VUDesk should not hold or intermediate commission payments. |
-| Account lifecycle | Deletion request queue foundation added; execution not implemented | Migration `0054` adds a private `account_deletion_requests` queue, a one-active-request-per-account guard, and authenticated request/cancel RPCs. It does not delete or anonymise anything. No Settings UI or trusted server-side processor exists yet. The processor must preserve shared job/application, commission/payment, conversation/message and moderation history; remove eligible private/account-owned data and storage objects; then delete the Auth identity through the Admin API. Direct `auth.users` deletion remains unsafe because existing cascades can erase other users' records and commission payment history. Never expose service-role credentials in the browser. |
-| Operational readiness | Audit required | README was updated to describe the current VUDesk product and stack. Automated build checks and production configuration review remain outstanding. The latest Cloudflare Pages build was confirmed successful by the user after fixing a TypeScript JSX parse error in `src/CommissionMarketplace.tsx` (`TS1005: ',' expected`, missing `)` closing a `.map()` expression); fix committed as `499acfb`. Earlier independent Cloudflare failures have not yet been individually diagnosed because their logs have not been provided. |
+| Authentication | Email/password signup, sign-in, email confirmation, password reset and recovery flow are implemented. | Test full signup/reset/recovery journeys with real disposable accounts and production redirect settings. |
+| 18+ eligibility | Signup requires a date of birth; database trigger rejects self-declared under-18 accounts and stores DOB in private account data. | This is self-declaration, not independent age verification. Do not describe accounts as age-verified. Decide whether provider-based verification is required before launch. |
+| Profiles | Profile editing, private avatar storage, specialties/services, availability, and public/hidden visibility are implemented. | Test storage ownership, signed URL expiry, replacement/removal, and privacy using separate accounts. |
+| Job board | Public discovery, search, category filtering, sorting, pagination, job detail, posting, and poster-side job management are implemented. Expired listings can be reopened. | Test every lifecycle transition and ensure closed/expired/hidden jobs cannot accept applications. |
+| Applications | Apply flow, work samples, external links, received/sent dashboards, status transitions, reporting and pagination are implemented. | Test upload cleanup, withdrawal/reapply constraints, concurrent actions, hidden application behavior, and all status changes. |
+| Mutual contact | Posters can request contact; applicants accept or decline; requests expire after seven days; enabled contact methods are shared only after acceptance. | Test revocation after disconnect, blocking, account hiding/deletion, and moderation. |
+| Messaging | Shared inbox, realtime updates, read state, replies, edit/delete, typing indicators, blocking, and message/account reporting are implemented. Message file uploads have been retired. | Test with separate accounts and mobile browsers; verify blocked pairs cannot send while existing conversation visibility follows account/moderation rules. |
+| Notifications | In-app notifications and unread navigation counts are implemented. Message notifications are intentionally not placed in the notification dropdown. | Verify each trigger, deduplication, read state and deep links. Email/push delivery is not implemented. |
+| Creator portfolios | Image and external-link portfolio items, visibility controls, ordering, edit/delete, and public display are implemented. | Test anonymous access, private bucket policies, signed URL expiry and mobile upload. |
+| Commission tools | Creator commission workspace, public service listings, request forms, client decisions and shared conversation routing remain implemented. | This is a legacy/overlapping product surface. Audit with separate creator/client accounts before deciding whether to consolidate it into jobs. |
+| Moderation | Report submission, private report queue, target context, content hiding, account suspensions and audited reinstatement are implemented. Migration 0108 adds an application-participant restriction. | Test with applicant, poster, unrelated account and moderator roles. Verify every target type and suspension edge case. |
+| Account deletion | Settings reauthenticates the user; the Edge Function verifies the token and recent authentication, removes scoped personal media, closes jobs, archives commission listings, anonymizes the profile and deletes the Auth identity. | Must be tested with a disposable account containing all three media types and shared history. This is a multi-step process and earlier successful steps are not rolled back if a later step fails. |
+| Billing | VUDesk payment processing, subscriptions and billing UI are not implemented. Creator/client work payments remain outside VUDesk. | Define VUDesk revenue model and entitlements before building billing. Do not reintroduce client/creator payment tracking. |
 
-## Build failure record
+## Database and product clean-up
 
-| Build | Observed failure | Resolution | Status |
-|---|---|---|---|
-| Cloudflare Pages build at commit `bbebf1a` | `src/CommissionMarketplace.tsx(275,707): error TS1005: ',' expected`; the custom-question `.map()` expression closed its label but not the `.map()` call. | Added the missing `)` in commit `499acfbac68de837f2f0fc37acbd767fb24bb806`. | User confirmed the subsequent Cloudflare deployment passed. Other historical failures remain unclassified until their logs are available. |
+The repository currently contains migrations `0001` through `0108`. The user has confirmed applying migrations through `0108` successfully. Repository presence alone is not proof of live schema state; the user's confirmation is the source for that applied status.
 
-## Database migration inventory
+Recent product clean-up migrations:
+- `0100`: removed saved jobs and the job-type column.
+- `0101` and `0102`: added indexes for contact-request/application lookups.
+- `0103`: removed unused application availability date.
+- `0104`: removed an obsolete message-image upload policy.
+- `0105`: removed creator/client commission payment tracking.
+- `0106`: removed the `awaiting_payment` commission status.
+- `0107`: corrected the commission reopen function description.
+- `0108`: restricts application reports to the applicant or job poster.
 
-The repository contains 54 SQL migrations (`0001` through `0054`). They cover profiles/media, commissions and linked clients, private account data/age-assurance fields, jobs/applications, contact requests, notifications, moderation, portfolios/saved jobs, application media, messaging/realtime, message editing and messaging safety, and creator-defined commission request forms, and private self-reported adult-age declaration at signup.
+Do not edit already-applied migrations. Use new forward migrations for future database changes.
 
-The presence of a migration is **not** proof it has been applied to the live Supabase project. Migration history and live schema must be checked before adding or changing database objects. Existing migrations should not be edited retroactively; use additive migrations.
+## Current release verification state
 
-## Recommended build order
+- Cloudflare Pages build at commit `099b3f3` was confirmed passed by the user.
+- Migration `0108` was confirmed applied successfully by the user.
+- After that build, application-report modal ownership/scroll locking and dependency cleanup were committed. Those later commits still need a Cloudflare build confirmation.
+- No automated test suite or test script is currently configured. The production build runs TypeScript checking followed by Vite.
+- Source inspection cannot verify deployed environment variables, Edge Function deployment/secrets, live RLS behavior, or real-world user flows.
 
-1. **Stabilise the existing foundation** — verify live migrations, auth/session lifecycle, RLS/storage policies, profile privacy, application and messaging flows. Fix security/data-loss blockers before adding new modules.
-2. **Creator workspace and commission management** — creator overview, commission CRUD/status lifecycle, client records, invite/accept flow, commission conversation and delivery tracking.
-3. **Public commission forms** — listing-specific question builder and client intake answers are implemented in code; the user reported migration `0050` applied. Verify validation and request review end to end.
-4. **Public commission board** — discoverable listings, search/filtering and request-to-commission conversion.
-5. **Portfolio and creator presentation** — portfolio management and public display are now implemented; verify image uploads, public access and mobile behaviour. Saved jobs remain intentionally removed.
-6. **Moderation/admin tools** — report queues, evidence/context, moderator actions, suspension review and audit trail.
-7. **Age assurance and eligibility** — select and integrate a compliant provider before claiming verified 18+ status; enforce eligibility server-side for restricted features.
-8. **Subscriptions and billing** — define entitlements, checkout, webhook verification, cancellation/renewal and billing history. Keep creator-client commission payments outside VUDesk.
-9. **Full end-to-end QA and release readiness** — test every role and state transition with separate accounts, then fix the design/responsive issues as the final dedicated pass.
+## Remaining work, in priority order
 
-## Rules for marking work complete
+1. Confirm Cloudflare builds after the latest commits.
+2. Test authentication, profile editing, job posting, applications, contact exchange, messaging, blocking and reporting with at least two ordinary accounts.
+3. Test moderator access and each moderation action with a separate moderator account.
+4. Test account deletion using a disposable account with profile, portfolio and application media plus shared conversations and reports.
+5. Test the entire site on a mobile browser and desktop, then fix responsive and interaction defects.
+6. Decide whether the legacy commission workspace/marketplace remains separate, is simplified, or is folded into the job board.
+7. Only after the core workflows are reliable, define VUDesk's own revenue model and implement billing if needed.
 
-A feature is complete only when:
-- Its UI is connected to persistent backend data (not local-only/demo state).
-- Authentication, ownership and row/storage access are enforced server-side.
-- Loading, empty, error, retry and success states work.
-- Important lifecycle transitions and concurrent actions are handled.
-- At least one realistic end-to-end test has been completed and recorded.
+## Completion standard
 
-Do not mark a feature complete merely because a page renders or a migration exists.
+A feature is not complete merely because its page renders or its migration exists. It is complete when the UI is connected to persistent data, server-side ownership and access rules are enforced, loading/empty/error states are handled, important state transitions work, and a realistic end-to-end test has been completed.
