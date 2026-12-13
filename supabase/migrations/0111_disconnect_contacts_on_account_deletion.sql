@@ -35,6 +35,11 @@ begin
      where status = 'submitted'
        and (client_id = new.id or creator_id = new.id);
 
+    update public.commissions
+       set status = 'cancelled'
+     where status not in ('completed', 'declined', 'cancelled', 'expired')
+       and (creator_id = new.id or client_profile_id = new.id);
+
     update public.job_applications a
        set status = case when a.applicant_id = new.id then 'withdrawn' else 'declined' end
      where a.status in ('submitted', 'viewed', 'shortlisted', 'awaiting_response', 'connected')
@@ -110,6 +115,15 @@ update public.commission_requests cr
    and exists (
      select 1 from public.profiles p
       where p.id in (cr.client_id, cr.creator_id)
+        and p.account_deleted_at is not null
+   );
+
+update public.commissions c
+   set status = 'cancelled'
+ where c.status not in ('completed', 'declined', 'cancelled', 'expired')
+   and exists (
+     select 1 from public.profiles p
+      where p.id in (c.creator_id, c.client_profile_id)
         and p.account_deleted_at is not null
    );
 
