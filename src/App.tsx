@@ -108,6 +108,10 @@ export default function App() {
   })
   const [jobs, setJobs] = useState<Job[]>([])
   const [profiles, setProfiles] = useState<Profile[]>([])
+  const [jobsTotal, setJobsTotal] = useState(0)
+  const [profilesTotal, setProfilesTotal] = useState(0)
+  const [jobsLoadingMore, setJobsLoadingMore] = useState(false)
+  const [profilesLoadingMore, setProfilesLoadingMore] = useState(false)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [search, setSearch] = useState('')
@@ -274,11 +278,11 @@ export default function App() {
       setError('')
       const [jobsResult, profilesResult] = await Promise.all([
         supabase.from('jobs')
-          .select('id, poster_id, title, category, description, requirements, skills, budget_type, budget_min, budget_max, budget_currency, positions_count, status, published_at, created_at')
-          .eq('status', 'open').order('created_at', { ascending: false }).limit(100),
+          .select('id, poster_id, title, category, description, requirements, skills, budget_type, budget_min, budget_max, budget_currency, positions_count, status, published_at, created_at', { count: 'exact' })
+          .eq('status', 'open').order('created_at', { ascending: false }).range(0, 99),
         supabase.from('profiles')
-          .select('id, display_name, imvu_username, avatar_url, bio, specialties, services, profile_visibility, availability')
-          .eq('profile_visibility', 'public').limit(200),
+          .select('id, display_name, imvu_username, avatar_url, bio, specialties, services, profile_visibility, availability', { count: 'exact' })
+          .eq('profile_visibility', 'public').order('created_at', { ascending: false }).range(0, 99),
       ])
       if (!alive) return
       if (jobsResult.error) {
@@ -286,8 +290,12 @@ export default function App() {
         setJobs([])
       } else {
         setJobs((jobsResult.data ?? []) as Job[])
+        setJobsTotal(jobsResult.count ?? 0)
       }
-      if (!profilesResult.error) setProfiles(await signProfileAvatars((profilesResult.data ?? []) as Profile[]))
+      if (!profilesResult.error) {
+        setProfiles(await signProfileAvatars((profilesResult.data ?? []) as Profile[]))
+        setProfilesTotal(profilesResult.count ?? 0)
+      }
       setLoading(false)
     }
     void load()
@@ -463,6 +471,31 @@ export default function App() {
   const visibleJobs = filteredJobs.slice((pageNumber - 1) * pageSize, pageNumber * pageSize)
   const totalPages = Math.max(1, Math.ceil(filteredJobs.length / pageSize))
 
+  async function loadMoreJobs() {
+    if (!supabase || jobsLoadingMore || jobs.length >= jobsTotal) return
+    setJobsLoadingMore(true)
+    const { data, error: loadError } = await supabase.from('jobs')
+      .select('id, poster_id, title, category, description, requirements, skills, budget_type, budget_min, budget_max, budget_currency, positions_count, status, published_at, created_at')
+      .eq('status', 'open').order('created_at', { ascending: false }).range(jobs.length, jobs.length + 99)
+    if (loadError) setError(loadError.message)
+    else setJobs(current => [...current, ...((data ?? []) as Job[]).filter(job => !current.some(existing => existing.id === job.id))])
+    setJobsLoadingMore(false)
+  }
+
+  async function loadMoreProfiles() {
+    if (!supabase || profilesLoadingMore || profiles.length >= profilesTotal) return
+    setProfilesLoadingMore(true)
+    const { data, error: loadError } = await supabase.from('profiles')
+      .select('id, display_name, imvu_username, avatar_url, bio, specialties, services, profile_visibility, availability')
+      .eq('profile_visibility', 'public').order('created_at', { ascending: false }).range(profiles.length, profiles.length + 99)
+    if (loadError) setError(loadError.message)
+    else {
+      const signed = await signProfileAvatars((data ?? []) as Profile[])
+      setProfiles(current => [...current, ...signed.filter(profile => !current.some(existing => existing.id === profile.id))])
+    }
+    setProfilesLoadingMore(false)
+  }
+
   function openAuth(mode: 'login' | 'signup' = 'signup') { setAuthMode(mode); setAuthOpen(true); setProfileMenu(false) }
   if (checking) return <LoadingSplash />
   if (authOpen) return <AuthScreen onAuthenticated={() => setAuthOpen(false)} initialMode={authMode} onBack={() => setAuthOpen(false)} />
@@ -561,12 +594,14 @@ export default function App() {
             </article>
           })}</div>}
         {!loading && !error && filteredJobs.length > pageSize && <div className="pagination"><span>Page {pageNumber} of {totalPages}</span><div><button disabled={pageNumber === 1} onClick={() => setPageNumber(v => v - 1)}><ChevronLeft size={16}/></button><button disabled={pageNumber === totalPages} onClick={() => setPageNumber(v => v + 1)}><ChevronRight size={16}/></button></div></div>}
+        {!loading && !error && jobs.length < jobsTotal && <div className="pagination"><span>Showing {jobs.length} of {jobsTotal} open listings</span><button type="button" disabled={jobsLoadingMore} onClick={() => void loadMoreJobs()}>{jobsLoadingMore ? 'Loading…' : 'Load more jobs'}</button></div>}
       </section> : <section className="results-section">
         <div className="results-heading"><div><h2>Creator profiles</h2><span>{talent.length} public profiles</span></div></div>
         {loading ? <div className="empty-results">Loading profiles…</div> : <div className="talent-list">{talent.map(person => <article className="talent-row" key={person.id} role="button" tabIndex={0} onClick={() => setSelectedCreator(person)} onKeyDown={event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); setSelectedCreator(person) } }}>
           <div className={`talent-avatar availability-${person.availability || 'available'}`} title={person.availability === 'limited' ? 'Limited availability' : person.availability === 'unavailable' ? 'Unavailable' : 'Available'} aria-label={`Availability: ${person.availability || 'available'}`}>{person.avatar_url ? <img src={person.avatar_url} alt=""/> : (person.display_name || 'U').slice(0,1).toUpperCase()}<span className="availability-indicator" aria-hidden="true"/></div>
           <div className="talent-info"><h3>{person.display_name || 'IMVU member'} <span>@{person.imvu_username || 'username'}</span></h3><p>{person.bio || 'No bio added yet.'}</p><div className="skill-tags">{(person.specialties ?? []).slice(0,4).map(skill => <span key={skill}>{skill}</span>)}</div></div>
         </article>)}</div>}
+        {!loading && profiles.length < profilesTotal && <div className="pagination"><span>Showing {profiles.length} of {profilesTotal} public profiles</span><button type="button" disabled={profilesLoadingMore} onClick={() => void loadMoreProfiles()}>{profilesLoadingMore ? 'Loading…' : 'Load more creators'}</button></div>}
       </section>}
       {page === 'jobs' && talent.length > 0 && <section className="results-section talent-preview-section"><div className="results-heading"><div><h2>Discover creators</h2><span>Discover creators from IMVU</span></div><button className="text-link" onClick={() => setPage('talent')}>View all creators</button></div><div className="talent-list">{talent.slice(0,5).map(person => <article className="talent-row" key={person.id} role="button" tabIndex={0} onClick={() => setSelectedCreator(person)} onKeyDown={event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); setSelectedCreator(person) } }}><div className={`talent-avatar availability-${person.availability || 'available'}`} title={person.availability === 'limited' ? 'Limited availability' : person.availability === 'unavailable' ? 'Unavailable' : 'Available'} aria-label={`Availability: ${person.availability || 'available'}`}>{person.avatar_url ? <img src={person.avatar_url} alt=""/> : (person.display_name || 'U').slice(0,1).toUpperCase()}<span className="availability-indicator" aria-hidden="true"/></div><div className="talent-info"><h3>{person.display_name || 'IMVU member'} <span>@{person.imvu_username || 'username'}</span></h3><p>{person.bio || 'No bio added yet.'}</p><div className="skill-tags">{(person.specialties ?? []).slice(0,4).map(skill => <span key={skill}>{skill}</span>)}</div></div></article>)}</div></section>}
       {page !== 'messages' && page !== 'commissions' && <footer className="site-footer"><span>VUDesk is an independent platform and is not affiliated with IMVU.</span><span>Find the work. Find your people.</span></footer>}
