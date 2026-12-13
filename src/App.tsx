@@ -15,7 +15,7 @@ import { profileMediaPath, signProfileAvatar, signProfileAvatars } from './lib/p
 import { ArrowUpRight, Search, SlidersHorizontal, BriefcaseBusiness, Plus, X, ChevronLeft, ChevronRight, Clock3, LogOut, UserRound, Menu, Settings, Bell, MessageCircle, ShieldCheck, RefreshCw } from 'lucide-react'
 
 type Job = {
-  id: string; poster_id: string; title: string; category: string; job_type: string
+  id: string; poster_id: string; title: string; category: string
   description: string; requirements: string | null; skills: string[]; budget_type: string
   budget_min: number | null; budget_max: number | null; budget_currency: string | null
   positions_count: number; status: string; published_at: string | null; created_at: string
@@ -274,7 +274,7 @@ export default function App() {
       setError('')
       const [jobsResult, profilesResult] = await Promise.all([
         supabase.from('jobs')
-          .select('id, poster_id, title, category, job_type, description, requirements, skills, budget_type, budget_min, budget_max, budget_currency, positions_count, status, published_at, created_at')
+          .select('id, poster_id, title, category, description, requirements, skills, budget_type, budget_min, budget_max, budget_currency, positions_count, status, published_at, created_at')
           .eq('status', 'open').order('created_at', { ascending: false }).limit(100),
         supabase.from('profiles')
           .select('id, display_name, imvu_username, avatar_url, bio, specialties, services, profile_visibility, availability')
@@ -625,7 +625,7 @@ function MyJobs({ userId }: { userId: string }) {
     if (!supabase) { setError('Database connection is unavailable.'); setLoading(false); return }
     setLoading(true); setError('')
     const { data, error: queryError } = await supabase.from('jobs')
-      .select('id, poster_id, title, category, job_type, description, requirements, skills, budget_type, budget_min, budget_max, budget_currency, positions_count, status, published_at, created_at')
+      .select('id, poster_id, title, category, description, requirements, skills, budget_type, budget_min, budget_max, budget_currency, positions_count, status, published_at, created_at')
       .eq('poster_id', userId).order('created_at', { ascending: false }).limit(100)
     if (queryError) setError(queryError.message)
     else setJobs((data ?? []) as Job[])
@@ -639,7 +639,7 @@ function MyJobs({ userId }: { userId: string }) {
     setBusyId(job.id); setError('')
     const { data, error: updateError } = await supabase.from('jobs').update({ status: nextStatus })
       .eq('id', job.id).eq('poster_id', userId)
-      .select('id, poster_id, title, category, job_type, description, requirements, skills, budget_type, budget_min, budget_max, budget_currency, positions_count, status, published_at, created_at').maybeSingle()
+      .select('id, poster_id, title, category, description, requirements, skills, budget_type, budget_min, budget_max, budget_currency, positions_count, status, published_at, created_at').maybeSingle()
     if (updateError || !data) setError(updateError?.message ?? 'This listing could not be updated. Refresh and try again.')
     else setJobs(current => current.map(item => item.id === job.id ? data as Job : item))
     setBusyId(null)
@@ -985,8 +985,8 @@ function PostJobModal({ onClose, onCreated, userId, initialJob, onUpdated }: { o
   async function submit(e: FormEvent) {
     e.preventDefault(); if (!supabase) return
     setBusy(true); setError('')
-    const payload = { poster_id: userId, title: form.title.trim(), category: form.category, job_type: 'one_off', description: form.description.trim(), requirements: form.requirements.trim() || null, skills: form.skills, budget_type: form.budget_type, budget_min: ['fixed','range'].includes(form.budget_type) ? Number(form.budget_min) : null, budget_max: form.budget_type === 'range' ? Number(form.budget_max) : null, budget_currency: ['fixed','range'].includes(form.budget_type) ? form.budget_currency : null, positions_count: Number(form.positions_count), status: 'open' }
-    const columns = 'id, poster_id, title, category, job_type, description, requirements, skills, budget_type, budget_min, budget_max, budget_currency, positions_count, status, published_at, created_at'
+    const payload = { poster_id: userId, title: form.title.trim(), category: form.category, description: form.description.trim(), requirements: form.requirements.trim() || null, skills: form.skills, budget_type: form.budget_type, budget_min: ['fixed','range'].includes(form.budget_type) ? Number(form.budget_min) : null, budget_max: form.budget_type === 'range' ? Number(form.budget_max) : null, budget_currency: ['fixed','range'].includes(form.budget_type) ? form.budget_currency : null, positions_count: Number(form.positions_count), status: 'open' }
+    const columns = 'id, poster_id, title, category, description, requirements, skills, budget_type, budget_min, budget_max, budget_currency, positions_count, status, published_at, created_at'
     const result = initialJob
       ? await supabase.from('jobs').update({ title: payload.title, category: payload.category, description: payload.description, requirements: payload.requirements, skills: payload.skills, budget_type: payload.budget_type, budget_min: payload.budget_min, budget_max: payload.budget_max, budget_currency: payload.budget_currency, positions_count: payload.positions_count }).eq('id', initialJob.id).eq('poster_id', userId).select(columns).single()
       : await supabase.from('jobs').insert(payload).select(columns).single()
