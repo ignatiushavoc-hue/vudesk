@@ -213,20 +213,17 @@ export default function MessagingInbox({ userId, initialConversationId, onConver
     const client = supabase
     if (!client) { setError('Messaging is unavailable.'); setBusy(false); return }
     const { data, error: loadError } = await client.from('conversations')
-      .select('id,participant_one,participant_two,last_message_at')
+      .select('id,participant_one,participant_two,last_message_at,conversation_messages(id,conversation_id,sender_id,body,read_at,created_at,edited_at,reply_to_message_id)')
       .or(`participant_one.eq.${userId},participant_two.eq.${userId}`)
       .order('last_message_at', { ascending: false, nullsFirst: false })
+      .order('created_at', { ascending: false, referencedTable: 'conversation_messages' })
+      .limit(1, { referencedTable: 'conversation_messages' })
     if (loadError) { setError('Your inbox could not be loaded.'); setBusy(false); return }
-    const rows = (data ?? []) as Conversation[]
-    setConversations(rows)
+    const rows = (data ?? []) as (Conversation & { conversation_messages?: Message[] })[]
+    setConversations(rows.map(({ conversation_messages: _messages, ...conversation }) => conversation))
     const conversationIds = rows.map(row => row.id)
     const ids = [...new Set(rows.flatMap(row => [row.participant_one, row.participant_two]))]
-    // Inbox previews, unread state and participant profiles are independent.
-    // Fetch them together so profile lookup does not add another network round trip.
-    const [latestResults, unreadResult, profileResult] = await Promise.all([
-      Promise.all(conversationIds.map(id => client.from('conversation_messages')
-        .select('id,conversation_id,sender_id,body,read_at,created_at,edited_at,reply_to_message_id')
-        .eq('conversation_id', id).order('created_at', { ascending: false }).limit(1).maybeSingle())),
+    const [unreadResult, profileResult] = await Promise.all([
       conversationIds.length
         ? client.from('conversation_messages').select('conversation_id')
             .in('conversation_id', conversationIds).neq('sender_id', userId).is('read_at', null)
@@ -236,9 +233,11 @@ export default function MessagingInbox({ userId, initialConversationId, onConver
         : Promise.resolve({ data: [], error: null } as any),
     ])
     const latest: Record<string, Message> = {}
-    latestResults.forEach(result => {
-      if (result.data) latest[result.data.conversation_id] = result.data as Message
+    rows.forEach(row => {
+      const message = row.conversation_messages?.[0]
+      if (message) latest[row.id] = message
     })
+    setLatestMessages(latest)
     setLatestMessages(latest)
     const unreadRows = (unreadResult.data ?? []) as { conversation_id: string }[]
     setUnreadConversationIds([...new Set(unreadRows.map((row: { conversation_id: string }) => row.conversation_id))])
