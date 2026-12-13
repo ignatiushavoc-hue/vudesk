@@ -8,9 +8,8 @@ type Application = { id: string; job_id: string; applicant_id: string; introduct
 type Applicant = { id: string; display_name: string | null; imvu_username: string | null; avatar_url: string | null }
 type LinkRow = { id: string; application_id: string; link_type: string; url: string; label: string | null }
 type MediaRow = { id: string; application_id: string; file_name: string; storage_path: string }
-type ContactRequest = { id: string; application_id: string; requester_id: string; recipient_id: string; status: string; expires_at: string; disconnected_at: string | null }
-type ReviewItem = Application & { applicant: Applicant | null; job: PostedJob; links: LinkRow[]; images: { id: string; file_name: string; url: string }[]; contactRequest: ContactRequest | null }
-type SentReviewItem = Application & { job: PostedJob | null; poster: Applicant | null; contactRequest: ContactRequest | null }
+type ReviewItem = Application & { applicant: Applicant | null; job: PostedJob; links: LinkRow[]; images: { id: string; file_name: string; url: string }[] }
+type SentReviewItem = Application & { job: PostedJob | null; poster: Applicant | null }
 
 const statusLabels: Record<string, string> = {
   submitted: 'Submitted', viewed: 'Viewed', shortlisted: 'Shortlisted',
@@ -18,65 +17,6 @@ const statusLabels: Record<string, string> = {
   declined: 'Declined', withdrawn: 'Withdrawn',
 }
 const dateLabel = (value: string) => new Date(value).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' })
-const connectionStatusLabel = (request: ContactRequest | null, fallback: string) => {
-  if (!request) return fallback
-  if (request.status === 'pending') return 'Interested'
-  if (request.status === 'declined') return 'Connection declined'
-  if (request.status === 'expired') return 'Request expired'
-  if (request.status === 'accepted' && request.disconnected_at) return 'Disconnected'
-  if (request.status === 'accepted') return 'Connected'
-  return fallback
-}
-
-type SharedContactMethod = { id: string; user_id: string; method_type: string; label: string | null; value: string }
-
-function ConnectionDetails({ request, currentUserId, peerId, onDisconnected }: { request: ContactRequest; currentUserId: string; peerId: string; onDisconnected: (requestId: string) => void }) {
-  const [methods, setMethods] = useState<SharedContactMethod[]>([])
-  const [busy, setBusy] = useState(true)
-  const [disconnecting, setDisconnecting] = useState(false)
-  const [error, setError] = useState('')
-
-  useEffect(() => {
-    let alive = true
-    async function load() {
-      if (!supabase || !peerId) { setBusy(false); return }
-      const { data, error: loadError } = await supabase.from('user_contact_methods')
-        .select('id,user_id,method_type,label,value')
-        .in('user_id', [currentUserId, peerId]).eq('is_enabled', true).order('created_at', { ascending: true })
-      if (!alive) return
-      if (loadError) setError(loadError.message)
-      else setMethods((data ?? []) as SharedContactMethod[])
-      setBusy(false)
-    }
-    void load()
-    return () => { alive = false }
-  }, [request.id, currentUserId, peerId])
-
-  async function disconnect() {
-    if (!supabase || disconnecting) return
-    setDisconnecting(true); setError('')
-    const { error: disconnectError } = await supabase.rpc('disconnect_contact_request', { p_request_id: request.id })
-    if (disconnectError) { setError(disconnectError.message); setDisconnecting(false); return }
-    onDisconnected(request.id)
-  }
-
-  const mine = methods.filter(method => method.user_id === currentUserId)
-  const theirs = methods.filter(method => method.user_id === peerId)
-  const renderMethods = (items: SharedContactMethod[]) => items.length
-    ? <ul>{items.map(method => <li key={method.id}><strong>{method.label || method.method_type}</strong><span>{method.value}</span></li>)}</ul>
-    : <p className="connection-no-methods">No contact details have been enabled for sharing.</p>
-
-  return <section className="connection-details">
-    <div className="connection-details-heading"><strong>You're connected</strong><span>Contact details are visible to both of you.</span></div>
-    {busy ? <p className="connection-no-methods">Loading shared details…</p> : <div className="connection-contact-grid">
-      <div><h4>Your details</h4>{renderMethods(mine)}</div>
-      <div><h4>Their details</h4>{renderMethods(theirs)}</div>
-    </div>}
-    {error && <p className="form-error">{error}</p>}
-    <button type="button" className="connection-disconnect" disabled={disconnecting} onClick={() => void disconnect()}>{disconnecting ? 'Disconnecting…' : 'Disconnect'}</button>
-  </section>
-}
-
 function ListingFilter({ value, onChange, jobs }: { value: string; onChange: (value: string) => void; jobs: PostedJob[] }) {
   const [open, setOpen] = useState(false)
   const options = [{ value: 'all', label: 'All your listings' }, ...jobs.map(job => ({ value: job.id, label: job.title }))]
@@ -113,7 +53,6 @@ export default function ApplicationsDashboard({ userId, selectedApplicationId, o
   const [busy, setBusy] = useState(true)
   const [error, setError] = useState('')
   const [updating, setUpdating] = useState(false)
-  const [connectionBusyId, setConnectionBusyId] = useState<string | null>(null)
   const [lightboxImages, setLightboxImages] = useState<{ id: string; url: string; file_name: string }[]>([])
   const [lightboxIndex, setLightboxIndex] = useState(0)
   const [lightboxMotion, setLightboxMotion] = useState<'next' | 'previous'>('next')
@@ -152,14 +91,13 @@ export default function ApplicationsDashboard({ userId, selectedApplicationId, o
     if (!applications.length) { if (!append) setItems([]); setBusy(false); if (append) { loadingMoreReceivedRef.current = false; setLoadingMoreReceived(false) }; return }
     const applicationIds = applications.map(application => application.id)
     const applicantIds = [...new Set(applications.map(application => application.applicant_id))]
-    const [peopleResult, linksResult, mediaResult, contactsResult] = await Promise.all([
+    const [peopleResult, linksResult, mediaResult] = await Promise.all([
       supabase.from('profiles').select('id,display_name,imvu_username,avatar_url').in('id', applicantIds),
       supabase.from('job_application_links').select('id,application_id,link_type,url,label').in('application_id', applicationIds),
       supabase.from('job_application_media').select('id,application_id,file_name,storage_path').in('application_id', applicationIds),
-      supabase.from('contact_requests').select('id,application_id,requester_id,recipient_id,status,expires_at,disconnected_at').in('application_id', applicationIds).order('created_at', { ascending: true }),
     ])
     if (requestId !== receivedLoadRequestRef.current) return
-    const relatedError = peopleResult.error || linksResult.error || mediaResult.error || contactsResult.error
+    const relatedError = peopleResult.error || linksResult.error || mediaResult.error
     if (relatedError) { setError(relatedError.message); setBusy(false); if (append) { loadingMoreReceivedRef.current = false; setLoadingMoreReceived(false) }; return }
     const mediaRows = (mediaResult.data ?? []) as MediaRow[]
     const { data: signedUrls, error: signedError } = mediaRows.length
@@ -184,10 +122,9 @@ export default function ApplicationsDashboard({ userId, selectedApplicationId, o
     ;((linksResult.data ?? []) as LinkRow[]).forEach(link => linksByApplication.set(link.application_id, [...(linksByApplication.get(link.application_id) ?? []), link]))
     const mediaByApplication = new Map<string, { id: string; file_name: string; url: string }[]>()
     signedMedia.forEach(media => mediaByApplication.set(media.application_id, [...(mediaByApplication.get(media.application_id) ?? []), media]))
-    const contactsByApplication = new Map(((contactsResult.data ?? []) as ContactRequest[]).map(request => [request.application_id, request]))
     const pageItems = applications.flatMap(application => {
       const job = jobsById.get(application.job_id)
-      return job ? [{ ...application, job, applicant: peopleById.get(application.applicant_id) ?? null, links: linksByApplication.get(application.id) ?? [], images: (mediaByApplication.get(application.id) ?? []).filter(image => image.url), contactRequest: contactsByApplication.get(application.id) ?? null }] : []
+      return job ? [{ ...application, job, applicant: peopleById.get(application.applicant_id) ?? null, links: linksByApplication.get(application.id) ?? [], images: (mediaByApplication.get(application.id) ?? []).filter(image => image.url) }] : []
     })
     setItems(current => append ? [...current, ...pageItems] : pageItems)
     setBusy(false)
@@ -217,26 +154,21 @@ export default function ApplicationsDashboard({ userId, selectedApplicationId, o
     if (jobsResult.error) { setError(jobsResult.error.message); setSentBusy(false); if (append) { loadingMoreSentRef.current = false; setLoadingMoreSent(false) }; return }
     const jobRows = (jobsResult.data ?? []) as (PostedJob & { poster_id: string })[]
     const posterIds = [...new Set(jobRows.map(job => job.poster_id))]
-    const [peopleResult, contactsResult] = await Promise.all([
+    const peopleResult = await (
       posterIds.length
         ? supabase.from('profiles').select('id,display_name,imvu_username,avatar_url').in('id', posterIds)
-        : Promise.resolve({ data: [], error: null }),
-      supabase.from('contact_requests')
-        .select('id,application_id,requester_id,recipient_id,status,expires_at,disconnected_at')
-        .in('application_id', applications.map(application => application.id)).order('created_at', { ascending: true }),
-    ])
+        : Promise.resolve({ data: [], error: null })
+    )
     if (requestId !== sentLoadRequestRef.current) return
-    const relatedError = peopleResult.error || contactsResult.error
+    const relatedError = peopleResult.error
     if (relatedError) { setError(relatedError.message); setSentBusy(false); if (append) { loadingMoreSentRef.current = false; setLoadingMoreSent(false) }; return }
-    const contactRows = contactsResult.data
     const jobsById = new Map(jobRows.map(job => [job.id, job]))
     const signedPeople = await signProfileAvatars((peopleResult.data ?? []) as Applicant[])
     if (requestId !== sentLoadRequestRef.current) return
     const peopleById = new Map(signedPeople.map(person => [person.id, person]))
-    const contactsByApplication = new Map(((contactRows ?? []) as ContactRequest[]).map(request => [request.application_id, request]))
     const pageItems = applications.map(application => {
       const job = jobsById.get(application.job_id) ?? null
-      return { ...application, job, poster: job ? peopleById.get(job.poster_id) ?? null : null, contactRequest: contactsByApplication.get(application.id) ?? null }
+      return { ...application, job, poster: job ? peopleById.get(job.poster_id) ?? null : null }
     })
     setSentItems(current => append ? [...current, ...pageItems] : pageItems)
     setSentBusy(false)
@@ -288,59 +220,6 @@ export default function ApplicationsDashboard({ userId, selectedApplicationId, o
     if (!updateError) setItems(current => current.map(item => item.id === application.id ? { ...item, status: 'viewed' } : item))
   }
 
-  async function requestConnection(application: ReviewItem) {
-    if (!supabase || connectionBusyId) return
-    setConnectionBusyId(application.id); setError('')
-    try {
-      const { error: requestError } = await supabase.rpc('request_application_contact', { p_application_id: application.id })
-      if (requestError) { setError(requestError.message); return }
-      const { data: request, error: fetchError } = await supabase.from('contact_requests')
-        .select('id,application_id,requester_id,recipient_id,status,expires_at,disconnected_at')
-        .eq('application_id', application.id).order('created_at', { ascending: false }).limit(1).maybeSingle()
-      if (fetchError) { setError(fetchError.message); return }
-      if (request) {
-        setItems(current => current.map(item => item.id === application.id
-          ? { ...item, contactRequest: request as ContactRequest }
-          : item))
-      }
-    } finally {
-      setConnectionBusyId(null)
-    }
-  }
-
-  async function respondToConnection(requestId: string, accept: boolean) {
-    if (!supabase || connectionBusyId) return
-    setConnectionBusyId(requestId); setError('')
-    try {
-      const { error: responseError } = await supabase.rpc('respond_to_contact_request', { p_request_id: requestId, p_accept: accept })
-      if (responseError) { setError(responseError.message); return }
-      const { data: request, error: fetchError } = await supabase.from('contact_requests')
-        .select('id,application_id,requester_id,recipient_id,status,expires_at,disconnected_at')
-        .eq('id', requestId).maybeSingle()
-      if (fetchError) { setError(fetchError.message); return }
-      if (request) {
-        const updatedRequest = request as ContactRequest
-        setItems(current => current.map(item => item.id === updatedRequest.application_id
-          ? { ...item, contactRequest: updatedRequest, status: updatedRequest.status === 'accepted' ? 'connected' : item.status }
-          : item))
-        setSentItems(current => current.map(item => item.id === updatedRequest.application_id
-          ? { ...item, contactRequest: updatedRequest, status: updatedRequest.status === 'accepted' ? 'connected' : item.status }
-          : item))
-      }
-    } finally {
-      setConnectionBusyId(null)
-    }
-  }
-
-  function refreshConnections(requestId: string) {
-    const disconnectedAt = new Date().toISOString()
-    const updateRequest = (request: ContactRequest | null) => request?.id === requestId
-      ? { ...request, disconnected_at: disconnectedAt }
-      : request
-    setItems(current => current.map(item => ({ ...item, contactRequest: updateRequest(item.contactRequest) })))
-    setSentItems(current => current.map(item => ({ ...item, contactRequest: updateRequest(item.contactRequest) })))
-  }
-
   return <section className="applications-page">
     <div className="applications-heading">
       <div><h1>Applications</h1><p>{view === 'received' ? 'Review people who have applied to your jobs.' : 'Track the applications you have sent.'}</p></div>
@@ -356,15 +235,10 @@ export default function ApplicationsDashboard({ userId, selectedApplicationId, o
         <div className="sent-applications-list">{sentItems.map(application => <article className="sent-application-card" key={application.id}>
           <div className="sent-application-main">
             <div><span className="sent-application-category">{application.job?.category ? application.job.category.replace(/_/g, ' ') : 'Job application'}</span><h3>{application.job?.title ?? 'Listing unavailable'}</h3><p>To {application.poster?.display_name || 'IMVU member'}{application.poster?.imvu_username ? <span> · @{application.poster.imvu_username}</span> : null}</p></div>
-            <span className={'application-status status-' + application.status}>{connectionStatusLabel(application.contactRequest, statusLabels[application.status] ?? application.status)}</span>
+            <span className={'application-status status-' + application.status}>{statusLabels[application.status] ?? application.status}</span>
           </div>
-          <div className="sent-application-footer"><span>Sent {dateLabel(application.created_at)}</span><span>{application.contactRequest?.status === 'pending' ? 'The poster is interested and has requested a connection.' : application.contactRequest?.status === 'declined' ? 'You declined the poster’s connection request.' : application.contactRequest?.status === 'expired' ? 'The connection request expired.' : application.status === 'submitted' ? 'Waiting for the poster to review your application.' : application.status === 'viewed' ? 'The poster has viewed your application.' : application.status === 'shortlisted' ? 'The poster has shortlisted your application.' : application.status === 'awaiting_response' ? 'The poster would like to discuss next steps.' : application.status === 'connected' ? 'You are connected.' : application.status === 'declined' ? 'The poster declined this application.' : application.status === 'withdrawn' ? 'You withdrew this application.' : ''}</span></div>
-          {application.contactRequest?.status === 'pending' && application.contactRequest.recipient_id === userId && <div className="connection-response-actions"><span>The poster wants to connect about this job. Accept to share the contact details you enabled in Settings.</span><div><button type="button" className="post-button" disabled={connectionBusyId !== null} onClick={() => void respondToConnection(application.contactRequest!.id,true)}>{connectionBusyId === application.contactRequest.id ? 'Saving…' : 'Accept'}</button><button type="button" className="application-decline" disabled={connectionBusyId !== null} onClick={() => void respondToConnection(application.contactRequest!.id,false)}>Decline</button></div></div>}
-          {application.contactRequest?.status === 'pending' && application.contactRequest.requester_id === userId && <p className="connection-inline-note">Waiting for the creator to accept or decline your connection request.</p>}
-          {application.contactRequest?.status === 'accepted' && !application.contactRequest.disconnected_at && <ConnectionDetails request={application.contactRequest} currentUserId={userId} peerId={application.contactRequest.requester_id} onDisconnected={refreshConnections}/>}
-          {application.contactRequest?.status === 'accepted' && application.contactRequest.disconnected_at && <p className="connection-inline-note">This connection has been disconnected.</p>}
-          {application.contactRequest?.status === 'declined' && <p className="connection-inline-note">You declined this connection request.</p>}
-          {application.contactRequest?.status === 'expired' && <p className="connection-inline-note">This connection request expired.</p>}
+          <div className="sent-application-footer"><span>Sent {dateLabel(application.created_at)}</span><span>{application.status === 'submitted' ? 'Waiting for the poster to review your application.' : application.status === 'viewed' ? 'The poster has viewed your application.' : application.status === 'shortlisted' ? 'The poster has shortlisted your application.' : application.status === 'awaiting_response' ? 'The poster is interested and would like to discuss next steps. You can message them directly.' : application.status === 'connected' ? 'You are in discussion with the poster.' : application.status === 'declined' ? 'The poster declined this application.' : application.status === 'withdrawn' ? 'You withdrew this application.' : ''}</span></div>
+
         </article>)}{sentHasMore && <div className="applications-pagination"><span>Showing {sentItems.length} of {sentCount}</span><button type="button" className="outline-button" disabled={loadingMoreSent} onClick={() => void loadSentApplications(true, true)}>{loadingMoreSent ? 'Loading…' : 'Load more'}</button></div>}</div>}
     </div> : busy ? <div className="empty-results">Loading applications…</div> : jobs.length === 0 ? <div className="applications-empty"><BriefcaseBusiness size={25}/><strong>You haven't posted a job yet.</strong><span>Applications to your listings will appear here.</span></div> : <>
       <div className="applications-toolbar"><label htmlFor="applications-job-filter">Filter by listing</label><ListingFilter value={filter} onChange={value => { setFilter(value); void load(false, false, value) }} jobs={jobs}/><span>{receivedCount} {receivedCount === 1 ? 'application' : 'applications'}</span></div>
@@ -375,7 +249,7 @@ export default function ApplicationsDashboard({ userId, selectedApplicationId, o
               <div><strong>{application.applicant?.display_name || 'IMVU member'}</strong><small>@{application.applicant?.imvu_username || 'username'}</small></div>
             </div>
             <div className="application-review-job"><strong>{application.job.title}</strong><small>{dateLabel(application.created_at)}</small></div>
-            <span className={'application-status status-' + application.status}>{application.contactRequest?.status === 'pending' ? 'Interested' : statusLabels[application.status] ?? application.status}</span>
+            <span className={'application-status status-' + application.status}>{statusLabels[application.status] ?? application.status}</span>
             <ArrowUpRight size={16}/>
           </button>
           {selectedId === application.id && <div className="application-review-detail">
@@ -386,11 +260,9 @@ export default function ApplicationsDashboard({ userId, selectedApplicationId, o
               {application.status !== 'withdrawn' && <button className="outline-button" onClick={() => onMessageApplication(application.id)}><MessageCircle size={15}/> Message applicant</button>}
               <button type="button" className="outline-button" onClick={() => onReportApplication(application.id)}>Report application</button>
               {['submitted','viewed','shortlisted','awaiting_response'].includes(application.status) && <button className="application-decline" disabled={updating} onClick={() => void changeStatus(application,'declined')}>Decline</button>}
-              {['submitted','viewed','shortlisted','awaiting_response'].includes(application.status) && (!application.contactRequest || ['declined','expired','cancelled'].includes(application.contactRequest.status)) && <button className="post-button" disabled={connectionBusyId !== null} onClick={() => void requestConnection(application)}>{connectionBusyId === application.id ? 'Sending…' : 'Interested'}</button>}
+              {['submitted','viewed','shortlisted'].includes(application.status) && <button className="post-button" disabled={updating} onClick={() => void changeStatus(application,'awaiting_response')}>Interested</button>}
             </div>
-            {application.contactRequest?.status === 'pending' && <p className="connection-inline-note">Connection request sent. Waiting for the creator to respond.</p>}
-            {application.contactRequest?.status === 'accepted' && !application.contactRequest.disconnected_at && <ConnectionDetails request={application.contactRequest} currentUserId={userId} peerId={application.contactRequest.recipient_id} onDisconnected={refreshConnections}/>}
-            {application.contactRequest?.status === 'accepted' && application.contactRequest.disconnected_at && <p className="connection-inline-note">This connection has been disconnected.</p>}
+
             <p className="application-review-note">VUDesk only introduces you. Discuss scope, timing and payment directly, and verify details independently.</p>
           </div>}
         </article>)}</div>}{receivedHasMore && <div className="applications-pagination"><span>Showing {items.length} of {receivedCount}</span><button type="button" className="outline-button" disabled={loadingMoreReceived} onClick={() => void load(true, true)}>{loadingMoreReceived ? 'Loading…' : 'Load more'}</button></div>}
