@@ -17,6 +17,7 @@ security definer
 set search_path = ''
 as $function$
 begin
+  perform pg_catalog.set_config('request.jwt.claims', '{"role":"service_role"}', true);
   perform pg_catalog.set_config('request.jwt.claim.role', 'service_role', true);
   return public.process_vudesk_expirations();
 end;
