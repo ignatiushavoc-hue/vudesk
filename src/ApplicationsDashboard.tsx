@@ -141,7 +141,10 @@ export default function ApplicationsDashboard({ userId, selectedApplicationId, o
     const { data: signedUrls, error: signedError } = mediaRows.length
       ? await supabase.storage.from('application-media').createSignedUrls(mediaRows.map(media => media.storage_path), 3600)
       : { data: [], error: null }
-    const urlsByPath = new Map<string, string>((signedUrls ?? []).map(item => [item.path, item.signedUrl]))
+    const urlsByPath = new Map<string, string>()
+    ;(signedUrls ?? []).forEach(item => {
+      if (item.path && item.signedUrl) urlsByPath.set(item.path, item.signedUrl)
+    })
     const imageAccessFailed = Boolean(signedError) || (signedUrls ?? []).some(item => Boolean(item.error))
     const signedMedia = mediaRows.map(media => ({
       id: media.id, application_id: media.application_id, file_name: media.file_name,
