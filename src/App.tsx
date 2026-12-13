@@ -441,7 +441,7 @@ export default function App() {
     setNotificationsOpen(false)
     if (notification.data?.conversation_id) { setActiveConversationId(String(notification.data.conversation_id)); setPage('messages') }
     else if (notification.data?.application_id) { setActiveApplicationId(String(notification.data.application_id)); setPage('applications') }
-    else if (notification.data?.job_id) setPage('jobs')
+    else if (notification.data?.job_id) setPage('my-jobs')
   }
   const profileMap = useMemo(() => new Map(profiles.map(profile => [profile.id, profile])), [profiles])
   const filteredJobs = useMemo(() => {
