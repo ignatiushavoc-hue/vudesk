@@ -24,7 +24,7 @@ Legacy commission management and public commission-request features remain in th
 | Notifications | In-app notifications and unread navigation counts are implemented. Message notifications are intentionally not placed in the notification dropdown. | Verify each trigger, deduplication, read state and deep links. Email/push delivery is not implemented. |
 | Creator portfolios | Image and external-link portfolio items, visibility controls, ordering, edit/delete, and public display are implemented. | Test anonymous access, private bucket policies, signed URL expiry and mobile upload. |
 | Commission tools | Creator commission workspace, public service listings, request forms, client decisions and shared conversation routing remain implemented. | This is a legacy/overlapping product surface. Audit with separate creator/client accounts before deciding whether to consolidate it into jobs. |
-| Moderation | Report submission, private report queue, target context, content hiding, account suspensions and audited reinstatement are implemented. Migration 0108 adds an application-participant restriction. | Test with applicant, poster, unrelated account and moderator roles. Verify every target type and suspension edge case. |
+| Moderation | Report submission, private report queue, target context, content hiding/restoration, account suspensions and audited reinstatement are implemented. Migration 0108 adds an application-participant restriction. | Test with applicant, poster, unrelated account and moderator roles. Verify every target type and suspension edge case. |
 | Account deletion | Settings reauthenticates the user; the Edge Function verifies the token and recent authentication, removes scoped personal media, closes jobs, archives commission listings, anonymizes the profile and deletes the Auth identity. | Must be tested with a disposable account containing all three media types and shared history. This is a multi-step process and earlier successful steps are not rolled back if a later step fails. |
 | Billing | VUDesk payment processing, subscriptions and billing UI are not implemented. Creator/client work payments remain outside VUDesk. | Define VUDesk revenue model and entitlements before building billing. Do not reintroduce client/creator payment tracking. |
 
@@ -45,7 +45,7 @@ Recent product clean-up migrations:
 - `0110`: cancels pending contact requests when an application is declined or withdrawn, and persists lazy expiry when a recipient responds after the deadline.
 - `0111`: removes personal portfolio/work-sample metadata, closes active applications and commissions, cancels pending requests, and disconnects accepted contact sharing when an account is deleted.
 - `0112`: preserves read access to shared conversation history for the surviving participant while preventing new messages when the other account is hidden/deleted or the pair is blocked.
-- `0113`: preserves the reported profile identity for moderation context after the target's Auth account is deleted, while keeping the Auth-linked suspension target null.
+- `0113`: preserves reported profile identity for moderation context after Auth deletion, keeps the Auth-linked suspension target null, and adds an audited content-restoration action.
 
 Do not edit already-applied migrations. Use new forward migrations for future database changes.
 
