@@ -800,7 +800,7 @@ function ProfileEditorModal({ userId, onClose, onSaved }: { userId: string; onCl
       setError('Images must be 8 MB or smaller.')
       return
     }
-    setUploading(kind)
+    setUploading('avatar')
     setError('')
     const extension = ({ 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp', 'image/gif': 'gif' } as Record<string, string>)[file.type]
     const path = `${userId}/avatar/${crypto.randomUUID()}.${extension}`
