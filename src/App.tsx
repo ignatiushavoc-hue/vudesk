@@ -331,20 +331,10 @@ export default function App() {
     if (!session || !supabase) { setUnreadApplicationCount(0); return }
     let alive = true
     const loadUnreadApplications = async () => {
-      const { data: ownJobs, error: jobsError } = await supabase!
-        .from('jobs')
-        .select('id')
-        .eq('poster_id', session.user.id)
-      if (jobsError) return
-      const jobIds = (ownJobs ?? []).map(job => job.id)
-      if (!jobIds.length) {
-        if (alive) setUnreadApplicationCount(0)
-        return
-      }
       const { count, error: countError } = await supabase!
         .from('job_applications')
-        .select('id', { count: 'exact', head: true })
-        .in('job_id', jobIds)
+        .select('id, jobs!inner(poster_id)', { count: 'exact', head: true })
+        .eq('jobs.poster_id', session.user.id)
         .eq('status', 'submitted')
       if (alive && !countError) setUnreadApplicationCount(count ?? 0)
     }
