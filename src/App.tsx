@@ -212,7 +212,7 @@ export default function App() {
   useEffect(() => {
     const body = document.body
     const html = document.documentElement
-    const modalOpen = Boolean(selectedJob || selectedCreator || profileEditOpen || (settingsOpen && session) || postOpen || applyOpen || mobileMenuOpen)
+    const modalOpen = Boolean(selectedJob || selectedCreator || reportTarget || profileEditOpen || (settingsOpen && session) || postOpen || applyOpen || mobileMenuOpen)
 
     if (!modalOpen) {
       const lockedTop = body.style.position === 'fixed' ? Math.abs(Number.parseInt(body.style.top || '0', 10)) : window.scrollY
@@ -252,7 +252,7 @@ export default function App() {
       body.style.width = previous.bodyWidth
       window.scrollTo(0, scrollY)
     }
-  }, [selectedJob, selectedCreator, profileEditOpen, settingsOpen, postOpen, applyOpen, mobileMenuOpen, session?.user.id])
+  }, [selectedJob, selectedCreator, reportTarget, profileEditOpen, settingsOpen, postOpen, applyOpen, mobileMenuOpen, session?.user.id])
 
   useEffect(() => {
     if (!session || !supabase) { setIsModerator(false); return }
