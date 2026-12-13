@@ -11,6 +11,7 @@ import CommissionMarketplace from './CommissionMarketplace'
 import ModerationDashboard from './ModerationDashboard'
 import PortfolioManager, { CreatorPortfolio } from './PortfolioManager'
 import ReportDialog from './ReportDialog'
+import ThemedSelect from './ThemedSelect'
 import { supabase } from './lib/supabase'
 import { profileMediaPath, signProfileAvatar, signProfileAvatars } from './lib/profileMedia'
 import { ArrowUpRight, Search, SlidersHorizontal, BriefcaseBusiness, Plus, X, ChevronLeft, ChevronRight, Clock3, LogOut, UserRound, Menu, Settings, Bell, MessageCircle, ShieldCheck, RefreshCw } from 'lucide-react'
@@ -1021,19 +1022,6 @@ function AccountDeletionSection({ userId, onDeleted }: { userId: string; onDelet
     </div> : <button type="button" className="account-deletion-start" disabled={!email} onClick={() => { setError(''); setNotice(''); setConfirming(true) }}>Delete account</button>}
     {error && <p className="form-error" role="alert">{error}</p>}
   </section>
-}
-
-function ThemedSelect({ value, onChange, options }: { value: string; onChange: (value: string) => void; options: { value: string; label: string }[] }) {
-  const [open, setOpen] = useState(false)
-  const selected = options.find(option => option.value === value)?.label ?? value
-  return <div className="themed-select">
-    <button type="button" className={open ? "themed-select-trigger open" : "themed-select-trigger"} aria-haspopup="listbox" aria-expanded={open} onClick={() => setOpen(current => !current)}>
-      <span>{selected}</span><ChevronRight size={14} className={open ? "select-chevron expanded" : "select-chevron"}/>
-    </button>
-    {open && <><button type="button" className="select-dismiss" aria-label="Close options" onClick={() => setOpen(false)}/><div className="themed-select-menu" role="listbox">
-      {options.map(option => <button type="button" role="option" aria-selected={option.value === value} className={option.value === value ? "themed-select-option selected" : "themed-select-option"} key={option.value} onClick={() => { onChange(option.value); setOpen(false) }}>{option.label}</button>)}
-    </div></>}
-  </div>
 }
 
 function PostJobModal({ onClose, onCreated, userId, initialJob, onUpdated }: { onClose: () => void; onCreated?: (job: Job) => void; userId: string; initialJob?: Job; onUpdated?: (job: Job) => void }) {
