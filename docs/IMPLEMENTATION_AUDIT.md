@@ -51,22 +51,21 @@ Do not edit already-applied migrations. Use new forward migrations for future da
 
 ## Current release verification state
 
-- Cloudflare Pages build at commit `099b3f3` was confirmed passed by the user.
+- The user confirmed the latest Cloudflare Pages build passed after the recent frontend changes.
 - Migrations `0108` through `0113` were confirmed applied successfully by the user.
 - The `vudesk-expiration-processing` pg_cron job was verified active on `*/5 * * * *`; its run history returned `succeeded`.
-- After that build, application reporting, account/contact lifecycle handling, conversation access, moderation restoration, shared themed dropdowns, scroll locking, browser-dialog removal, and dependency cleanup were changed. These later frontend commits still need a Cloudflare build confirmation.
+- The latest Cloudflare Pages build was confirmed passed after application reporting, account/contact lifecycle handling, conversation access, moderation restoration, shared themed dropdowns, scroll locking, browser-dialog removal, and dependency cleanup.
 - No automated test suite or test script is currently configured. The production build runs TypeScript checking followed by Vite.
 - Source inspection cannot verify deployed environment variables, Edge Function deployment/secrets, live RLS behavior, or real-world user flows.
 
 ## Remaining work, in priority order
 
-1. Confirm Cloudflare builds after the latest commits.
-2. Test authentication, profile editing, job posting, applications, contact exchange, messaging, blocking and reporting with at least two ordinary accounts.
-3. Test moderator access and each moderation action with a separate moderator account.
-4. Test account deletion using a disposable account with profile, portfolio and application media plus shared conversations and reports.
-5. Test the entire site on a mobile browser and desktop, then fix responsive and interaction defects.
-6. Decide whether the legacy commission workspace/marketplace remains separate, is simplified, or is folded into the job board.
-7. Only after the core workflows are reliable, define VUDesk's own revenue model and implement billing if needed.
+1. Test authentication, profile editing, job posting, applications, contact exchange, messaging, blocking and reporting with at least two ordinary accounts.
+2. Test moderator access and each moderation action with a separate moderator account.
+3. Test account deletion using a disposable account with profile, portfolio and application media plus shared conversations and reports.
+4. Test the entire site on a mobile browser and desktop, then fix responsive and interaction defects.
+5. Decide whether the legacy commission workspace/marketplace remains separate, is simplified, or is folded into the job board.
+6. Only after the core workflows are reliable, define VUDesk's own revenue model and implement billing if needed.
 
 ## Completion standard
 
