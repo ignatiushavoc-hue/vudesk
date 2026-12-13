@@ -53,7 +53,7 @@ Do not edit already-applied migrations. Use new forward migrations for future da
 
 - Cloudflare Pages build at commit `099b3f3` was confirmed passed by the user.
 - Migration `0108` was confirmed applied successfully by the user. Migrations `0109` through `0113` are pending application.
-- After that build, application-report modal ownership/scroll locking, dependency cleanup, and contact-response UI handling were committed. Those later frontend commits still need a Cloudflare build confirmation.
+- After that build, application reporting, account/contact lifecycle handling, conversation access, moderation restoration, shared themed dropdowns, scroll locking, browser-dialog removal, and dependency cleanup were changed. These later frontend commits still need a Cloudflare build confirmation.
 - No automated test suite or test script is currently configured. The production build runs TypeScript checking followed by Vite.
 - Source inspection cannot verify deployed environment variables, Edge Function deployment/secrets, live RLS behavior, or real-world user flows.
 
