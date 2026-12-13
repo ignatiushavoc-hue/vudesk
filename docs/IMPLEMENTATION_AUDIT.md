@@ -51,10 +51,10 @@ Do not edit already-applied migrations. Use new forward migrations for future da
 
 ## Current release verification state
 
-- The user confirmed the latest Cloudflare Pages build passed after the recent frontend changes.
+- The last user-confirmed Cloudflare Pages build passed before the contact-sharing retirement changes. A fresh build is required after those frontend edits.
 - Migrations `0108` through `0113` were confirmed applied successfully by the user. Migration `0114` has been committed but is awaiting application and verification.
 - The `vudesk-expiration-processing` pg_cron job was verified active on `*/5 * * * *`; its run history returned `succeeded`.
-- The latest Cloudflare Pages build was confirmed passed after application reporting, account/contact lifecycle handling, conversation access, moderation restoration, shared themed dropdowns, scroll locking, browser-dialog removal, and dependency cleanup.
+- The previously confirmed Cloudflare Pages build covered application reporting, account-deletion handling, conversation access, moderation restoration, shared themed dropdowns, scroll locking, browser-dialog removal, and dependency cleanup. The contact-sharing removal changes are not yet covered by a build.
 - No automated test suite or test script is currently configured. The production build runs TypeScript checking followed by Vite.
 - Source inspection cannot verify deployed environment variables, Edge Function deployment/secrets, live RLS behavior, or real-world user flows.
 
