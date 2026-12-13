@@ -95,6 +95,11 @@ export default function ApplicationsDashboard({ userId, selectedApplicationId, o
   const [items, setItems] = useState<ReviewItem[]>([])
   const [sentItems, setSentItems] = useState<SentReviewItem[]>([])
   const [sentBusy, setSentBusy] = useState(true)
+  const [receivedCount, setReceivedCount] = useState(0)
+  const [sentCount, setSentCount] = useState(0)
+  const [receivedHasMore, setReceivedHasMore] = useState(false)
+  const [sentHasMore, setSentHasMore] = useState(false)
+  const pageSize = 20
   const [view, setView] = useState<'received' | 'sent'>('received')
   const [jobs, setJobs] = useState<PostedJob[]>([])
   const [filter, setFilter] = useState('all')
@@ -111,7 +116,7 @@ export default function ApplicationsDashboard({ userId, selectedApplicationId, o
   const closeLightbox = () => { setLightboxImages([]); setLightboxIndex(0) }
   const moveLightbox = (direction: number) => { setLightboxMotion(direction > 0 ? 'next' : 'previous'); setLightboxIndex(index => Math.max(0, Math.min(lightboxImages.length - 1, index + direction))) }
 
-  async function load(silent = false) {
+  async function load(silent = false, append = false, listingFilter = filter) {
     if (!silent) setBusy(true)
     if (!supabase) { setError('Database connection is unavailable.'); setBusy(false); return }
     setError('')
@@ -120,13 +125,18 @@ export default function ApplicationsDashboard({ userId, selectedApplicationId, o
     if (jobError) { setError(jobError.message); setBusy(false); return }
     const postedJobs = (jobRows ?? []) as PostedJob[]
     setJobs(postedJobs)
-    if (!postedJobs.length) { setItems([]); setBusy(false); return }
+    if (!postedJobs.length) { setItems([]); setReceivedCount(0); setReceivedHasMore(false); setBusy(false); return }
     const jobIds = postedJobs.map(job => job.id)
-    const { data: applicationRows, error: applicationError } = await supabase.from('job_applications')
-      .select('id,job_id,applicant_id,introduction,status,created_at').in('job_id', jobIds).order('created_at', { ascending: false })
+    let applicationQuery = supabase.from('job_applications')
+      .select('id,job_id,applicant_id,introduction,status,created_at', { count: 'exact' })
+      .in('job_id', listingFilter === 'all' ? jobIds : [listingFilter]).order('created_at', { ascending: false })
+    const offset = append ? items.length : 0
+    const { data: applicationRows, error: applicationError, count } = await applicationQuery.range(offset, offset + pageSize - 1)
     if (applicationError) { setError(applicationError.message); setBusy(false); return }
+    setReceivedCount(count ?? 0)
+    setReceivedHasMore(offset + (applicationRows ?? []).length < (count ?? 0))
     const applications = (applicationRows ?? []) as Application[]
-    if (!applications.length) { setItems([]); setBusy(false); return }
+    if (!applications.length) { if (!append) setItems([]); setBusy(false); return }
     const applicationIds = applications.map(application => application.id)
     const applicantIds = [...new Set(applications.map(application => application.applicant_id))]
     const [peopleResult, linksResult, mediaResult, contactsResult] = await Promise.all([
@@ -159,22 +169,26 @@ export default function ApplicationsDashboard({ userId, selectedApplicationId, o
     const mediaByApplication = new Map<string, { id: string; file_name: string; url: string }[]>()
     signedMedia.forEach(media => mediaByApplication.set(media.application_id, [...(mediaByApplication.get(media.application_id) ?? []), media]))
     const contactsByApplication = new Map(((contactsResult.data ?? []) as ContactRequest[]).map(request => [request.application_id, request]))
-    setItems(applications.flatMap(application => {
+    const pageItems = applications.flatMap(application => {
       const job = jobsById.get(application.job_id)
       return job ? [{ ...application, job, applicant: peopleById.get(application.applicant_id) ?? null, links: linksByApplication.get(application.id) ?? [], images: (mediaByApplication.get(application.id) ?? []).filter(image => image.url), contactRequest: contactsByApplication.get(application.id) ?? null }] : []
-    }))
+    })
+    setItems(current => append ? [...current, ...pageItems] : pageItems)
     setBusy(false)
   }
 
-  async function loadSentApplications(silent = false) {
+  async function loadSentApplications(silent = false, append = false) {
     if (!silent) setSentBusy(true)
     if (!supabase) { setSentBusy(false); return }
-    const { data, error: sentError } = await supabase.from('job_applications')
-      .select('id,job_id,applicant_id,introduction,status,created_at')
-      .eq('applicant_id', userId).order('created_at', { ascending: false })
+    const offset = append ? sentItems.length : 0
+    const { data, error: sentError, count } = await supabase.from('job_applications')
+      .select('id,job_id,applicant_id,introduction,status,created_at', { count: 'exact' })
+      .eq('applicant_id', userId).order('created_at', { ascending: false }).range(offset, offset + pageSize - 1)
     if (sentError) { setError(sentError.message); setSentBusy(false); return }
+    setSentCount(count ?? 0)
+    setSentHasMore(offset + (data ?? []).length < (count ?? 0))
     const applications = (data ?? []) as Application[]
-    if (!applications.length) { setSentItems([]); setSentBusy(false); return }
+    if (!applications.length) { if (!append) setSentItems([]); setSentBusy(false); return }
     const jobIds = [...new Set(applications.map(application => application.job_id))]
     const jobsResult = await supabase.from('jobs').select('id,title,category,status,created_at,poster_id').in('id', jobIds)
     if (jobsResult.error) { setError(jobsResult.error.message); setSentBusy(false); return }
@@ -195,10 +209,11 @@ export default function ApplicationsDashboard({ userId, selectedApplicationId, o
     const signedPeople = await signProfileAvatars((peopleResult.data ?? []) as Applicant[])
     const peopleById = new Map(signedPeople.map(person => [person.id, person]))
     const contactsByApplication = new Map(((contactRows ?? []) as ContactRequest[]).map(request => [request.application_id, request]))
-    setSentItems(applications.map(application => {
+    const pageItems = applications.map(application => {
       const job = jobsById.get(application.job_id) ?? null
       return { ...application, job, poster: job ? peopleById.get(job.poster_id) ?? null : null, contactRequest: contactsByApplication.get(application.id) ?? null }
-    }))
+    })
+    setSentItems(current => append ? [...current, ...pageItems] : pageItems)
     setSentBusy(false)
   }
 
@@ -226,7 +241,7 @@ export default function ApplicationsDashboard({ userId, selectedApplicationId, o
     }
   }, [lightboxImage, lightboxImages.length])
 
-  const filtered = useMemo(() => filter === 'all' ? items : items.filter(item => item.job_id === filter), [items, filter])
+  const filtered = items
 
   async function changeStatus(application: ReviewItem, status: string) {
     if (!supabase || updating) return
@@ -300,11 +315,11 @@ export default function ApplicationsDashboard({ userId, selectedApplicationId, o
   return <section className="applications-page">
     <div className="applications-heading">
       <div><h1>Applications</h1><p>{view === 'received' ? 'Review people who have applied to your jobs.' : 'Track the applications you have sent.'}</p></div>
-      <button className="outline-button applications-refresh" onClick={() => { if (view === 'received') void load(true); else void loadSentApplications(true) }} disabled={view === 'received' ? busy : sentBusy}><RefreshCw size={15}/> Refresh</button>
+      <button className="outline-button applications-refresh" onClick={() => { if (view === 'received') void load(); else void loadSentApplications() }} disabled={view === 'received' ? busy : sentBusy}><RefreshCw size={15}/> Refresh</button>
     </div>
     <div className="applications-view-tabs" role="tablist" aria-label="Application type">
-      <button type="button" role="tab" aria-selected={view === 'received'} className={view === 'received' ? 'active' : ''} onClick={() => setView('received')}>Received <span>{items.length}</span></button>
-      <button type="button" role="tab" aria-selected={view === 'sent'} className={view === 'sent' ? 'active' : ''} onClick={() => setView('sent')}>Sent <span>{sentItems.length}</span></button>
+      <button type="button" role="tab" aria-selected={view === 'received'} className={view === 'received' ? 'active' : ''} onClick={() => setView('received')}>Received <span>{receivedCount}</span></button>
+      <button type="button" role="tab" aria-selected={view === 'sent'} className={view === 'sent' ? 'active' : ''} onClick={() => setView('sent')}>Sent <span>{sentCount}</span></button>
     </div>
     {error && <p className="form-error applications-error">{error}</p>}
     {view === 'sent' ? <div className="sent-applications-panel">
@@ -321,9 +336,9 @@ export default function ApplicationsDashboard({ userId, selectedApplicationId, o
           {application.contactRequest?.status === 'accepted' && application.contactRequest.disconnected_at && <p className="connection-inline-note">This connection has been disconnected.</p>}
           {application.contactRequest?.status === 'declined' && <p className="connection-inline-note">You declined this connection request.</p>}
           {application.contactRequest?.status === 'expired' && <p className="connection-inline-note">This connection request expired.</p>}
-        </article>)}</div>}
+        </article>)}{sentHasMore && <div className="applications-pagination"><span>Showing {sentItems.length} of {sentCount}</span><button type="button" className="outline-button" disabled={sentBusy} onClick={() => void loadSentApplications(true, true)}>{sentBusy ? 'Loading…' : 'Load more'}</button></div>}</div>}
     </div> : busy ? <div className="empty-results">Loading applications…</div> : jobs.length === 0 ? <div className="applications-empty"><BriefcaseBusiness size={25}/><strong>You haven't posted a job yet.</strong><span>Applications to your listings will appear here.</span></div> : <>
-      <div className="applications-toolbar"><label htmlFor="applications-job-filter">Filter by listing</label><ListingFilter value={filter} onChange={setFilter} jobs={jobs}/><span>{filtered.length} {filtered.length === 1 ? 'application' : 'applications'}</span></div>
+      <div className="applications-toolbar"><label htmlFor="applications-job-filter">Filter by listing</label><ListingFilter value={filter} onChange={value => { setFilter(value); void load(false, false, value) }} jobs={jobs}/><span>{receivedCount} {receivedCount === 1 ? 'application' : 'applications'}</span></div>
       {filtered.length === 0 ? <div className="applications-empty"><BriefcaseBusiness size={25}/><strong>No applications yet.</strong><span>When someone applies to one of your listings, you'll see it here.</span></div> :
         <div className="applications-list">{filtered.map(application => <article className={selectedId === application.id ? 'application-review-card selected' : 'application-review-card'} key={application.id}>
           <button className="application-review-open" onClick={() => void openApplication(application)}>
@@ -348,7 +363,7 @@ export default function ApplicationsDashboard({ userId, selectedApplicationId, o
             {application.contactRequest?.status === 'accepted' && application.contactRequest.disconnected_at && <p className="connection-inline-note">This connection has been disconnected.</p>}
             <p className="application-review-note">VUDesk only introduces you. Discuss scope, timing and payment directly, and verify details independently.</p>
           </div>}
-        </article>)}</div>}
+        </article>)}</div>}{receivedHasMore && <div className="applications-pagination"><span>Showing {items.length} of {receivedCount}</span><button type="button" className="outline-button" disabled={busy} onClick={() => void load(true, true)}>{busy ? 'Loading…' : 'Load more'}</button></div>}
     </>}
     {lightboxImage && <div className="application-image-lightbox" role="dialog" aria-modal="true" aria-label="Work sample preview" onClick={closeLightbox} onTouchStart={event => { touchStartX.current = event.touches[0]?.clientX ?? null }} onTouchEnd={event => { if (touchStartX.current === null) return; const delta = event.changedTouches[0].clientX - touchStartX.current; if (Math.abs(delta) > 45) { moveLightbox(delta < 0 ? 1 : -1); event.preventDefault(); event.stopPropagation() } touchStartX.current = null }}>
       <button type="button" className="application-image-lightbox-close" aria-label="Close image" onClick={event => { event.stopPropagation(); closeLightbox() }}><X size={20}/></button>
