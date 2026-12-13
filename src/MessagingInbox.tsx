@@ -220,7 +220,7 @@ export default function MessagingInbox({ userId, initialConversationId, onConver
       .limit(1, { referencedTable: 'conversation_messages' })
     if (loadError) { setError('Your inbox could not be loaded.'); setBusy(false); return }
     const rows = (data ?? []) as (Conversation & { conversation_messages?: Message[] })[]
-    setConversations(rows.map(({ conversation_messages: _messages, ...conversation }) => conversation))
+    setConversations(rows.map(row => ({ id: row.id, participant_one: row.participant_one, participant_two: row.participant_two, last_message_at: row.last_message_at })))
     const conversationIds = rows.map(row => row.id)
     const ids = [...new Set(rows.flatMap(row => [row.participant_one, row.participant_two]))]
     const [unreadResult, profileResult] = await Promise.all([
