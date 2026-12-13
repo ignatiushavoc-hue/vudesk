@@ -238,7 +238,6 @@ export default function MessagingInbox({ userId, initialConversationId, onConver
       if (message) latest[row.id] = message
     })
     setLatestMessages(latest)
-    setLatestMessages(latest)
     const unreadRows = (unreadResult.data ?? []) as { conversation_id: string }[]
     setUnreadConversationIds([...new Set(unreadRows.map((row: { conversation_id: string }) => row.conversation_id))])
     setProfiles(await signProfileAvatars((profileResult.data ?? []) as Profile[]))
