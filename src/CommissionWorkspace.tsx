@@ -44,6 +44,7 @@ export default function CommissionWorkspace({ userId, onMessage }: { userId: str
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const [paymentForm, setPaymentForm] = useState({ amount: '', entry_type: 'payment', payment_method: '', reference: '', notes: '' })
   const loadRequestRef = useRef(0)
+  const paymentRequestRef = useRef(0)
 
   const load = useCallback(async () => {
     const requestId = ++loadRequestRef.current
@@ -59,16 +60,13 @@ export default function CommissionWorkspace({ userId, onMessage }: { userId: str
     const creatorRows = rows.filter(row => row.creator_id === userId)
     const owned = creatorRows.map(row => row.id)
     // Summary counts and payment history do not depend on one another.
-    const [requestCount, listingCount, paymentResult] = await Promise.all([
+    const [requestCount, listingCount] = await Promise.all([
       supabase.from('commission_requests').select('id', { count: 'exact', head: true }).eq('creator_id', userId).eq('status', 'submitted'),
       supabase.from('commission_listings').select('id', { count: 'exact', head: true }).eq('creator_id', userId).eq('status', 'published'),
-      owned.length
-        ? supabase.from('commission_payments').select('id,commission_id,entry_type,amount,payment_method,reference,recorded_at').in('commission_id', owned).order('recorded_at', { ascending: false })
-        : Promise.resolve({ data: [], error: null } as any),
     ])
     if (requestId !== loadRequestRef.current) return
-    if (requestCount.error || listingCount.error || paymentResult.error) {
-      setError(requestCount.error?.message ?? listingCount.error?.message ?? paymentResult.error?.message ?? 'Could not load workspace data.')
+    if (requestCount.error || listingCount.error) {
+      setError(requestCount.error?.message ?? listingCount.error?.message ?? 'Could not load workspace data.')
     }
     setStats({
       active: rows.filter(row => !terminalStatuses.has(row.status)).length,
@@ -76,11 +74,24 @@ export default function CommissionWorkspace({ userId, onMessage }: { userId: str
       pendingRequests: requestCount.count ?? 0,
       publishedListings: listingCount.count ?? 0,
     })
-    setPayments((paymentResult.data ?? []) as Payment[])
     setBusy(false)
   }, [userId])
 
   useEffect(() => { void load() }, [load])
+  useEffect(() => {
+    const requestId = ++paymentRequestRef.current
+    if (!supabase || !selectedId) { setPayments([]); return }
+    const selectedItem = items.find(item => item.id === selectedId)
+    if (!selectedItem || selectedItem.creator_id !== userId) { setPayments([]); return }
+    supabase.from('commission_payments').select('id,commission_id,entry_type,amount,payment_method,reference,recorded_at')
+      .eq('commission_id', selectedId).order('recorded_at', { ascending: false })
+      .then(({ data, error: paymentError }) => {
+        if (requestId !== paymentRequestRef.current) return
+        if (paymentError) { setError(paymentError.message); setPayments([]); return }
+        setPayments((data ?? []) as Payment[])
+      })
+    return () => { paymentRequestRef.current++ }
+  }, [items, selectedId, userId])
   useEffect(() => {
     const token = new URLSearchParams(window.location.search).get('commission_invite')
     if (!token || !supabase) return
