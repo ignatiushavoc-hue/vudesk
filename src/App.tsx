@@ -404,7 +404,7 @@ export default function App() {
     const loadNotifications = async () => {
       const { data, error: notificationError } = await supabase!.from('notifications')
         .select('id,title,body,notification_type,data,read_at,created_at')
-        .eq('recipient_id', session.user.id).neq('notification_type', 'new_message').order('created_at', { ascending: false }).limit(30)
+        .eq('recipient_id', session.user.id).order('created_at', { ascending: false }).limit(30)
       if (alive && !notificationError) {
         const fetched = (data ?? []) as typeof notifications
         // Read state only moves forward. Preserve an optimistic read if an older
@@ -481,7 +481,7 @@ export default function App() {
         <button className="post-button" onClick={() => session ? setPostOpen(true) : openAuth()}><Plus size={16}/> Post a Job</button>
         {session && <div className="notification-wrap">
           <button className="notification-button" type="button" aria-label="Notifications" aria-expanded={notificationsOpen} onClick={() => setNotificationsOpen(open => !open)}><Bell size={18}/>{!notificationsOpen && notifications.some(item => !item.read_at) && <span className="notification-dot"/>}</button>
-          {notificationsOpen && <div className="notification-menu"><div className="notification-menu-heading">Notifications</div>{notifications.length ? notifications.slice(0,12).map(item => <button className={item.read_at ? 'notification-item' : 'notification-item unread'} key={item.id} onClick={() => void openNotification(item)}><strong>{item.title}</strong><span>{item.notification_type === "new_message" ? `From ${item.body.replace(/ sent you a message$/i, "")}` : item.body}</span><small title={new Date(item.created_at).toLocaleString()}>{notificationTimestamp(item.created_at)}</small></button>) : <p className="notification-empty">You're all caught up.</p>}</div>}
+          {notificationsOpen && <div className="notification-menu"><div className="notification-menu-heading">Notifications</div>{notifications.length ? notifications.slice(0,12).map(item => <button className={item.read_at ? 'notification-item' : 'notification-item unread'} key={item.id} onClick={() => void openNotification(item)}><strong>{item.title}</strong><span>{item.body}</span><small title={new Date(item.created_at).toLocaleString()}>{notificationTimestamp(item.created_at)}</small></button>) : <p className="notification-empty">You're all caught up.</p>}</div>}
         </div>}
         {session ? <div className="account-wrap">
           <button className="account-button" onClick={() => setProfileMenu(v => !v)} aria-label="Account menu"><UserRound size={17}/></button>
