@@ -380,7 +380,7 @@ export default function MessagingInbox({ userId, initialConversationId, onConver
     const refreshMessagesWhenVisible = () => {
       if (document.visibilityState === 'visible') void loadMessages(selectedId)
     }
-    const interval = window.setInterval(refreshMessagesWhenVisible, 15000)
+    const interval = window.setInterval(refreshMessagesWhenVisible, 5000)
     document.addEventListener('visibilitychange', refreshMessagesWhenVisible)
     return () => {
       window.clearInterval(interval)
@@ -475,44 +475,58 @@ export default function MessagingInbox({ userId, initialConversationId, onConver
     event.preventDefault()
     const body = draft.trim()
     if (!supabase || !selectedId || !body || sending) return
+
+    const conversationId = selectedId
+    const replyToMessageId = replyingTo?.id ?? null
+    const optimisticId = crypto.randomUUID()
+    const optimisticMessage: Message = {
+      id: optimisticId,
+      conversation_id: conversationId,
+      sender_id: userId,
+      body,
+      read_at: null,
+      created_at: new Date().toISOString(),
+      edited_at: null,
+      reply_to_message_id: replyToMessageId,
+    }
+
     setSending(true)
     setError('')
-    const { data: sendPermission, error: permissionError } = await supabase.rpc('vudesk_can_send_message', { p_conversation_id: selectedId })
-    if (permissionError) {
-      setSendPermissionCheckFailed(true)
-      setError('Could not verify messaging permissions. Refresh and try again.')
-      setSending(false)
-      return
-    }
-    if (!sendPermission) {
-      const { data: blockedNow } = await supabase.rpc('vudesk_users_blocked', { p_user_one: userId, p_user_two: otherId })
-      setIsBlockedPair(Boolean(blockedNow))
-      setCanSendMessages(false)
-      setSendPermissionCheckFailed(false)
-      setError(blockedNow
-        ? 'Messaging is unavailable because one of you has blocked the other.'
-        : 'Messaging is unavailable for this conversation.')
-      setSending(false)
-      return
-    }
     setSendPermissionCheckFailed(false)
+    setMessages(current => [...current, optimisticMessage].sort((a, b) => a.created_at.localeCompare(b.created_at)))
+    setDraft('')
+    setReplyingTo(null)
+    if (composerRef.current) composerRef.current.style.height = '42px'
+    if (typingSendTimer.current) window.clearTimeout(typingSendTimer.current)
+    broadcastTyping(false)
+
+    // The INSERT policy performs the authoritative block/account/participant check.
+    // Avoid a separate permission RPC before every message.
     const { data, error: sendError } = await supabase.from('conversation_messages').insert({
-      id: crypto.randomUUID(), conversation_id: selectedId, sender_id: userId, body,
-      reply_to_message_id: replyingTo?.id ?? null,
+      id: optimisticId,
+      conversation_id: conversationId,
+      sender_id: userId,
+      body,
+      reply_to_message_id: replyToMessageId,
     }).select('id,conversation_id,sender_id,body,read_at,created_at,edited_at,reply_to_message_id').single()
 
     if (sendError || !data) {
-      setError('Your message could not be sent. Please try again.')
+      setMessages(current => current.filter(message => message.id !== optimisticId))
+      setDraft(body)
+      setReplyingTo(replyToMessageId ? messages.find(message => message.id === replyToMessageId) ?? null : null)
+      setError(sendError?.code === '42501'
+        ? 'Messaging is unavailable because this conversation is blocked or no longer available.'
+        : 'Your message could not be sent. Please try again.')
+      if (sendError?.code === '42501') {
+        const { data: blockedNow } = await supabase.rpc('vudesk_users_blocked', { p_user_one: userId, p_user_two: otherId })
+        setIsBlockedPair(Boolean(blockedNow))
+        setCanSendMessages(false)
+      }
     } else {
       const sentMessage = data as Message
-      setMessages(current => [...current.filter(message => message.id !== sentMessage.id), sentMessage].sort((a,b) => a.created_at.localeCompare(b.created_at)))
-      setDraft('')
-      setReplyingTo(null)
-      if (composerRef.current) composerRef.current.style.height = '42px'
-      if (typingSendTimer.current) window.clearTimeout(typingSendTimer.current)
-      broadcastTyping(false)
-      await loadMessages(selectedId)
-      await loadInbox()
+      setMessages(current => current.map(message => message.id === optimisticId ? sentMessage : message)
+        .sort((a, b) => a.created_at.localeCompare(b.created_at)))
+      void loadInbox()
     }
     setSending(false)
   }
