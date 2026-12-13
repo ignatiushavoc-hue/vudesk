@@ -30,7 +30,7 @@ Legacy commission management and public commission-request features remain in th
 
 ## Database and product clean-up
 
-The repository currently contains migrations `0001` through `0112`. The user has confirmed applying migrations through `0108` successfully; `0109` through `0112` are new and still need to be applied. Repository presence alone is not proof of live schema state; the user's confirmation is the source for applied status.
+The repository currently contains migrations `0001` through `0113`. The user has confirmed applying migrations through `0108` successfully; `0109` through `0113` are new and still need to be applied. Repository presence alone is not proof of live schema state; the user's confirmation is the source for applied status.
 
 Recent product clean-up migrations:
 - `0100`: removed saved jobs and the job-type column.
@@ -45,13 +45,14 @@ Recent product clean-up migrations:
 - `0110`: cancels pending contact requests when an application is declined or withdrawn, and persists lazy expiry when a recipient responds after the deadline.
 - `0111`: removes personal portfolio/work-sample metadata, closes active applications and commissions, cancels pending requests, and disconnects accepted contact sharing when an account is deleted.
 - `0112`: preserves read access to shared conversation history for the surviving participant while preventing new messages when the other account is hidden/deleted or the pair is blocked.
+- `0113`: preserves the reported profile identity for moderation context after the target's Auth account is deleted, while keeping the Auth-linked suspension target null.
 
 Do not edit already-applied migrations. Use new forward migrations for future database changes.
 
 ## Current release verification state
 
 - Cloudflare Pages build at commit `099b3f3` was confirmed passed by the user.
-- Migration `0108` was confirmed applied successfully by the user. Migrations `0109` through `0112` are pending application.
+- Migration `0108` was confirmed applied successfully by the user. Migrations `0109` through `0113` are pending application.
 - After that build, application-report modal ownership/scroll locking, dependency cleanup, and contact-response UI handling were committed. Those later frontend commits still need a Cloudflare build confirmation.
 - No automated test suite or test script is currently configured. The production build runs TypeScript checking followed by Vite.
 - Source inspection cannot verify deployed environment variables, Edge Function deployment/secrets, live RLS behavior, or real-world user flows.
