@@ -177,6 +177,7 @@ begin
       'services', p.services,
       'profile_visibility', p.profile_visibility,
       'moderation_hidden', p.moderation_hidden,
+      'account_deleted', p.account_deleted_at is not null,
       'created_at', p.created_at
     ) into v_context
       from public.profiles p where p.id = v_report.target_id;
@@ -275,7 +276,8 @@ begin
     update public.profiles
        set moderation_hidden = false
      where id = v_report.target_id
-       and moderation_hidden = true;
+       and moderation_hidden = true
+       and account_deleted_at is null;
     v_restored := found;
 
   elsif v_report.target_type = 'application' then
