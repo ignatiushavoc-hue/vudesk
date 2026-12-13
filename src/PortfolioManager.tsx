@@ -148,15 +148,22 @@ export default function PortfolioManager({ userId, onClose }: { userId: string; 
     const index = items.findIndex(row => row.id === item.id)
     const targetIndex = index + direction
     if (index < 0 || targetIndex < 0 || targetIndex >= items.length) return
-    const reordered = [...items]
-    const [moved] = reordered.splice(index, 1)
-    reordered.splice(targetIndex, 0, moved)
-    for (let position = 0; position < reordered.length; position += 1) {
-      const { error: updateError } = await supabase.from('portfolio_items')
-        .update({ sort_order: position }).eq('id', reordered[position].id).eq('user_id', userId)
-      if (updateError) { setError(updateError.message); await load(); return }
+    const current = items[index]
+    const target = items[targetIndex]
+    const [first, second] = await Promise.all([
+      supabase.from('portfolio_items').update({ sort_order: target.sort_order }).eq('id', current.id).eq('user_id', userId),
+      supabase.from('portfolio_items').update({ sort_order: current.sort_order }).eq('id', target.id).eq('user_id', userId),
+    ])
+    if (first.error || second.error) {
+      setError(first.error?.message ?? second.error?.message ?? 'Could not reorder portfolio items.')
+      await load()
+      return
     }
-    await load()
+    setItems(rows => {
+      const reordered = [...rows]
+      ;[reordered[index], reordered[targetIndex]] = [reordered[targetIndex], reordered[index]]
+      return reordered
+    })
   }
 
   return <section className="portfolio-manager">
