@@ -103,6 +103,17 @@ create trigger job_applications_cancel_pending_contact
   for each row
   execute function public.cancel_pending_contact_for_closed_application();
 
+-- Clean up any stale requests created before this guard was installed.
+select pg_catalog.set_config('request.jwt.claim.role', 'service_role', true);
+
+update public.contact_requests cr
+   set status = 'cancelled',
+       responded_at = coalesce(cr.responded_at, now())
+  from public.job_applications a
+ where a.id = cr.application_id
+   and a.status in ('declined', 'withdrawn')
+   and cr.status = 'pending';
+
 comment on function public.cancel_pending_contact_for_closed_application() is
   'Cancels an outstanding contact request when its application is declined or withdrawn, preventing a stale request from being accepted later.';
 
