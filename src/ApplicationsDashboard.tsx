@@ -318,10 +318,10 @@ export default function ApplicationsDashboard({ userId, selectedApplicationId, o
       if (request) {
         const updatedRequest = request as ContactRequest
         setItems(current => current.map(item => item.id === updatedRequest.application_id
-          ? { ...item, contactRequest: updatedRequest, status: accept ? 'connected' : item.status }
+          ? { ...item, contactRequest: updatedRequest, status: updatedRequest.status === 'accepted' ? 'connected' : item.status }
           : item))
         setSentItems(current => current.map(item => item.id === updatedRequest.application_id
-          ? { ...item, contactRequest: updatedRequest, status: accept ? 'connected' : item.status }
+          ? { ...item, contactRequest: updatedRequest, status: updatedRequest.status === 'accepted' ? 'connected' : item.status }
           : item))
       }
     } finally {
