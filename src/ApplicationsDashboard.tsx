@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { supabase } from './lib/supabase'
 import { signProfileAvatars } from './lib/profileMedia'
-import ReportDialog from './ReportDialog'
 import { ArrowLeft, ArrowRight, ArrowUpRight, BriefcaseBusiness, ExternalLink, Image as ImageIcon, RefreshCw, X, ChevronRight, MessageCircle } from 'lucide-react'
 
 type PostedJob = { id: string; title: string; category: string; status: string; created_at: string }
@@ -92,7 +91,7 @@ function ListingFilter({ value, onChange, jobs }: { value: string; onChange: (va
   </div>
 }
 
-export default function ApplicationsDashboard({ userId, selectedApplicationId, onMessageApplication }: { userId: string; selectedApplicationId?: string | null; onMessageApplication: (applicationId: string) => void }) {
+export default function ApplicationsDashboard({ userId, selectedApplicationId, onMessageApplication, onReportApplication }: { userId: string; selectedApplicationId?: string | null; onMessageApplication: (applicationId: string) => void; onReportApplication: (applicationId: string) => void }) {
   const [items, setItems] = useState<ReviewItem[]>([])
   const [sentItems, setSentItems] = useState<SentReviewItem[]>([])
   const [sentBusy, setSentBusy] = useState(true)
@@ -115,7 +114,6 @@ export default function ApplicationsDashboard({ userId, selectedApplicationId, o
   const [error, setError] = useState('')
   const [updating, setUpdating] = useState(false)
   const [connectionBusyId, setConnectionBusyId] = useState<string | null>(null)
-  const [reportingApplicationId, setReportingApplicationId] = useState<string | null>(null)
   const [lightboxImages, setLightboxImages] = useState<{ id: string; url: string; file_name: string }[]>([])
   const [lightboxIndex, setLightboxIndex] = useState(0)
   const [lightboxMotion, setLightboxMotion] = useState<'next' | 'previous'>('next')
@@ -383,7 +381,7 @@ export default function ApplicationsDashboard({ userId, selectedApplicationId, o
             {application.links.length > 0 && <div className="application-subsection"><h3>Portfolio & external links</h3><div className="application-link-list">{application.links.map(link => <a href={link.url} target="_blank" rel="noreferrer" key={link.id}>{link.label || (link.link_type === 'portfolio' ? 'Portfolio' : 'External link')} <ExternalLink size={13}/></a>)}</div></div>}
             <div className="application-review-actions">
               {application.status !== 'withdrawn' && <button className="outline-button" onClick={() => onMessageApplication(application.id)}><MessageCircle size={15}/> Message applicant</button>}
-              <button type="button" className="outline-button" onClick={() => setReportingApplicationId(application.id)}>Report application</button>
+              <button type="button" className="outline-button" onClick={() => onReportApplication(application.id)}>Report application</button>
               {['submitted','viewed','shortlisted','awaiting_response'].includes(application.status) && <button className="application-decline" disabled={updating} onClick={() => void changeStatus(application,'declined')}>Decline</button>}
               {['submitted','viewed','shortlisted','awaiting_response'].includes(application.status) && (!application.contactRequest || ['declined','expired','cancelled'].includes(application.contactRequest.status)) && <button className="post-button" disabled={connectionBusyId !== null} onClick={() => void requestConnection(application)}>{connectionBusyId === application.id ? 'Sending…' : 'Interested'}</button>}
             </div>
@@ -394,7 +392,6 @@ export default function ApplicationsDashboard({ userId, selectedApplicationId, o
           </div>}
         </article>)}</div>}{receivedHasMore && <div className="applications-pagination"><span>Showing {items.length} of {receivedCount}</span><button type="button" className="outline-button" disabled={loadingMoreReceived} onClick={() => void load(true, true)}>{loadingMoreReceived ? 'Loading…' : 'Load more'}</button></div>}
     </>}
-    {reportingApplicationId && <ReportDialog reporterId={userId} targetType="application" targetId={reportingApplicationId} onClose={() => setReportingApplicationId(null)}/>}
     {lightboxImage && <div className="application-image-lightbox" role="dialog" aria-modal="true" aria-label="Work sample preview" onClick={closeLightbox} onTouchStart={event => { touchStartX.current = event.touches[0]?.clientX ?? null }} onTouchEnd={event => { if (touchStartX.current === null) return; const delta = event.changedTouches[0].clientX - touchStartX.current; if (Math.abs(delta) > 45) { moveLightbox(delta < 0 ? 1 : -1); event.preventDefault(); event.stopPropagation() } touchStartX.current = null }}>
       <button type="button" className="application-image-lightbox-close" aria-label="Close image" onClick={event => { event.stopPropagation(); closeLightbox() }}><X size={20}/></button>
       {lightboxIndex > 0 && <button type="button" className="application-image-lightbox-nav previous" aria-label="Previous image" onClick={event => { event.stopPropagation(); moveLightbox(-1) }}><ArrowLeft size={20}/></button>}
