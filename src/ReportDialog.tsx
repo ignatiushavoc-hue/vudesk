@@ -3,7 +3,7 @@ import { Flag, X } from 'lucide-react'
 import { supabase } from './lib/supabase'
 import ThemedSelect from './ThemedSelect'
 
-type ReportTargetType = 'job' | 'profile' | 'application' | 'message' | 'user'
+type ReportTargetType = 'job' | 'profile' | 'application'
 
 const reasons = [
   ['spam', 'Spam'],
