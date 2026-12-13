@@ -109,6 +109,8 @@ export default function MessagingInbox({ userId, initialConversationId, onConver
   const [typingConversations, setTypingConversations] = useState<Record<string, boolean>>({})
   const typingChannelsRef = useRef<Record<string, any>>({})
   const typingTimersRef = useRef<Record<string, ReturnType<typeof window.setTimeout>>>({})
+  const inboxLoadRequestRef = useRef(0)
+  const messageLoadRequestRef = useRef(0)
   const [busy, setBusy] = useState(true)
   const [sending, setSending] = useState(false)
   const [error, setError] = useState('')
@@ -210,6 +212,7 @@ export default function MessagingInbox({ userId, initialConversationId, onConver
   }
 
   async function loadInbox() {
+    const requestId = ++inboxLoadRequestRef.current
     const client = supabase
     if (!client) { setError('Messaging is unavailable.'); setBusy(false); return }
     const { data, error: loadError } = await client.from('conversations')
@@ -218,6 +221,7 @@ export default function MessagingInbox({ userId, initialConversationId, onConver
       .order('last_message_at', { ascending: false, nullsFirst: false })
       .order('created_at', { ascending: false, referencedTable: 'conversation_messages' })
       .limit(1, { referencedTable: 'conversation_messages' })
+    if (requestId !== inboxLoadRequestRef.current) return
     if (loadError) { setError('Your inbox could not be loaded.'); setBusy(false); return }
     const rows = (data ?? []) as (Conversation & { conversation_messages?: Message[] })[]
     setConversations(rows.map(row => ({ id: row.id, participant_one: row.participant_one, participant_two: row.participant_two, last_message_at: row.last_message_at })))
@@ -232,6 +236,7 @@ export default function MessagingInbox({ userId, initialConversationId, onConver
         ? client.from('profiles').select('id,display_name,imvu_username,avatar_url').in('id', ids)
         : Promise.resolve({ data: [], error: null } as any),
     ])
+    if (requestId !== inboxLoadRequestRef.current) return
     const latest: Record<string, Message> = {}
     rows.forEach(row => {
       const message = row.conversation_messages?.[0]
@@ -240,16 +245,20 @@ export default function MessagingInbox({ userId, initialConversationId, onConver
     setLatestMessages(latest)
     const unreadRows = (unreadResult.data ?? []) as { conversation_id: string }[]
     setUnreadConversationIds([...new Set(unreadRows.map((row: { conversation_id: string }) => row.conversation_id))])
-    setProfiles(await signProfileAvatars((profileResult.data ?? []) as Profile[]))
+    const signedProfiles = await signProfileAvatars((profileResult.data ?? []) as Profile[])
+    if (requestId !== inboxLoadRequestRef.current) return
+    setProfiles(signedProfiles)
     setSelectedId(current => current && rows.some(row => row.id === current) ? current : (initialConversationId && rows.some(row => row.id === initialConversationId) ? initialConversationId : null))
     setBusy(false)
   }
 
   async function loadMessages(conversationId: string) {
+    const requestId = ++messageLoadRequestRef.current
     if (!supabase) return
     const { data, error: messageError } = await supabase.from('conversation_messages')
       .select('id,conversation_id,sender_id,body,read_at,created_at,edited_at,reply_to_message_id')
       .eq('conversation_id', conversationId).order('created_at', { ascending: false }).limit(200)
+    if (requestId !== messageLoadRequestRef.current) return
     if (messageError) { setError('Messages could not be loaded.'); return }
     const rows = ((data ?? []) as Message[]).reverse()
     setMessages(rows)
@@ -257,6 +266,7 @@ export default function MessagingInbox({ userId, initialConversationId, onConver
     if (unreadIds.length) {
       const readAt = new Date().toISOString()
       await supabase.from('conversation_messages').update({ read_at: readAt }).in('id', unreadIds)
+      if (requestId !== messageLoadRequestRef.current) return
       setMessages(current => current.map(message => unreadIds.includes(message.id) ? { ...message, read_at: readAt } : message))
       setUnreadConversationIds(current => current.filter(id => id !== conversationId))
     }
