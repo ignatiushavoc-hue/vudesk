@@ -1,53 +1,30 @@
-# VUDesk account-deletion dependency audit
+# VUDesk account-deletion audit
 
-Status: staged implementation. Migrations 0054–0056 are applied in the project. Migration 0057 was applied successfully; it restores the moderation-aware public profile policy. The request queue, profile tombstones and shared-history foreign-key changes exist. Account deletion is not enabled in the frontend and the processor is not deployed.
+Status: immediate self-service deletion is implemented in the frontend and backed by the `process-account-deletion` Edge Function. The function must be deployed and its behavior verified in the Supabase project before relying on it in production.
 
-## Why direct Auth deletion is unsafe
+## Current flow
 
-The schema contains cascading relationships from `auth.users` and `public.profiles` into private account data and shared product records. Deleting Auth before changing those relationships can erase records belonging to other participants.
+1. The signed-in user enters their current password in Settings.
+2. The frontend reauthenticates with Supabase Auth.
+3. The frontend invokes `process-account-deletion` using the authenticated session.
+4. The function validates the bearer token with Supabase Auth and requires a recent authentication time (within five minutes).
+5. It removes the user's own files from `profile-media`, `portfolio-media`, and `application-media`.
+6. It closes the user's open jobs, archives their commission listings, anonymizes and hides their profile, then deletes their Supabase Auth identity.
 
-## Confirmed dependency map
+The function derives the user ID from the verified token. It accepts no user ID, request ID, or shared deletion secret from the browser. Supabase's built-in JWT gateway verification is disabled for this function in `supabase/config.toml` because the function performs its own token validation with `auth.getUser(token)` and recent-authentication check with `auth.getClaims(token)`.
 
-| Source | Dependent data | Deletion handling |
-|---|---|---|
-| `auth.users` | `profiles` | Migration 0055 removes the direct Auth FK; processor anonymizes and tombstones the profile. Migration 0057 ensures tombstones stay hidden and moderator-hidden profiles remain non-public. |
-| `profiles` | jobs and applications | Jobs are closed; application and job history are retained through the tombstoned profile. |
-| `profiles` | portfolio items, commissions, commission listings, commission requests | Profile remains as a tombstone; listings are archived; shared history is retained where schema permits. |
-| `commissions` | `commission_payments` | Retained because the commission and profile tombstone remain. |
-| `auth.users` | conversations, messages, application links | Migration 0056 moves shared identity references to profiles with nullable `ON DELETE SET NULL` references. |
-| `auth.users` | contact requests and reports | Migration 0056 moves shared participant/reporter references to profiles. |
-| `auth.users` | private contact methods, blocks, saved jobs, private user data, notifications | Account-owned data is expected to cascade on Auth deletion. |
-| `auth.users` | moderator membership | Membership ends with the deleted Auth identity; audit references are retained where nullable. |
+## Data retention
 
-## Storage path audit
+- The profile row is retained as a hidden tombstone so shared records can preserve their participant relationships.
+- Public jobs are closed and creator commission listings are archived.
+- Shared conversations, messages, reports, contact requests, commissions, and application history are not intentionally deleted by the function.
+- Personal media in the three user-owned storage prefixes is removed.
+- The legacy account-deletion request queue was retired by migration 0060. Migrations 0054–0059 remain in history; migration 0060 drops the queue and its request RPCs.
 
-The migrations establish these user-owned buckets and path conventions:
+Creator/client payment logging was removed separately in migration 0105. There is no commission payment ledger in the current design.
 
-- `profile-media`: public bucket; first path segment is the user's Auth UUID.
-- `portfolio-media`: private bucket; first path segment is the profile UUID.
-- `application-media`: private bucket; path is `{applicant_id}/{application_id}/...`.
+## Important failure boundary
 
-The processor recursively removes only the user's prefix in those three buckets. It does not remove legacy/shared message media. Application media metadata and portfolio item metadata are retained as historical records; their removed image objects are no longer available.
+Deletion is a multi-step operation, not a single database transaction. If a storage, database, or Auth operation fails, earlier cleanup steps may already have completed. In particular, if profile anonymization succeeds but Auth deletion fails, the user may need operator assistance before retrying. The function returns an error and logs the failure; it does not automatically roll back completed steps.
 
-## Trusted processor implementation
-
-The processor is committed at `supabase/functions/process-account-deletion/index.ts`. It claims one requested/reviewing request, removes user-owned storage objects, closes jobs, archives commission listings, anonymizes the profile (including clearing the legacy banner URL), then deletes the Auth identity. It retains shared conversations, reports, contact requests, commissions, payments and application history where the schema permits.
-
-`supabase/config.toml` disables Supabase's built-in JWT gateway check for this one function only. The function performs its own high-entropy bearer-secret check. This is required because the processor secret is not a Supabase user JWT.
-
-Required Edge Function secrets:
-
-- `SUPABASE_URL`
-- `SUPABASE_SERVICE_ROLE_KEY` — server-side only; never expose to the browser.
-- `ACCOUNT_DELETION_PROCESSOR_SECRET` — a separate long random secret.
-
-Migration 0057 restores the moderation-hidden predicate that migration 0055 accidentally omitted when replacing the public profile policy. Apply 0057 before proceeding.
-
-The processor has no scheduler and is not deployed automatically by GitHub. Deployment and invocation steps belong in `docs/account-deletion-operations.md`.
-
-## Safety boundary
-
-- No user-facing delete button or automatic scheduler is enabled.
-- Failed requests are not automatically retried. A trusted operator must inspect the failure and explicitly requeue only when Auth deletion has not already succeeded.
-- If Auth deletion succeeds but the final request-status update fails, the request has a null `user_id` and must be reconciled to completed manually. Do not requeue it.
-- The processor must be tested against a disposable account before production use, including storage, job/listing closure, conversation survival, report retention, commission/payment history and failure/recovery cases.
+Before production use, test the full flow with a disposable account containing profile media, portfolio media, application media, an open job, a commission listing, and shared conversation/report history. Confirm that only the target user's personal media is removed and shared records remain accessible to the other participant.
