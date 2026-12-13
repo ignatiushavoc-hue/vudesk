@@ -728,6 +728,8 @@ function CreatorProfileModal({ profile, jobs, onClose, onOpenJob }: { profile: P
 function ProfileEditorModal({ userId, onClose, onSaved }: { userId: string; onClose: () => void; onSaved: (profile: Profile) => void }) {
   const [form, setForm] = useState<{ display_name: string; imvu_username: string; avatar_url: string; bio: string; specialties: string[]; services: string[]; availability: 'available' | 'limited' | 'unavailable' }>({ display_name: '', imvu_username: '', avatar_url: '', bio: '', specialties: [], services: [], availability: 'available' })
   const [avatarPreviewUrl, setAvatarPreviewUrl] = useState<string | null>(null)
+  const initialAvatarPathRef = useRef<string | null>(null)
+  const pendingAvatarPathRef = useRef<string | null>(null)
   const [specialtyInput, setSpecialtyInput] = useState('')
   const [serviceInput, setServiceInput] = useState('')
   const [busy, setBusy] = useState(true)
@@ -746,6 +748,7 @@ function ProfileEditorModal({ userId, onClose, onSaved }: { userId: string; onCl
       if (loadError) setError(loadError.message)
       else {
         const path = profileMediaPath(data.avatar_url)
+        initialAvatarPathRef.current = path
         setForm({
           display_name: data.display_name ?? '', imvu_username: data.imvu_username ?? '',
           avatar_url: path ?? (data.avatar_url?.startsWith('http') ? data.avatar_url : ''), bio: data.bio ?? '',
@@ -761,6 +764,11 @@ function ProfileEditorModal({ userId, onClose, onSaved }: { userId: string; onCl
     void load()
     return () => { alive = false }
   }, [userId])
+
+  useEffect(() => () => {
+    const pendingPath = pendingAvatarPathRef.current
+    if (pendingPath && supabase) void supabase.storage.from('profile-media').remove([pendingPath])
+  }, [])
 
   const set = (key: 'display_name' | 'imvu_username' | 'avatar_url' | 'bio', value: string) => setForm(current => ({ ...current, [key]: value }))
   function addProfileTag(field: 'specialties' | 'services') {
@@ -791,9 +799,10 @@ function ProfileEditorModal({ userId, onClose, onSaved }: { userId: string; onCl
     }
     setUploading(kind)
     setError('')
-    const path = `${userId}/${kind}`
+    const extension = ({ 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp', 'image/gif': 'gif' } as Record<string, string>)[file.type]
+    const path = `${userId}/avatar/${crypto.randomUUID()}.${extension}`
     const { error: uploadError } = await supabase.storage.from('profile-media').upload(path, file, {
-      upsert: true,
+      upsert: false,
       contentType: file.type,
       cacheControl: '3600',
     })
@@ -804,10 +813,14 @@ function ProfileEditorModal({ userId, onClose, onSaved }: { userId: string; onCl
     }
     const { data: signed, error: signedError } = await supabase.storage.from('profile-media').createSignedUrl(path, 300)
     if (signedError || !signed?.signedUrl) {
+      await supabase.storage.from('profile-media').remove([path])
       setError(signedError?.message || 'The uploaded image could not be opened.')
       setUploading(null)
       return
     }
+    const previousPendingPath = pendingAvatarPathRef.current
+    if (previousPendingPath) await supabase.storage.from('profile-media').remove([previousPendingPath])
+    pendingAvatarPathRef.current = path
     set('avatar_url', path)
     setAvatarPreviewUrl(signed.signedUrl)
     setUploading(null)
@@ -815,9 +828,6 @@ function ProfileEditorModal({ userId, onClose, onSaved }: { userId: string; onCl
 
   async function removeProfileImage(kind: 'avatar') {
     if (!supabase) return
-    const path = `${userId}/${kind}`
-    const { error: removeError } = await supabase.storage.from('profile-media').remove([path])
-    if (removeError) { setError(removeError.message); return }
     set('avatar_url', '')
     setAvatarPreviewUrl(null)
   }
@@ -836,6 +846,12 @@ function ProfileEditorModal({ userId, onClose, onSaved }: { userId: string; onCl
       .select('id, display_name, imvu_username, avatar_url, bio, specialties, services, profile_visibility, availability')
       .single()
     if (saveError) { setError(saveError.message); setSaving(false); return }
+    const savedPath = payload.avatar_url
+    const pathsToRemove = [initialAvatarPathRef.current, pendingAvatarPathRef.current]
+      .filter((path): path is string => Boolean(path && path !== savedPath))
+    if (pathsToRemove.length) await supabase.storage.from('profile-media').remove(pathsToRemove)
+    initialAvatarPathRef.current = savedPath
+    pendingAvatarPathRef.current = null
     onSaved(await signProfileAvatar(data as Profile))
   }
 
