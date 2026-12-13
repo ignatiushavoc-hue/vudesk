@@ -96,24 +96,11 @@ update public.commission_requests cr
    );
 
 update public.job_applications a
-   set status = case
-     when exists (
-       select 1 from public.profiles p
-        where p.id = a.applicant_id and p.account_deleted_at is not null
-     ) then 'withdrawn'
-     else 'declined'
-   end
+   set status = 'withdrawn'
  where a.status in ('submitted', 'viewed', 'shortlisted', 'awaiting_response', 'connected')
-   and (
-     exists (
-       select 1 from public.profiles p
-        where p.id = a.applicant_id and p.account_deleted_at is not null
-     )
-     or exists (
-       select 1 from public.jobs j
-       join public.profiles p on p.id = j.poster_id
-        where j.id = a.job_id and p.account_deleted_at is not null
-     )
+   and exists (
+     select 1 from public.profiles p
+      where p.id = a.applicant_id and p.account_deleted_at is not null
    );
 
 comment on function public.disconnect_contacts_for_deleted_profile() is
