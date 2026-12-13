@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Flag, X } from 'lucide-react'
 import { supabase } from './lib/supabase'
+import ThemedSelect from './ThemedSelect'
 
 type ReportTargetType = 'job' | 'profile' | 'application' | 'message' | 'user'
 
@@ -58,9 +59,7 @@ export default function ReportDialog({ reporterId, targetType, targetId, onClose
       <h2 id="report-dialog-title">Report {targetType === 'job' ? 'listing' : targetType === 'profile' ? 'profile' : 'application'}</h2>
       <p>Tell us why this content should be reviewed. Reports are private and sent to the moderation team.</p>
       <label className="message-report-label" htmlFor="report-dialog-reason">Reason</label>
-      <select id="report-dialog-reason" value={reason} onChange={event => setReason(event.target.value)}>
-        {reasons.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
-      </select>
+      <ThemedSelect value={reason} onChange={setReason} ariaLabel="Report reason" options={reasons.map(([value,label]) => ({value,label}))}/>
       <label className="message-report-label" htmlFor="report-dialog-details">Additional details <span>Optional</span></label>
       <textarea id="report-dialog-details" value={details} onChange={event => setDetails(event.target.value)} maxLength={2000} rows={3} placeholder="Add context that may help us review this report."/>
       {error && <p className="form-error" role="alert">{error}</p>}
