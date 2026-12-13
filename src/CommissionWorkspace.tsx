@@ -42,6 +42,18 @@ export default function CommissionWorkspace({ userId, onMessage }: { userId: str
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const loadRequestRef = useRef(0)
 
+  useEffect(() => {
+    if (!createOpen) return
+    const previousBodyOverflow = document.body.style.overflow
+    const previousHtmlOverflow = document.documentElement.style.overflow
+    document.body.style.overflow = 'hidden'
+    document.documentElement.style.overflow = 'hidden'
+    return () => {
+      document.body.style.overflow = previousBodyOverflow
+      document.documentElement.style.overflow = previousHtmlOverflow
+    }
+  }, [createOpen])
+
   const load = useCallback(async () => {
     const requestId = ++loadRequestRef.current
     if (!supabase) { setError('VUDesk is not connected to its database.'); setBusy(false); return }
