@@ -452,6 +452,8 @@ export default function App() {
       return matchesTerm && (category === 'all' || job.category === category)
     }).sort((a, b) => sort === 'oldest' ? a.created_at.localeCompare(b.created_at) : b.created_at.localeCompare(a.created_at))
   }, [jobs, profileMap, search, category, sort])
+
+  useEffect(() => { setPageNumber(1) }, [search, category, sort])
   const talent = useMemo(() => {
     const term = search.trim().toLowerCase()
     return profiles.filter(profile => profile.profile_visibility === 'public' &&
