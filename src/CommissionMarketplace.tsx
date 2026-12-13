@@ -58,6 +58,18 @@ export default function CommissionMarketplace({ userId, onMessage, onSignIn }: {
   const [listingSearch, setListingSearch] = useState('')
   const [categoryFilter, setCategoryFilter] = useState('all')
 
+  useEffect(() => {
+    if (!listingOpen && !requesting) return
+    const previousBodyOverflow = document.body.style.overflow
+    const previousHtmlOverflow = document.documentElement.style.overflow
+    document.body.style.overflow = 'hidden'
+    document.documentElement.style.overflow = 'hidden'
+    return () => {
+      document.body.style.overflow = previousBodyOverflow
+      document.documentElement.style.overflow = previousHtmlOverflow
+    }
+  }, [listingOpen, requesting])
+
   const load = useCallback(async () => {
     if (!supabase) { setError('VUDesk is not connected to its database.'); setLoading(false); return }
     setLoading(true); setError('')
