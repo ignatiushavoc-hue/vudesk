@@ -6,7 +6,7 @@ Review type: repository and migration source inspection. This is not a live pene
 
 ## Current product
 
-VUDesk is an independent IMVU creative job board and creator discovery platform. It supports job discovery and posting, creator profiles and portfolios, applications, mutual contact requests, messaging, and reporting/moderation.
+VUDesk is an independent IMVU creative job board and creator discovery platform. It supports job discovery and posting, creator profiles and portfolios, applications, direct messaging, and reporting/moderation.
 
 Legacy commission management and public commission-request features remain in the codebase. They overlap with the newer job-board workflow; they have not been removed because the product decision is to finish and audit the website before deciding what to consolidate.
 
@@ -19,7 +19,7 @@ Legacy commission management and public commission-request features remain in th
 | Profiles | Profile editing, private avatar storage, specialties/services, availability, and public/hidden visibility are implemented. | Test storage ownership, signed URL expiry, replacement/removal, and privacy using separate accounts. |
 | Job board | Public discovery, search, category filtering, sorting, pagination, job detail, posting, and poster-side job management are implemented. Expired listings can be reopened. | Test every lifecycle transition and ensure closed/expired/hidden jobs cannot accept applications. |
 | Applications | Apply flow, work samples, external links, received/sent dashboards, status transitions, reporting and pagination are implemented. | Test upload cleanup, withdrawal/reapply constraints, concurrent actions, hidden application behavior, and all status changes. |
-| Mutual contact | Posters can request contact; applicants accept or decline; requests expire after seven days; enabled contact methods are shared only after acceptance. | Test revocation after disconnect, blocking, account hiding/deletion, and moderation. |
+| External contact exchange | No contact directory, saved contact methods, mutual requests, approvals or expiry timers. Users can voluntarily exchange details in their existing VUDesk conversations. | Verify messaging remains available from application workflows and blocking/reporting still protect users. |
 | Messaging | Shared inbox, realtime updates, read state, replies, edit/delete, typing indicators, blocking, and message/account reporting are implemented. Message file uploads have been retired. A hidden/deleted participant loses conversation access; the surviving participant retains history read access, but neither side can send new messages. | Test with separate accounts and mobile browsers; verify blocked pairs cannot send while existing conversation visibility follows account/moderation rules. |
 | Notifications | In-app notifications and unread navigation counts are implemented. Message notifications are intentionally not placed in the notification dropdown. | Verify each trigger, deduplication, read state and deep links. Email/push delivery is not implemented. |
 | Creator portfolios | Image and external-link portfolio items, visibility controls, ordering, edit/delete, and public display are implemented. | Test anonymous access, private bucket policies, signed URL expiry and mobile upload. |
@@ -30,7 +30,7 @@ Legacy commission management and public commission-request features remain in th
 
 ## Database and product clean-up
 
-The repository currently contains migrations `0001` through `0113`. The user has confirmed applying migrations through `0113` successfully. Repository presence alone is not proof of live schema state; the user's confirmation is the source for applied status.
+The repository currently contains migrations `0001` through `0114`. The user has confirmed applying migrations through `0113` successfully; `0114` is the next migration to apply and verify. Repository presence alone is not proof of live schema state; the user's confirmation is the source for applied status.
 
 Recent product clean-up migrations:
 - `0100`: removed saved jobs and the job-type column.
@@ -45,14 +45,14 @@ Recent product clean-up migrations:
 - `0110`: cancels pending contact requests when an application is declined or withdrawn, and persists lazy expiry when a recipient responds after the deadline.
 - `0111`: removes personal portfolio/work-sample metadata, closes active applications and commissions, cancels pending requests, and disconnects accepted contact sharing when an account is deleted.
 - `0112`: preserves read access to shared conversation history for the surviving participant while preventing new messages when the other account is hidden/deleted or the pair is blocked.
-- `0113`: preserves reported profile identity for moderation context after Auth deletion, keeps the Auth-linked suspension target null, and adds an audited content-restoration action.
+- `0113`: preserves reported profile identity for moderation context after Auth deletion, keeps the Auth-linked suspension target null, and adds an audited content-restoration action.\n- `0114`: retires mutual contact sharing, removes contact-method/request tables and related notifications, changes **Interested** to the application `awaiting_response` status, and preserves job-expiry processing.
 
 Do not edit already-applied migrations. Use new forward migrations for future database changes.
 
 ## Current release verification state
 
 - The user confirmed the latest Cloudflare Pages build passed after the recent frontend changes.
-- Migrations `0108` through `0113` were confirmed applied successfully by the user.
+- Migrations `0108` through `0113` were confirmed applied successfully by the user. Migration `0114` has been committed but is awaiting application and verification.
 - The `vudesk-expiration-processing` pg_cron job was verified active on `*/5 * * * *`; its run history returned `succeeded`.
 - The latest Cloudflare Pages build was confirmed passed after application reporting, account/contact lifecycle handling, conversation access, moderation restoration, shared themed dropdowns, scroll locking, browser-dialog removal, and dependency cleanup.
 - No automated test suite or test script is currently configured. The production build runs TypeScript checking followed by Vite.
@@ -60,7 +60,7 @@ Do not edit already-applied migrations. Use new forward migrations for future da
 
 ## Remaining work, in priority order
 
-1. Test authentication, profile editing, job posting, applications, contact exchange, messaging, blocking and reporting with at least two ordinary accounts.
+1. Test authentication, profile editing, job posting, applications, direct messaging, blocking and reporting with at least two ordinary accounts.
 2. Test moderator access and each moderation action with a separate moderator account.
 3. Test account deletion using a disposable account with profile, portfolio and application media plus shared conversations and reports.
 4. Test the entire site on a mobile browser and desktop, then fix responsive and interaction defects.
