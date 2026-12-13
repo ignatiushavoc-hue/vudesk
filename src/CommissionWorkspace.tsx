@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
 import { Clipboard, MessageCircle, Plus, RefreshCw, Wallet, X } from 'lucide-react'
 import { supabase } from './lib/supabase'
@@ -45,13 +45,16 @@ export default function CommissionWorkspace({ userId, onMessage }: { userId: str
   const [form, setForm] = useState(emptyForm)
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const [paymentForm, setPaymentForm] = useState({ amount: '', entry_type: 'payment', payment_method: '', reference: '', notes: '' })
+  const loadRequestRef = useRef(0)
 
   const load = useCallback(async () => {
+    const requestId = ++loadRequestRef.current
     if (!supabase) { setError('VUDesk is not connected to its database.'); setBusy(false); return }
     setBusy(true); setError('')
-    const { data, error: queryError } = await supabase.from('commissions').select('*')
+    const { data, error: queryError } = await supabase.from('commissions').select('id,creator_id,client_profile_id,title,description,client_name,client_imvu_username,status,source,amount,currency,due_date,delivery_url,created_at,updated_at')
       .or(`creator_id.eq.${userId},client_profile_id.eq.${userId}`)
       .order('updated_at', { ascending: false })
+    if (requestId !== loadRequestRef.current) return
     if (queryError) { setError(queryError.message); setItems([]); setBusy(false); return }
     const rows = (data ?? []) as Commission[]
     setItems(rows)
@@ -62,9 +65,10 @@ export default function CommissionWorkspace({ userId, onMessage }: { userId: str
       supabase.from('commission_requests').select('id', { count: 'exact', head: true }).eq('creator_id', userId).eq('status', 'submitted'),
       supabase.from('commission_listings').select('id', { count: 'exact', head: true }).eq('creator_id', userId).eq('status', 'published'),
       owned.length
-        ? supabase.from('commission_payments').select('*').in('commission_id', owned).order('recorded_at', { ascending: false })
+        ? supabase.from('commission_payments').select('id,commission_id,entry_type,amount,payment_method,reference,recorded_at').in('commission_id', owned).order('recorded_at', { ascending: false })
         : Promise.resolve({ data: [], error: null } as any),
     ])
+    if (requestId !== loadRequestRef.current) return
     if (requestCount.error || listingCount.error || paymentResult.error) {
       setError(requestCount.error?.message ?? listingCount.error?.message ?? paymentResult.error?.message ?? 'Could not load workspace data.')
     }
@@ -110,7 +114,7 @@ export default function CommissionWorkspace({ userId, onMessage }: { userId: str
       client_name: form.client_name.trim(), client_imvu_username: form.client_imvu_username.trim() || null,
       amount: form.amount ? Number(form.amount) : null, currency: form.currency,
       due_date: form.due_date || null,
-    }).select('*').single()
+    }).select('id,creator_id,client_profile_id,title,description,client_name,client_imvu_username,status,source,amount,currency,due_date,delivery_url,created_at,updated_at').single()
     setSaving(false)
     if (insertError || !data) { setError(insertError?.message ?? 'Could not create this commission.'); return }
     setItems(current => [data as Commission, ...current]); setForm(emptyForm); setCreateOpen(false); setSelectedId(data.id)
@@ -119,7 +123,7 @@ export default function CommissionWorkspace({ userId, onMessage }: { userId: str
   async function updateStatus(item: Commission, status: string) {
     if (!supabase || item.creator_id !== userId) return
     setSaving(true); setError(''); setNotice('')
-    const { data, error: updateError } = await supabase.from('commissions').update({ status }).eq('id', item.id).select('*').single()
+    const { data, error: updateError } = await supabase.from('commissions').update({ status }).eq('id', item.id).select('id,creator_id,client_profile_id,title,description,client_name,client_imvu_username,status,source,amount,currency,due_date,delivery_url,created_at,updated_at').single()
     setSaving(false)
     if (updateError || !data) { setError(updateError?.message ?? 'Could not update the commission.'); return }
     setItems(current => current.map(row => row.id === item.id ? data as Commission : row))
