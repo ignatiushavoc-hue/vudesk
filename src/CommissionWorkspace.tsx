@@ -18,7 +18,6 @@ type Commission = {
   created_at: string
   updated_at: string
 }
-type Payment = { id: string; commission_id: string; entry_type: 'payment' | 'refund'; amount: number; payment_method: string | null; reference: string | null; recorded_at: string }
 type WorkspaceStats = { active: number; completed: number; pendingRequests: number; publishedListings: number }
 const statuses = [
   ['request_submitted', 'Request submitted'], ['under_review', 'Under review'], ['creator_selected', 'Creator selected'],
@@ -33,7 +32,6 @@ const emptyForm = { title: '', description: '', client_name: '', client_imvu_use
 
 export default function CommissionWorkspace({ userId, onMessage }: { userId: string; onMessage: (commissionId: string) => void }) {
   const [items, setItems] = useState<Commission[]>([])
-  const [payments, setPayments] = useState<Payment[]>([])
   const [stats, setStats] = useState<WorkspaceStats>({ active: 0, completed: 0, pendingRequests: 0, publishedListings: 0 })
   const [busy, setBusy] = useState(true)
   const [saving, setSaving] = useState(false)
@@ -42,9 +40,7 @@ export default function CommissionWorkspace({ userId, onMessage }: { userId: str
   const [createOpen, setCreateOpen] = useState(false)
   const [form, setForm] = useState(emptyForm)
   const [selectedId, setSelectedId] = useState<string | null>(null)
-  const [paymentForm, setPaymentForm] = useState({ amount: '', entry_type: 'payment', payment_method: '', reference: '', notes: '' })
   const loadRequestRef = useRef(0)
-  const paymentRequestRef = useRef(0)
 
   const load = useCallback(async () => {
     const requestId = ++loadRequestRef.current
@@ -77,20 +73,6 @@ export default function CommissionWorkspace({ userId, onMessage }: { userId: str
 
   useEffect(() => { void load() }, [load])
   useEffect(() => {
-    const requestId = ++paymentRequestRef.current
-    if (!supabase || !selectedId) { setPayments([]); return }
-    const selectedItem = items.find(item => item.id === selectedId)
-    if (!selectedItem || selectedItem.creator_id !== userId) { setPayments([]); return }
-    supabase.from('commission_payments').select('id,commission_id,entry_type,amount,payment_method,reference,recorded_at')
-      .eq('commission_id', selectedId).order('recorded_at', { ascending: false })
-      .then(({ data, error: paymentError }) => {
-        if (requestId !== paymentRequestRef.current) return
-        if (paymentError) { setError(paymentError.message); setPayments([]); return }
-        setPayments((data ?? []) as Payment[])
-      })
-    return () => { paymentRequestRef.current++ }
-  }, [items, selectedId, userId])
-  useEffect(() => {
     const token = new URLSearchParams(window.location.search).get('commission_invite')
     if (!token || !supabase) return
     const db = supabase
@@ -109,8 +91,6 @@ export default function CommissionWorkspace({ userId, onMessage }: { userId: str
   }, [load])
 
   const selected = useMemo(() => items.find(item => item.id === selectedId) ?? null, [items, selectedId])
-  const selectedPayments = useMemo(() => selected ? payments.filter(payment => payment.commission_id === selected.id) : [], [payments, selected])
-  const balance = selectedPayments.reduce((sum, payment) => sum + (payment.entry_type === 'refund' ? -Number(payment.amount) : Number(payment.amount)), 0)
 
   async function createCommission(event: FormEvent) {
     event.preventDefault()
@@ -143,7 +123,7 @@ export default function CommissionWorkspace({ userId, onMessage }: { userId: str
     setSaving(false)
     if (reopenError) { setError(reopenError.message); return }
     setItems(current => current.map(row => row.id === item.id ? { ...row, status: 'discussion', updated_at: new Date().toISOString() } : row))
-    setNotice('Commission reopened and moved to Discussion. Its payment history is unchanged.')
+    setNotice('Commission reopened and moved to Discussion.')
   }
 
   async function makeInvite(item: Commission) {
@@ -157,26 +137,9 @@ export default function CommissionWorkspace({ userId, onMessage }: { userId: str
     catch { setNotice(link) }
   }
 
-  async function addPayment(event: FormEvent) {
-    event.preventDefault()
-    if (!supabase || !selected || selected.creator_id !== userId) return
-    const amount = Number(paymentForm.amount)
-    if (!Number.isFinite(amount) || amount <= 0) { setError('Enter an amount greater than zero.'); return }
-    setSaving(true); setError(''); setNotice('')
-    const { error: insertError } = await supabase.from('commission_payments').insert({
-      commission_id: selected.id, amount, entry_type: paymentForm.entry_type,
-      payment_method: paymentForm.payment_method.trim() || null, reference: paymentForm.reference.trim() || null,
-      notes: paymentForm.notes.trim() || null,
-    })
-    setSaving(false)
-    if (insertError) { setError(insertError.message); return }
-    setPaymentForm({ amount: '', entry_type: 'payment', payment_method: '', reference: '', notes: '' })
-    setNotice('Payment record saved. This records an amount exchanged directly between you and the client; VUDesk does not process it.')
-    await load()
-  }
 
   return <section className="commission-workspace">
-    <div className="commission-heading"><div><h1>Commissions</h1><p>Keep track of projects, clients, progress and payment records.</p></div><div className="commission-heading-actions"><button className="commission-secondary" onClick={() => void load()} disabled={busy}><RefreshCw size={15}/> Refresh</button><button className="post-button" onClick={() => { setCreateOpen(true); setError(''); setNotice('') }}><Plus size={16}/> New commission</button></div></div>
+    <div className="commission-heading"><div><h1>Commissions</h1><p>Keep track of projects, clients and progress.</p></div><div className="commission-heading-actions"><button className="commission-secondary" onClick={() => void load()} disabled={busy}><RefreshCw size={15}/> Refresh</button><button className="post-button" onClick={() => { setCreateOpen(true); setError(''); setNotice('') }}><Plus size={16}/> New commission</button></div></div>
     {error && <div className="commission-alert commission-error" role="alert">{error}</div>}
     {notice && <div className="commission-alert commission-notice" role="status">{notice}</div>}
     <div className="commission-overview" aria-label="Creator workspace overview">
@@ -201,10 +164,7 @@ export default function CommissionWorkspace({ userId, onMessage }: { userId: str
               {!item.client_profile_id && <button className="commission-secondary" disabled={saving} onClick={() => void makeInvite(item)}><Clipboard size={15}/> Copy client invitation</button>}
               {item.client_profile_id && <><span className="commission-linked">Client account connected</span><button className="commission-secondary" onClick={() => onMessage(item.id)}><MessageCircle size={15}/> Open messages</button></>}
             </div>
-            <div className="commission-payments"><div className="commission-subheading"><h3>Payment records</h3><span>Net recorded: {money(balance, item.currency)}</span></div>
-              {selectedPayments.length ? <div className="commission-payment-list">{selectedPayments.map(payment => <div className="commission-payment-row" key={payment.id}><span>{payment.entry_type === 'refund' ? 'Refund' : 'Payment'} · {new Date(payment.recorded_at).toLocaleDateString()}</span><strong>{payment.entry_type === 'refund' ? '−' : '+'}{money(Number(payment.amount), item.currency)}</strong>{payment.payment_method && <small>{payment.payment_method}</small>}{payment.reference && <small>Ref: {payment.reference}</small>}</div>)}</div> : <p className="commission-muted">No payment records yet.</p>}
-              <form className="commission-payment-form" onSubmit={event => void addPayment(event)}><div className="commission-form-grid"><label>Entry type<select value={paymentForm.entry_type} onChange={event => setPaymentForm(current => ({ ...current, entry_type: event.target.value }))}><option value="payment">Payment received</option><option value="refund">Refund issued</option></select></label><label>Amount<input type="number" min="0.01" step="0.01" required value={paymentForm.amount} onChange={event => setPaymentForm(current => ({ ...current, amount: event.target.value }))}/></label><label>Method<input value={paymentForm.payment_method} onChange={event => setPaymentForm(current => ({ ...current, payment_method: event.target.value }))} placeholder="e.g. PayPal, bank transfer"/></label><label>Reference<input value={paymentForm.reference} onChange={event => setPaymentForm(current => ({ ...current, reference: event.target.value }))} placeholder="Optional transaction reference"/></label></div><label>Notes<textarea rows={2} value={paymentForm.notes} onChange={event => setPaymentForm(current => ({ ...current, notes: event.target.value }))} placeholder="Optional private note"/></label><button className="post-button" type="submit" disabled={saving}>Save payment record</button></form>
-            </div>
+
           </> : <div className="commission-client-note"><p>This commission is managed by the creator. You can message them to discuss its status or payment. VUDesk does not collect or hold commission payments.</p><button className="commission-secondary" onClick={() => onMessage(item.id)}><MessageCircle size={15}/> Open messages</button></div>}
         </div>}
       </article>)}</div>}
