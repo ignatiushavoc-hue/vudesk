@@ -10,6 +10,7 @@ import CommissionWorkspace from './CommissionWorkspace'
 import CommissionMarketplace from './CommissionMarketplace'
 import ModerationDashboard from './ModerationDashboard'
 import PortfolioManager, { CreatorPortfolio } from './PortfolioManager'
+import ReportDialog from './ReportDialog'
 import { supabase } from './lib/supabase'
 import { profileMediaPath, signProfileAvatar, signProfileAvatars } from './lib/profileMedia'
 import { ArrowUpRight, Search, SlidersHorizontal, BriefcaseBusiness, Plus, X, ChevronLeft, ChevronRight, Clock3, LogOut, UserRound, Menu, Settings, Bell, MessageCircle, ShieldCheck, RefreshCw } from 'lucide-react'
@@ -120,6 +121,7 @@ export default function App() {
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false)
   const [selectedJob, setSelectedJob] = useState<Job | null>(null)
   const [selectedCreator, setSelectedCreator] = useState<Profile | null>(null)
+  const [reportTarget, setReportTarget] = useState<{ type: 'job' | 'profile'; id: string } | null>(null)
   const [applicationCheck, setApplicationCheck] = useState<'idle' | 'checking' | 'eligible' | 'applied' | 'error'>('idle')
   const [existingApplicationId, setExistingApplicationId] = useState<string | null>(null)
   const [profileMenu, setProfileMenu] = useState(false)
@@ -587,12 +589,12 @@ export default function App() {
       {page !== 'messages' && page !== 'commissions' && <footer className="site-footer"><span>VUDesk is an independent platform and is not affiliated with IMVU.</span><span>Find the work. Find your people.</span></footer>}
     </main>
 
-    {selectedCreator && <CreatorProfileModal profile={selectedCreator} jobs={jobs.filter(job => job.poster_id === selectedCreator.id && job.status === 'open')} onClose={() => setSelectedCreator(null)} onOpenJob={job => { setSelectedCreator(null); setSelectedJob(job) }}/>}
+    {selectedCreator && <CreatorProfileModal profile={selectedCreator} jobs={jobs.filter(job => job.poster_id === selectedCreator.id && job.status === 'open')} onClose={() => setSelectedCreator(null)} onOpenJob={job => { setSelectedCreator(null); setSelectedJob(job) }} onReport={() => setReportTarget({ type: 'profile', id: selectedCreator.id })} canReport={Boolean(session && session.user.id !== selectedCreator.id)}/>}
     {selectedJob && <div className="detail-backdrop" onMouseDown={e => { if (e.target === e.currentTarget) setSelectedJob(null) }}>
       <section className="job-detail job-detail-redesign" role="dialog" aria-modal="true" aria-labelledby="job-detail-title">
         <div className="job-detail-topline">
           <span className="job-category detail-category">{categoryName(selectedJob.category)}</span>
-          <button className="detail-close" onClick={() => setSelectedJob(null)} aria-label="Close job details"><X size={18}/></button>
+          <div className="job-detail-top-actions">{session && session.user.id !== selectedJob.poster_id && <button type="button" className="outline-button" onClick={() => setReportTarget({ type: 'job', id: selectedJob.id })}>Report listing</button>}<button className="detail-close" onClick={() => setSelectedJob(null)} aria-label="Close job details"><X size={18}/></button></div>
         </div>
         <h2 id="job-detail-title">{selectedJob.title}</h2>
         {(() => {
@@ -624,6 +626,7 @@ export default function App() {
     {profileEditOpen && session && <ProfileEditorModal userId={session.user.id} onClose={() => { setProfileEditOpen(false); setProfileMenu(false) }} onSaved={profile => { setProfiles(current => [...current.filter(item => item.id !== profile.id), profile]); setProfileEditOpen(false); setProfileMenu(false) }} />}
     {postOpen && <PostJobModal onClose={() => setPostOpen(false)} onCreated={job => { setJobs(current => [job, ...current]); setPostOpen(false); setSelectedJob(job) }} userId={session!.user.id} />}
     {applyOpen && selectedJob && session && <ApplyModal job={selectedJob} userId={session.user.id} onClose={() => setApplyOpen(false)} onSubmitted={() => { setApplyOpen(false); setSelectedJob(null) }}/>}
+    {reportTarget && session && <ReportDialog reporterId={session.user.id} targetType={reportTarget.type} targetId={reportTarget.id} onClose={() => setReportTarget(null)}/>}
   </div>
 }
 
@@ -701,7 +704,7 @@ function MyJobs({ userId }: { userId: string }) {
 
 
 
-function CreatorProfileModal({ profile, jobs, onClose, onOpenJob }: { profile: Profile; jobs: Job[]; onClose: () => void; onOpenJob: (job: Job) => void }) {
+function CreatorProfileModal({ profile, jobs, onClose, onOpenJob, onReport, canReport }: { profile: Profile; jobs: Job[]; onClose: () => void; onOpenJob: (job: Job) => void; onReport: () => void; canReport: boolean }) {
   const availability = profile.availability ?? 'available'
   const availabilityLabel = availability === 'limited' ? 'Limited availability' : availability === 'unavailable' ? 'Unavailable' : 'Available'
   return <div className="detail-backdrop creator-profile-backdrop" onMouseDown={event => { if (event.target === event.currentTarget) onClose() }}>
@@ -720,7 +723,7 @@ function CreatorProfileModal({ profile, jobs, onClose, onOpenJob }: { profile: P
           {jobs.length ? jobs.map(job => <button type="button" className="creator-profile-job" key={job.id} onClick={() => onOpenJob(job)}><span><strong>{job.title}</strong><small>{categoryName(job.category)}</small></span><span className="creator-profile-job-budget">{money(job)} <ArrowUpRight size={14}/></span></button>) : <p className="creator-profile-muted">No open job listings from this creator.</p>}
         </section>
       </div>
-      <div className="creator-profile-foot"><span>Public VUDesk profile</span><button type="button" className="outline-button" onClick={onClose}>Close profile</button></div>
+      <div className="creator-profile-foot"><span>Public VUDesk profile</span><div>{canReport && <button type="button" className="outline-button" onClick={onReport}>Report profile</button>}<button type="button" className="outline-button" onClick={onClose}>Close profile</button></div></div>
     </section>
   </div>
 }
