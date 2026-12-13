@@ -81,15 +81,22 @@ export default function ApplicationsDashboard({ userId, selectedApplicationId, o
     const postedJobs = (jobsResult.data ?? []) as PostedJob[]
     setJobs(postedJobs)
     const applicationRows = applicationsResult.data
-    const count = applicationsResult.count
+    const count = applicationsResult.count ?? 0
+    const lastPage = Math.max(0, Math.ceil(count / pageSize) - 1)
+    if (page > lastPage) {
+      setReceivedPage(lastPage)
+      void load(false, lastPage, listingFilter)
+      return
+    }
+    if (!postedJobs.length) setReceivedPage(0)
     if (!postedJobs.length || !applicationRows?.length) {
       setItems([])
-      setReceivedCount(count ?? 0)
+      setReceivedCount(count)
       setReceivedHasMore(false)
       setBusy(false)
       return
     }
-    setReceivedCount(count ?? 0)
+    setReceivedCount(count)
     setReceivedHasMore(offset + (applicationRows ?? []).length < (count ?? 0))
     const applications = (applicationRows ?? []) as Application[]
     if (!applications.length) { setItems([]); setBusy(false); return }
