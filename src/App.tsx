@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
 import type { Session } from '@supabase/supabase-js'
 import AuthScreen from './AuthScreen'
@@ -637,29 +637,40 @@ function MyJobs({ userId }: { userId: string }) {
   const [error, setError] = useState('')
   const [editing, setEditing] = useState<Job | null>(null)
   const [busyId, setBusyId] = useState<string | null>(null)
+  const loadRequestRef = useRef(0)
+  const loadingMoreRef = useRef(false)
 
   const load = async () => {
+    const requestId = ++loadRequestRef.current
+    loadingMoreRef.current = false
+    setLoadingMore(false)
     if (!supabase) { setError('Database connection is unavailable.'); setLoading(false); return }
     setLoading(true); setError('')
     const { data, error: queryError, count } = await supabase.from('jobs')
       .select('id, poster_id, title, category, description, requirements, skills, budget_type, budget_min, budget_max, budget_currency, positions_count, status, published_at, created_at', { count: 'exact' })
       .eq('poster_id', userId).order('created_at', { ascending: false }).order('id', { ascending: true }).range(0, 49)
+    if (requestId !== loadRequestRef.current) return
     if (queryError) setError(queryError.message)
     else { setJobs((data ?? []) as Job[]); setJobsTotal(count ?? 0) }
     setLoading(false)
   }
 
   const loadMore = async () => {
-    if (!supabase || loadingMore || jobs.length >= jobsTotal) return
+    if (!supabase || loadingMoreRef.current || loadingMore || jobs.length >= jobsTotal) return
+    const requestId = loadRequestRef.current
+    const offset = jobs.length
+    loadingMoreRef.current = true
     setLoadingMore(true)
     const { data, error: queryError } = await supabase.from('jobs')
       .select('id, poster_id, title, category, description, requirements, skills, budget_type, budget_min, budget_max, budget_currency, positions_count, status, published_at, created_at')
-      .eq('poster_id', userId).order('created_at', { ascending: false }).order('id', { ascending: true }).range(jobs.length, jobs.length + 49)
+      .eq('poster_id', userId).order('created_at', { ascending: false }).order('id', { ascending: true }).range(offset, offset + 49)
+    if (requestId !== loadRequestRef.current) return
     if (queryError) setError(queryError.message)
     else setJobs(current => {
       const existing = new Set(current.map(job => job.id))
       return [...current, ...((data ?? []) as Job[]).filter(job => !existing.has(job.id))]
     })
+    loadingMoreRef.current = false
     setLoadingMore(false)
   }
 
