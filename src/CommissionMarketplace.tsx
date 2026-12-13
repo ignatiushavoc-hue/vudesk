@@ -61,9 +61,13 @@ export default function CommissionMarketplace({ userId, onMessage, onSignIn }: {
   const load = useCallback(async () => {
     if (!supabase) { setError('VUDesk is not connected to its database.'); setLoading(false); return }
     setLoading(true); setError('')
-    const listingQuery = supabase.from('commission_listings').select('*').order('created_at', { ascending: false }).limit(100)
+    const listingQuery = supabase.from('commission_listings')
+      .select('id,creator_id,title,description,category,pricing_type,price,currency,turnaround_days,status,form_questions,created_at,updated_at')
+      .order('created_at', { ascending: false }).order('id', { ascending: true }).limit(100)
     const requestQuery = userId
-      ? supabase.from('commission_requests').select('*').order('created_at', { ascending: false }).limit(100)
+      ? supabase.from('commission_requests')
+        .select('id,listing_id,creator_id,client_id,message,budget,currency,status,response_note,linked_commission_id,created_at,answers')
+        .order('created_at', { ascending: false }).order('id', { ascending: true }).limit(100)
       : Promise.resolve({ data: [], error: null } as any)
     const [listingResult, requestResult] = await Promise.all([listingQuery, requestQuery])
     const loadErrors = [listingResult.error, requestResult.error].filter(Boolean)
@@ -78,7 +82,8 @@ export default function CommissionMarketplace({ userId, onMessage, onSignIn }: {
     const missingListingIds = referencedListingIds.filter(id => !listingRows.some(row => row.id === id))
     let relatedListings: Listing[] = []
     if (missingListingIds.length) {
-      const { data: relatedRows, error: relatedError } = await supabase.from('commission_listings').select('*').in('id', missingListingIds)
+      const { data: relatedRows, error: relatedError } = await supabase.from('commission_listings')
+        .select('id,creator_id,title,description,category,pricing_type,price,currency,turnaround_days,status,form_questions,created_at,updated_at').in('id', missingListingIds)
       if (relatedError) setError(relatedError.message)
       relatedListings = (relatedRows ?? []) as Listing[]
     }
