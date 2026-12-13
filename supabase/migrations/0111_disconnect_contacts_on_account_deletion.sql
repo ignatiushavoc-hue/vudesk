@@ -12,6 +12,12 @@ set search_path = ''
 as $function$
 begin
   if old.account_deleted_at is null and new.account_deleted_at is not null then
+
+    delete from public.portfolio_items
+     where user_id = new.id;
+
+    delete from public.job_application_media
+     where applicant_id = new.id;
     update public.contact_requests
        set status = 'cancelled',
            responded_at = coalesce(responded_at, now())
@@ -59,6 +65,18 @@ create trigger profiles_disconnect_deleted_contacts
 -- Reconcile any existing deleted-profile records before the scheduled expiry
 -- worker next processes them.
 select pg_catalog.set_config('request.jwt.claim.role', 'service_role', true);
+
+delete from public.portfolio_items pi
+ where exists (
+   select 1 from public.profiles p
+    where p.id = pi.user_id and p.account_deleted_at is not null
+ );
+
+delete from public.job_application_media m
+ where exists (
+   select 1 from public.profiles p
+    where p.id = m.applicant_id and p.account_deleted_at is not null
+ );
 
 update public.contact_requests cr
    set status = 'cancelled',
