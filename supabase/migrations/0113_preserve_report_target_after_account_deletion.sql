@@ -9,6 +9,24 @@ alter table public.reports
   add column if not exists target_profile_id uuid
     references public.profiles(id) on delete set null;
 
+update public.reports r
+   set target_profile_id = p.id
+  from public.profiles p
+ where r.target_profile_id is null
+   and p.id = case
+     when r.target_type in ('profile', 'user') then r.target_id
+     when r.target_type = 'job' then (
+       select j.poster_id from public.jobs j where j.id = r.target_id
+     )
+     when r.target_type = 'application' then (
+       select a.applicant_id from public.job_applications a where a.id = r.target_id
+     )
+     when r.target_type = 'message' then (
+       select m.sender_id from public.conversation_messages m where m.id = r.target_id
+     )
+     else null
+   end;
+
 create or replace function public.prepare_vudesk_report()
 returns trigger
 language plpgsql
