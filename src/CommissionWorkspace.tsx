@@ -57,8 +57,6 @@ export default function CommissionWorkspace({ userId, onMessage }: { userId: str
     if (queryError) { setError(queryError.message); setItems([]); setBusy(false); return }
     const rows = (data ?? []) as Commission[]
     setItems(rows)
-    const creatorRows = rows.filter(row => row.creator_id === userId)
-    const owned = creatorRows.map(row => row.id)
     // Summary counts and payment history do not depend on one another.
     const [requestCount, listingCount] = await Promise.all([
       supabase.from('commission_requests').select('id', { count: 'exact', head: true }).eq('creator_id', userId).eq('status', 'submitted'),
