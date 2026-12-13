@@ -175,6 +175,11 @@ export default function MessagingInbox({ userId, initialConversationId, onConver
       setIsBlockedPair(Boolean(pairBlock.data))
       setCanSendMessages(!sendPermission.error && Boolean(sendPermission.data))
       setCheckingSendPermission(false)
+    }).catch(() => {
+      if (!alive) return
+      setCanSendMessages(false)
+      setCheckingSendPermission(false)
+      setError('Could not verify messaging permissions. Refresh and try again.')
     })
     return () => { alive = false }
   }, [userId, otherId, selectedId])
