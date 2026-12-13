@@ -162,6 +162,7 @@ begin
       'requirements', j.requirements,
       'category', j.category,
       'status', j.status,
+      'moderation_hidden', j.moderation_hidden,
       'created_at', j.created_at,
       'poster_id', j.poster_id
     ) into v_context
@@ -175,6 +176,7 @@ begin
       'specialties', p.specialties,
       'services', p.services,
       'profile_visibility', p.profile_visibility,
+      'moderation_hidden', p.moderation_hidden,
       'created_at', p.created_at
     ) into v_context
       from public.profiles p where p.id = v_report.target_id;
@@ -183,6 +185,7 @@ begin
     select jsonb_build_object(
       'introduction', a.introduction,
       'status', a.status,
+      'moderation_hidden', a.moderation_hidden,
       'created_at', a.created_at,
       'job_title', j.title,
       'job_id', j.id,
@@ -228,6 +231,78 @@ $function$;
 revoke all on function public.get_vudesk_report_context(uuid)
   from public, anon;
 grant execute on function public.get_vudesk_report_context(uuid)
+  to authenticated;
+
+create or replace function public.restore_vudesk_report_content(
+  p_report_id uuid,
+  p_moderator_notes text default null
+)
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $function$
+declare
+  v_report public.reports%rowtype;
+  v_actor uuid := auth.uid();
+  v_restored boolean := false;
+begin
+  if v_actor is null or not public.is_vudesk_moderator() then
+    raise exception 'Moderator access is required.';
+  end if;
+
+  if p_moderator_notes is not null and char_length(p_moderator_notes) > 2000 then
+    raise exception 'Moderator notes are too long.';
+  end if;
+
+  select * into v_report
+    from public.reports
+   where id = p_report_id
+   for update;
+
+  if not found then
+    raise exception 'Report not found.';
+  end if;
+
+  if v_report.target_type = 'job' then
+    update public.jobs
+       set moderation_hidden = false
+     where id = v_report.target_id
+       and moderation_hidden = true;
+    v_restored := found;
+
+  elsif v_report.target_type = 'profile' then
+    update public.profiles
+       set moderation_hidden = false
+     where id = v_report.target_id
+       and moderation_hidden = true;
+    v_restored := found;
+
+  elsif v_report.target_type = 'application' then
+    update public.job_applications
+       set moderation_hidden = false
+     where id = v_report.target_id
+       and moderation_hidden = true;
+    v_restored := found;
+
+  else
+    raise exception 'This report type does not support content restoration.';
+  end if;
+
+  if not v_restored then
+    raise exception 'The reported content is not currently hidden or no longer exists.';
+  end if;
+
+  insert into public.moderation_actions
+    (moderator_id, report_id, target_type, target_id, action, notes)
+  values
+    (v_actor, v_report.id, v_report.target_type, v_report.target_id, 'content_restored', p_moderator_notes);
+end;
+$function$;
+
+revoke all on function public.restore_vudesk_report_content(uuid, text)
+  from public, anon;
+grant execute on function public.restore_vudesk_report_content(uuid, text)
   to authenticated;
 
 comment on column public.reports.target_profile_id is
