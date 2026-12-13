@@ -34,11 +34,6 @@ select cron.schedule(
   'select public.run_vudesk_expirations();'
 );
 
-select cron.schedule(
-  'vudesk-cron-history-cleanup',
-  '0 0 * * *',
-  'delete from cron.job_run_details where end_time < now() - interval ''7 days'';'
-);
 
 comment on function public.run_vudesk_expirations() is
   'Private pg_cron entry point for scheduled VUDesk expiry processing. Only the postgres role may execute it.';
