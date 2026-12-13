@@ -23,6 +23,11 @@ begin
      where status = 'accepted'
        and disconnected_at is null
        and (requester_id = new.id or recipient_id = new.id);
+
+    update public.commission_requests
+       set status = case when client_id = new.id then 'withdrawn' else 'declined' end
+     where status = 'submitted'
+       and (client_id = new.id or creator_id = new.id);
   end if;
 
   return new;
@@ -63,6 +68,21 @@ update public.contact_requests cr
        where p.id in (cr.requester_id, cr.recipient_id)
          and p.account_deleted_at is not null
     );
+
+update public.commission_requests cr
+   set status = case
+     when exists (
+       select 1 from public.profiles p
+        where p.id = cr.client_id and p.account_deleted_at is not null
+     ) then 'withdrawn'
+     else 'declined'
+   end
+ where cr.status = 'submitted'
+   and exists (
+     select 1 from public.profiles p
+      where p.id in (cr.client_id, cr.creator_id)
+        and p.account_deleted_at is not null
+   );
 
 comment on function public.disconnect_contacts_for_deleted_profile() is
   'Cancels pending and disconnects accepted mutual-contact requests when a profile is tombstoned by account deletion, retaining request history without leaving active contact sharing.';
