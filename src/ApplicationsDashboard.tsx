@@ -151,8 +151,15 @@ export default function ApplicationsDashboard({ userId, selectedApplicationId, o
       .eq('applicant_id', userId).order('created_at', { ascending: false }).order('id', { ascending: true }).range(offset, offset + pageSize - 1)
     if (requestId !== sentLoadRequestRef.current) return
     if (sentError) { setError(sentError.message); setSentBusy(false); return }
-    setSentCount(count ?? 0)
-    setSentHasMore(offset + (data ?? []).length < (count ?? 0))
+    const total = count ?? 0
+    const lastPage = Math.max(0, Math.ceil(total / pageSize) - 1)
+    if (page > lastPage) {
+      setSentPage(lastPage)
+      void loadSentApplications(false, lastPage)
+      return
+    }
+    setSentCount(total)
+    setSentHasMore(offset + (data ?? []).length < total)
     const applications = (data ?? []) as Application[]
     if (!applications.length) { setSentItems([]); setSentBusy(false); return }
     const jobIds = [...new Set(applications.map(application => application.job_id))]
