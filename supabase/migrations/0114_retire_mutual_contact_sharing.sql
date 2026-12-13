@@ -246,9 +246,7 @@ security definer
 set search_path = ''
 as $function$
 declare
-  v_contact_reminders integer := 0;
   v_job_reminders integer := 0;
-  v_contacts_expired integer := 0;
   v_jobs_expired integer := 0;
 begin
   with due as (
@@ -288,9 +286,7 @@ begin
   select count(*)::integer into v_jobs_expired from expired;
 
   return jsonb_build_object(
-    'contact_request_reminders_created', v_contact_reminders,
     'job_expiry_reminders_created', v_job_reminders,
-    'contact_requests_expired', v_contacts_expired,
     'jobs_expired', v_jobs_expired
   );
 end;
