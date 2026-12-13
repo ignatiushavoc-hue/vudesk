@@ -790,7 +790,7 @@ function ProfileEditorModal({ userId, onClose, onSaved }: { userId: string; onCl
     setForm(current => ({ ...current, [field]: current[field].filter(item => item !== value) }))
   }
 
-  async function uploadProfileImage(kind: 'avatar', file?: File) {
+  async function uploadProfileImage(file?: File) {
     if (!file || !supabase) return
     if (!['image/jpeg', 'image/png', 'image/webp', 'image/gif'].includes(file.type)) {
       setError('Choose a JPG, PNG, WebP or GIF image.')
@@ -829,7 +829,7 @@ function ProfileEditorModal({ userId, onClose, onSaved }: { userId: string; onCl
     setUploading(null)
   }
 
-  async function removeProfileImage(kind: 'avatar') {
+  async function removeProfileImage() {
     if (!supabase) return
     set('avatar_url', '')
     setAvatarPreviewUrl(null)
@@ -868,11 +868,11 @@ function ProfileEditorModal({ userId, onClose, onSaved }: { userId: string; onCl
             <div className="profile-media-control">
               <label className="profile-media-preview avatar-preview" aria-label="Tap to add or change profile picture">
                 {avatarPreviewUrl ? <img src={avatarPreviewUrl} alt="Profile preview"/> : <span className="media-prompt">Tap to add</span>}
-                <input className="media-file-input" type="file" accept="image/jpeg,image/png,image/webp,image/gif" disabled={uploading !== null} onChange={event => { void uploadProfileImage('avatar', event.target.files?.[0]); event.currentTarget.value = '' }}/>
+                <input className="media-file-input" type="file" accept="image/jpeg,image/png,image/webp,image/gif" disabled={uploading !== null} onChange={event => { void uploadProfileImage(event.target.files?.[0]); event.currentTarget.value = '' }}/>
               </label>
               <div className="profile-media-actions">
                 {uploading === 'avatar' && <span className="profile-media-help">Uploading…</span>}
-                {form.avatar_url && <button type="button" className="media-remove-button" disabled={uploading !== null} onClick={() => void removeProfileImage('avatar')}>Remove picture</button>}
+                {form.avatar_url && <button type="button" className="media-remove-button" disabled={uploading !== null} onClick={() => void removeProfileImage()}>Remove picture</button>}
                 <span className="profile-media-help">Tap the picture to upload · JPG, PNG, WebP or GIF · Max 8 MB</span>
               </div>
             </div>
