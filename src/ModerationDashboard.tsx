@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { AlertTriangle, RefreshCw, ShieldCheck } from 'lucide-react'
 import { supabase } from './lib/supabase'
 
@@ -35,12 +35,15 @@ export default function ModerationDashboard() {
   const [notice, setNotice] = useState('')
   const [contexts, setContexts] = useState<Record<string, Record<string, unknown>>>({})
   const [contextBusyId, setContextBusyId] = useState<string | null>(null)
+  const loadRequestRef = useRef(0)
 
   const load = useCallback(async () => {
+    const requestId = ++loadRequestRef.current
     if (!supabase) { setAllowed(false); setError('VUDesk is not connected to its database.'); setLoading(false); return }
     setLoading(true)
     setError('')
     const { data: permission, error: permissionError } = await supabase.rpc('is_vudesk_moderator')
+    if (requestId !== loadRequestRef.current) return
     if (permissionError) {
       setAllowed(false)
       setError(permissionError.message)
@@ -53,6 +56,7 @@ export default function ModerationDashboard() {
       supabase.rpc('get_vudesk_moderation_reports', { p_limit: 200 }),
       supabase.rpc('get_vudesk_active_suspensions'),
     ])
+    if (requestId !== loadRequestRef.current) return
     if (queryError) setError(queryError.message)
     else setReports((data ?? []) as Report[])
     if (suspensionError) setError(current => current ? current + ' · ' + suspensionError.message : suspensionError.message)
@@ -124,7 +128,7 @@ export default function ModerationDashboard() {
         <div className="moderation-reinstate-controls"><input aria-label="Reinstatement note" maxLength={2000} placeholder="Optional audit note" value={reinstatementNotes[suspension.id] ?? ""} onChange={event => setReinstatementNotes(current => ({ ...current, [suspension.id]: event.target.value }))}/><button className="commission-secondary" disabled={reinstatingId === suspension.id} onClick={() => void reinstate(suspension)}>{reinstatingId === suspension.id ? "Lifting…" : "Reinstate account"}</button></div>
       </article>)}</div>}
     </section>
-    <div className="moderation-stats"><div><strong>{reports.filter(r => r.status === 'pending' || r.status === 'reviewing').length}</strong><span>Open reports</span></div><div><strong>{reports.filter(r => r.status === 'actioned').length}</strong><span>Actioned</span></div><div><strong>{reports.filter(r => r.status === 'dismissed').length}</strong><span>Dismissed</span></div></div>
+    <div className="moderation-stats"><div><strong>{reports.filter(r => r.status === 'pending' || r.status === 'reviewing').length}</strong><span>Open reports (latest 200)</span></div><div><strong>{reports.filter(r => r.status === 'actioned').length}</strong><span>Actioned (latest 200)</span></div><div><strong>{reports.filter(r => r.status === 'dismissed').length}</strong><span>Dismissed (latest 200)</span></div></div>
     <div className="moderation-toolbar"><label htmlFor="moderation-filter">Show</label><select id="moderation-filter" value={filter} onChange={event => setFilter(event.target.value)}><option value="open">Open reports</option><option value="all">All reports</option><option value="actioned">Actioned</option><option value="dismissed">Dismissed</option></select></div>
     {error && <p className="moderation-error" role="alert">{error}</p>}
     {notice && <p className="moderation-notice" role="status">{notice}</p>}
