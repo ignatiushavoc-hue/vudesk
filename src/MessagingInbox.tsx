@@ -125,6 +125,18 @@ export default function MessagingInbox({ userId, initialConversationId, onConver
     }, 4000)
     return () => window.clearTimeout(timeout)
   }, [error, notice])
+
+  useEffect(() => {
+    if (!reportTarget && !messagePendingDelete) return
+    const previousBodyOverflow = document.body.style.overflow
+    const previousHtmlOverflow = document.documentElement.style.overflow
+    document.body.style.overflow = 'hidden'
+    document.documentElement.style.overflow = 'hidden'
+    return () => {
+      document.body.style.overflow = previousBodyOverflow
+      document.documentElement.style.overflow = previousHtmlOverflow
+    }
+  }, [reportTarget, messagePendingDelete])
   const selected = conversations.find(item => item.id === selectedId) ?? null
   const otherId = selected ? (selected.participant_one === userId ? selected.participant_two : selected.participant_one) : null
   const other = profiles.find(profile => profile.id === otherId)
