@@ -37,12 +37,10 @@ export default function ApplicationsDashboard({ userId, selectedApplicationId, o
   const [sentBusy, setSentBusy] = useState(true)
   const [receivedCount, setReceivedCount] = useState(0)
   const [sentCount, setSentCount] = useState(0)
+  const [receivedPage, setReceivedPage] = useState(0)
+  const [sentPage, setSentPage] = useState(0)
   const [receivedHasMore, setReceivedHasMore] = useState(false)
   const [sentHasMore, setSentHasMore] = useState(false)
-  const [loadingMoreReceived, setLoadingMoreReceived] = useState(false)
-  const [loadingMoreSent, setLoadingMoreSent] = useState(false)
-  const loadingMoreReceivedRef = useRef(false)
-  const loadingMoreSentRef = useRef(false)
   const receivedLoadRequestRef = useRef(0)
   const sentLoadRequestRef = useRef(0)
   const pageSize = 20
@@ -61,34 +59,31 @@ export default function ApplicationsDashboard({ userId, selectedApplicationId, o
   const closeLightbox = () => { setLightboxImages([]); setLightboxIndex(0) }
   const moveLightbox = (direction: number) => { setLightboxMotion(direction > 0 ? 'next' : 'previous'); setLightboxIndex(index => Math.max(0, Math.min(lightboxImages.length - 1, index + direction))) }
 
-  async function load(silent = false, append = false, listingFilter = filter) {
-    if (append && loadingMoreReceivedRef.current) return
+  async function load(silent = false, page = 0, listingFilter = filter) {
     const requestId = ++receivedLoadRequestRef.current
-    if (!append) { loadingMoreReceivedRef.current = false; setLoadingMoreReceived(false) }
-    if (append) { loadingMoreReceivedRef.current = true; setLoadingMoreReceived(true) }
     if (!silent) setBusy(true)
-    if (!supabase) { setError('Database connection is unavailable.'); setBusy(false); if (append) { loadingMoreReceivedRef.current = false; setLoadingMoreReceived(false) }; return }
+    if (!supabase) { setError('Database connection is unavailable.'); setBusy(false); return }
     setError('')
     const { data: jobRows, error: jobError } = await supabase.from('jobs')
       .select('id,title,category,status,created_at').eq('poster_id', userId).order('created_at', { ascending: false })
     if (requestId !== receivedLoadRequestRef.current) return
-    if (jobError) { setError(jobError.message); setBusy(false); if (append) { loadingMoreReceivedRef.current = false; setLoadingMoreReceived(false) }; return }
+    if (jobError) { setError(jobError.message); setBusy(false); return }
     const postedJobs = (jobRows ?? []) as PostedJob[]
     setJobs(postedJobs)
-    if (!postedJobs.length) { setItems([]); setReceivedCount(0); setReceivedHasMore(false); setBusy(false); if (append) { loadingMoreReceivedRef.current = false; setLoadingMoreReceived(false) }; return }
+    if (!postedJobs.length) { setItems([]); setReceivedCount(0); setReceivedHasMore(false); setReceivedPage(0); setBusy(false); return }
     let applicationQuery = supabase.from('job_applications')
       .select('id,job_id,applicant_id,introduction,status,created_at,jobs!inner(id)', { count: 'exact' })
       .eq('jobs.poster_id', userId)
     if (listingFilter !== 'all') applicationQuery = applicationQuery.eq('job_id', listingFilter)
     applicationQuery = applicationQuery.order('created_at', { ascending: false }).order('id', { ascending: true })
-    const offset = append ? items.length : 0
+    const offset = page * pageSize
     const { data: applicationRows, error: applicationError, count } = await applicationQuery.range(offset, offset + pageSize - 1)
     if (requestId !== receivedLoadRequestRef.current) return
-    if (applicationError) { setError(applicationError.message); setBusy(false); if (append) { loadingMoreReceivedRef.current = false; setLoadingMoreReceived(false) }; return }
+    if (applicationError) { setError(applicationError.message); setBusy(false); return }
     setReceivedCount(count ?? 0)
     setReceivedHasMore(offset + (applicationRows ?? []).length < (count ?? 0))
     const applications = (applicationRows ?? []) as Application[]
-    if (!applications.length) { if (!append) setItems([]); setBusy(false); if (append) { loadingMoreReceivedRef.current = false; setLoadingMoreReceived(false) }; return }
+    if (!applications.length) { setItems([]); setBusy(false); return }
     const applicationIds = applications.map(application => application.id)
     const applicantIds = [...new Set(applications.map(application => application.applicant_id))]
     const [peopleResult, linksResult, mediaResult] = await Promise.all([
@@ -98,7 +93,7 @@ export default function ApplicationsDashboard({ userId, selectedApplicationId, o
     ])
     if (requestId !== receivedLoadRequestRef.current) return
     const relatedError = peopleResult.error || linksResult.error || mediaResult.error
-    if (relatedError) { setError(relatedError.message); setBusy(false); if (append) { loadingMoreReceivedRef.current = false; setLoadingMoreReceived(false) }; return }
+    if (relatedError) { setError(relatedError.message); setBusy(false); return }
     const mediaRows = (mediaResult.data ?? []) as MediaRow[]
     const { data: signedUrls, error: signedError } = mediaRows.length
       ? await supabase.storage.from('application-media').createSignedUrls(mediaRows.map(media => media.storage_path), 3600)
@@ -126,32 +121,28 @@ export default function ApplicationsDashboard({ userId, selectedApplicationId, o
       const job = jobsById.get(application.job_id)
       return job ? [{ ...application, job, applicant: peopleById.get(application.applicant_id) ?? null, links: linksByApplication.get(application.id) ?? [], images: (mediaByApplication.get(application.id) ?? []).filter(image => image.url) }] : []
     })
-    setItems(current => append ? [...current, ...pageItems] : pageItems)
+    setItems(pageItems)
     setBusy(false)
-    if (append) { loadingMoreReceivedRef.current = false; setLoadingMoreReceived(false) }
   }
 
-  async function loadSentApplications(silent = false, append = false) {
-    if (append && loadingMoreSentRef.current) return
+  async function loadSentApplications(silent = false, page = 0) {
     const requestId = ++sentLoadRequestRef.current
-    if (!append) { loadingMoreSentRef.current = false; setLoadingMoreSent(false) }
-    if (append) { loadingMoreSentRef.current = true; setLoadingMoreSent(true) }
     if (!silent) setSentBusy(true)
-    if (!supabase) { setSentBusy(false); if (append) { loadingMoreSentRef.current = false; setLoadingMoreSent(false) }; return }
-    const offset = append ? sentItems.length : 0
+    if (!supabase) { setSentBusy(false); return }
+    const offset = page * pageSize
     const { data, error: sentError, count } = await supabase.from('job_applications')
       .select('id,job_id,applicant_id,introduction,status,created_at', { count: 'exact' })
       .eq('applicant_id', userId).order('created_at', { ascending: false }).order('id', { ascending: true }).range(offset, offset + pageSize - 1)
     if (requestId !== sentLoadRequestRef.current) return
-    if (sentError) { setError(sentError.message); setSentBusy(false); if (append) { loadingMoreSentRef.current = false; setLoadingMoreSent(false) }; return }
+    if (sentError) { setError(sentError.message); setSentBusy(false); return }
     setSentCount(count ?? 0)
     setSentHasMore(offset + (data ?? []).length < (count ?? 0))
     const applications = (data ?? []) as Application[]
-    if (!applications.length) { if (!append) setSentItems([]); setSentBusy(false); if (append) { loadingMoreSentRef.current = false; setLoadingMoreSent(false) }; return }
+    if (!applications.length) { setSentItems([]); setSentBusy(false); return }
     const jobIds = [...new Set(applications.map(application => application.job_id))]
     const jobsResult = await supabase.from('jobs').select('id,title,category,status,created_at,poster_id').in('id', jobIds)
     if (requestId !== sentLoadRequestRef.current) return
-    if (jobsResult.error) { setError(jobsResult.error.message); setSentBusy(false); if (append) { loadingMoreSentRef.current = false; setLoadingMoreSent(false) }; return }
+    if (jobsResult.error) { setError(jobsResult.error.message); setSentBusy(false); return }
     const jobRows = (jobsResult.data ?? []) as (PostedJob & { poster_id: string })[]
     const posterIds = [...new Set(jobRows.map(job => job.poster_id))]
     const peopleResult = await (
@@ -161,7 +152,7 @@ export default function ApplicationsDashboard({ userId, selectedApplicationId, o
     )
     if (requestId !== sentLoadRequestRef.current) return
     const relatedError = peopleResult.error
-    if (relatedError) { setError(relatedError.message); setSentBusy(false); if (append) { loadingMoreSentRef.current = false; setLoadingMoreSent(false) }; return }
+    if (relatedError) { setError(relatedError.message); setSentBusy(false); return }
     const jobsById = new Map(jobRows.map(job => [job.id, job]))
     const signedPeople = await signProfileAvatars((peopleResult.data ?? []) as Applicant[])
     if (requestId !== sentLoadRequestRef.current) return
@@ -170,12 +161,11 @@ export default function ApplicationsDashboard({ userId, selectedApplicationId, o
       const job = jobsById.get(application.job_id) ?? null
       return { ...application, job, poster: job ? peopleById.get(job.poster_id) ?? null : null }
     })
-    setSentItems(current => append ? [...current, ...pageItems] : pageItems)
+    setSentItems(pageItems)
     setSentBusy(false)
-    if (append) { loadingMoreSentRef.current = false; setLoadingMoreSent(false) }
   }
 
-  useEffect(() => { void load(); void loadSentApplications() }, [userId])
+  useEffect(() => { void load(false, 0); void loadSentApplications(false, 0) }, [userId])
   useEffect(() => {
     if (!selectedApplicationId) return
     setSelectedId(selectedApplicationId)
@@ -223,7 +213,7 @@ export default function ApplicationsDashboard({ userId, selectedApplicationId, o
   return <section className="applications-page">
     <div className="applications-heading">
       <div><h1>Applications</h1><p>{view === 'received' ? 'Review people who have applied to your jobs.' : 'Track the applications you have sent.'}</p></div>
-      <button className="outline-button applications-refresh" onClick={() => { if (view === 'received') void load(); else void loadSentApplications() }} disabled={view === 'received' ? busy : sentBusy}><RefreshCw size={15}/> Refresh</button>
+      <button className="outline-button applications-refresh" onClick={() => { if (view === 'received') void load(false, receivedPage); else void loadSentApplications(false, sentPage) }} disabled={view === 'received' ? busy : sentBusy}><RefreshCw size={15}/> Refresh</button>
     </div>
     <div className="applications-view-tabs" role="tablist" aria-label="Application type">
       <button type="button" role="tab" aria-selected={view === 'received'} className={view === 'received' ? 'active' : ''} onClick={() => setView('received')}>Received <span>{receivedCount}</span></button>
@@ -239,9 +229,9 @@ export default function ApplicationsDashboard({ userId, selectedApplicationId, o
           </div>
           <div className="sent-application-footer"><span>Sent {dateLabel(application.created_at)}</span><span>{application.status === 'submitted' ? 'Waiting for the poster to review your application.' : application.status === 'viewed' ? 'The poster has viewed your application.' : application.status === 'shortlisted' ? 'The poster has shortlisted your application.' : application.status === 'awaiting_response' ? 'The poster is interested and would like to discuss next steps.' : application.status === 'declined' ? 'The poster declined this application.' : application.status === 'withdrawn' ? 'You withdrew this application.' : ''}</span></div>
           {application.status !== 'withdrawn' && <div className="application-review-actions"><button type="button" className="outline-button" onClick={() => onMessageApplication(application.id)}><MessageCircle size={15}/> Message poster</button></div>}
-        </article>)}{sentHasMore && <div className="applications-pagination"><span>Showing {sentItems.length} of {sentCount}</span><button type="button" className="outline-button" disabled={loadingMoreSent} onClick={() => void loadSentApplications(true, true)}>{loadingMoreSent ? 'Loading…' : 'Load more'}</button></div>}</div>}
+        </article>)}{sentCount > pageSize && <div className="applications-pagination"><span>Page {sentPage + 1} of {Math.ceil(sentCount / pageSize)} · {sentCount} applications</span><div><button type="button" className="outline-button" disabled={sentBusy || sentPage === 0} onClick={() => { const nextPage = sentPage - 1; setSentPage(nextPage); void loadSentApplications(false, nextPage) }}>Previous</button><button type="button" className="outline-button" disabled={sentBusy || !sentHasMore} onClick={() => { const nextPage = sentPage + 1; setSentPage(nextPage); void loadSentApplications(false, nextPage) }}>Next</button></div></div>}</div>}
     </div> : busy ? <div className="empty-results">Loading applications…</div> : jobs.length === 0 ? <div className="applications-empty"><BriefcaseBusiness size={25}/><strong>You haven't posted a job yet.</strong><span>Applications to your listings will appear here.</span></div> : <>
-      <div className="applications-toolbar"><label htmlFor="applications-job-filter">Filter by listing</label><ListingFilter value={filter} onChange={value => { setFilter(value); void load(false, false, value) }} jobs={jobs}/><span>{receivedCount} {receivedCount === 1 ? 'application' : 'applications'}</span></div>
+      <div className="applications-toolbar"><label htmlFor="applications-job-filter">Filter by listing</label><ListingFilter value={filter} onChange={value => { setFilter(value); setReceivedPage(0); void load(false, 0, value) }} jobs={jobs}/><span>{receivedCount} {receivedCount === 1 ? 'application' : 'applications'}</span></div>
       {filtered.length === 0 ? <div className="applications-empty"><BriefcaseBusiness size={25}/><strong>No applications yet.</strong><span>When someone applies to one of your listings, you'll see it here.</span></div> :
         <div className="applications-list">{filtered.map(application => <article className={selectedId === application.id ? 'application-review-card selected' : 'application-review-card'} key={application.id}>
           <button className="application-review-open" onClick={() => void openApplication(application)}>
@@ -265,7 +255,7 @@ export default function ApplicationsDashboard({ userId, selectedApplicationId, o
 
             <p className="application-review-note">VUDesk only introduces you. Discuss scope, timing and payment directly, and verify details independently.</p>
           </div>}
-        </article>)}</div>}{receivedHasMore && <div className="applications-pagination"><span>Showing {items.length} of {receivedCount}</span><button type="button" className="outline-button" disabled={loadingMoreReceived} onClick={() => void load(true, true)}>{loadingMoreReceived ? 'Loading…' : 'Load more'}</button></div>}
+        </article>)}</div>}{receivedCount > pageSize && <div className="applications-pagination"><span>Page {receivedPage + 1} of {Math.ceil(receivedCount / pageSize)} · {receivedCount} applications</span><div><button type="button" className="outline-button" disabled={busy || receivedPage === 0} onClick={() => { const nextPage = receivedPage - 1; setReceivedPage(nextPage); void load(false, nextPage) }}>Previous</button><button type="button" className="outline-button" disabled={busy || !receivedHasMore} onClick={() => { const nextPage = receivedPage + 1; setReceivedPage(nextPage); void load(false, nextPage) }}>Next</button></div></div>}
     </>}
     {lightboxImage && <div className="application-image-lightbox" role="dialog" aria-modal="true" aria-label="Work sample preview" onClick={closeLightbox} onTouchStart={event => { touchStartX.current = event.touches[0]?.clientX ?? null }} onTouchEnd={event => { if (touchStartX.current === null) return; const delta = event.changedTouches[0].clientX - touchStartX.current; if (Math.abs(delta) > 45) { moveLightbox(delta < 0 ? 1 : -1); event.preventDefault(); event.stopPropagation() } touchStartX.current = null }}>
       <button type="button" className="application-image-lightbox-close" aria-label="Close image" onClick={event => { event.stopPropagation(); closeLightbox() }}><X size={20}/></button>
