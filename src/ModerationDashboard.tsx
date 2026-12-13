@@ -98,6 +98,11 @@ export default function ModerationDashboard() {
     setBusyId(null)
     if (actionError) { setError(actionError.message); return }
     setNotice(status === 'reviewing' ? 'Report moved to review.' : status === 'dismissed' ? 'Report dismissed.' : action === 'hide_content' ? 'Reported content hidden.' : 'Account suspended.')
+    if (action === 'hide_content') {
+      setContexts(current => current[report.id]
+        ? { ...current, [report.id]: { ...current[report.id], moderation_hidden: true } }
+        : current)
+    }
     await load()
   }
 
