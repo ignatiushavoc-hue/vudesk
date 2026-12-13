@@ -20,7 +20,7 @@ Legacy commission management and public commission-request features remain in th
 | Job board | Public discovery, search, category filtering, sorting, pagination, job detail, posting, and poster-side job management are implemented. Expired listings can be reopened. | Test every lifecycle transition and ensure closed/expired/hidden jobs cannot accept applications. |
 | Applications | Apply flow, work samples, external links, received/sent dashboards, status transitions, reporting and pagination are implemented. | Test upload cleanup, withdrawal/reapply constraints, concurrent actions, hidden application behavior, and all status changes. |
 | Mutual contact | Posters can request contact; applicants accept or decline; requests expire after seven days; enabled contact methods are shared only after acceptance. | Test revocation after disconnect, blocking, account hiding/deletion, and moderation. |
-| Messaging | Shared inbox, realtime updates, read state, replies, edit/delete, typing indicators, blocking, and message/account reporting are implemented. Message file uploads have been retired. | Test with separate accounts and mobile browsers; verify blocked pairs cannot send while existing conversation visibility follows account/moderation rules. |
+| Messaging | Shared inbox, realtime updates, read state, replies, edit/delete, typing indicators, blocking, and message/account reporting are implemented. Message file uploads have been retired. A hidden/deleted participant loses conversation access; the surviving participant retains history read access, but neither side can send new messages. | Test with separate accounts and mobile browsers; verify blocked pairs cannot send while existing conversation visibility follows account/moderation rules. |
 | Notifications | In-app notifications and unread navigation counts are implemented. Message notifications are intentionally not placed in the notification dropdown. | Verify each trigger, deduplication, read state and deep links. Email/push delivery is not implemented. |
 | Creator portfolios | Image and external-link portfolio items, visibility controls, ordering, edit/delete, and public display are implemented. | Test anonymous access, private bucket policies, signed URL expiry and mobile upload. |
 | Commission tools | Creator commission workspace, public service listings, request forms, client decisions and shared conversation routing remain implemented. | This is a legacy/overlapping product surface. Audit with separate creator/client accounts before deciding whether to consolidate it into jobs. |
@@ -30,7 +30,7 @@ Legacy commission management and public commission-request features remain in th
 
 ## Database and product clean-up
 
-The repository currently contains migrations `0001` through `0111`. The user has confirmed applying migrations through `0108` successfully; `0109`, `0110` and `0111` are new and still need to be applied. Repository presence alone is not proof of live schema state; the user's confirmation is the source for applied status.
+The repository currently contains migrations `0001` through `0112`. The user has confirmed applying migrations through `0108` successfully; `0109` through `0112` are new and still need to be applied. Repository presence alone is not proof of live schema state; the user's confirmation is the source for applied status.
 
 Recent product clean-up migrations:
 - `0100`: removed saved jobs and the job-type column.
@@ -43,14 +43,15 @@ Recent product clean-up migrations:
 - `0108`: restricts application reports to the applicant or job poster.
 - `0109`: enables `pg_cron` and schedules expiry processing every five minutes through a private database wrapper that supplies the service-role claim only inside the trusted scheduled task.
 - `0110`: cancels pending contact requests when an application is declined or withdrawn, and persists lazy expiry when a recipient responds after the deadline.
-- `0111`: cancels pending and disconnects accepted contact requests when a profile is tombstoned during account deletion, while preserving request history.
+- `0111`: removes personal portfolio/work-sample metadata, closes active applications and commissions, cancels pending requests, and disconnects accepted contact sharing when an account is deleted.
+- `0112`: preserves read access to shared conversation history for the surviving participant while preventing new messages when the other account is hidden/deleted or the pair is blocked.
 
 Do not edit already-applied migrations. Use new forward migrations for future database changes.
 
 ## Current release verification state
 
 - Cloudflare Pages build at commit `099b3f3` was confirmed passed by the user.
-- Migration `0108` was confirmed applied successfully by the user. Migrations `0109` through `0111` are pending application.
+- Migration `0108` was confirmed applied successfully by the user. Migrations `0109` through `0112` are pending application.
 - After that build, application-report modal ownership/scroll locking, dependency cleanup, and contact-response UI handling were committed. Those later frontend commits still need a Cloudflare build confirmation.
 - No automated test suite or test script is currently configured. The production build runs TypeScript checking followed by Vite.
 - Source inspection cannot verify deployed environment variables, Edge Function deployment/secrets, live RLS behavior, or real-world user flows.
