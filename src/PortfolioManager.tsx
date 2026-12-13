@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
 import { ArrowDown, ArrowUp, ExternalLink, Eye, EyeOff, ImagePlus, Pencil, Plus, Trash2, X } from 'lucide-react'
 import { supabase } from './lib/supabase'
+import ThemedSelect from './ThemedSelect'
 
 type PortfolioItem = {
   id: string
@@ -178,7 +179,7 @@ export default function PortfolioManager({ userId, onClose }: { userId: string; 
         <div className="portfolio-form-heading"><h2>{editing ? 'Edit portfolio item' : 'Add to your portfolio'}</h2>{editing && <button type="button" className="portfolio-cancel-edit" onClick={resetForm}>Cancel edit</button>}</div>
         <label>Title<input value={form.title} maxLength={120} onChange={event => setForm(current => ({ ...current, title: event.target.value }))} placeholder="e.g. Custom streetwear set" required/></label>
         <label>Description <span>Optional</span><textarea value={form.description} maxLength={1000} onChange={event => setForm(current => ({ ...current, description: event.target.value }))} placeholder="What did you create? What should people notice?"/></label>
-        <label>Category<select value={form.category} onChange={event => setForm(current => ({ ...current, category: event.target.value }))}>{categories.map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
+        <label>Category<ThemedSelect value={form.category} onChange={value => setForm(current => ({ ...current, category: value }))} options={categories.map(([value,label]) => ({value,label}))}/></label>
         <div className="portfolio-media-switch"><button type="button" className={form.mediaType === 'image' ? 'active' : ''} onClick={() => setForm(current => ({ ...current, mediaType: 'image' }))}>Image</button><button type="button" className={form.mediaType === 'link' ? 'active' : ''} onClick={() => setForm(current => ({ ...current, mediaType: 'link' }))}>External link</button></div>
         {form.mediaType === 'image' ? <label className="portfolio-upload"><ImagePlus size={19}/><span>{file?.name ?? (editing && items.find(item => item.id === editing)?.image_path ? 'Choose a replacement image (optional)' : 'Choose an image')}</span><small>JPG, PNG, WebP or GIF · up to 5 MB</small><input type="file" accept="image/jpeg,image/png,image/webp,image/gif" onChange={event => setFile(event.target.files?.[0] ?? null)}/></label> : <label>Work link<input type="url" value={form.externalUrl} onChange={event => setForm(current => ({ ...current, externalUrl: event.target.value }))} placeholder="https://…" required/></label>}
         <button className="post-button portfolio-submit" type="submit" disabled={saving}>{saving ? 'Saving…' : <><Plus size={16}/>{editing ? 'Save changes' : 'Add portfolio item'}</>}</button>
