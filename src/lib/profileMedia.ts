@@ -24,7 +24,10 @@ export async function signProfileAvatars<T extends ProfileMediaRecord>(profiles:
   if (!paths.length) return profiles
   const { data, error } = await supabase.storage.from('profile-media').createSignedUrls(paths, 3600)
   if (error) return profiles.map(profile => profileMediaPath(profile.avatar_url) ? { ...profile, avatar_url: null } : profile)
-  const urls = new Map<string, string>((data ?? []).map(item => [item.path, item.signedUrl]))
+  const urls = new Map<string, string>()
+  ;(data ?? []).forEach(item => {
+    if (item.path && item.signedUrl) urls.set(item.path, item.signedUrl)
+  })
   return profiles.map(profile => {
     const path = profileMediaPath(profile.avatar_url)
     return path ? { ...profile, avatar_url: urls.get(path) ?? null } : profile
