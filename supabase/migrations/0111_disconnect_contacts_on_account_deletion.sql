@@ -136,6 +136,6 @@ update public.job_applications a
    );
 
 comment on function public.disconnect_contacts_for_deleted_profile() is
-  'Cancels pending contact and commission requests and disconnects accepted contact sharing when a profile is tombstoned by account deletion, retaining historical records without leaving active workflows.';
+  'Removes private portfolio and application-media metadata, closes active applications and commissions, cancels pending requests, and disconnects accepted contact sharing when a profile is tombstoned by account deletion. Shared historical records remain.';
 
 commit;
