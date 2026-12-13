@@ -31,7 +31,7 @@ async function withImageUrls(items: PortfolioItem[]): Promise<DisplayItem[]> {
   const paths = items.filter(item => item.media_type === 'image' && item.image_path).map(item => item.image_path!)
   if (!paths.length) return items
   const { data } = await supabase.storage.from('portfolio-media').createSignedUrls(paths, 3600)
-  const urls = new Map((data ?? []).map(item => [item.path, item.signedUrl]))
+  const urls = new Map<string, string>((data ?? []).map(item => [item.path, item.signedUrl]))
   return items.map(item => item.image_path ? { ...item, image_url: urls.get(item.image_path) } : item)
 }
 
