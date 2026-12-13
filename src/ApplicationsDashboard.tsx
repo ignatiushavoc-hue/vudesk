@@ -99,6 +99,10 @@ export default function ApplicationsDashboard({ userId, selectedApplicationId, o
   const [sentCount, setSentCount] = useState(0)
   const [receivedHasMore, setReceivedHasMore] = useState(false)
   const [sentHasMore, setSentHasMore] = useState(false)
+  const [loadingMoreReceived, setLoadingMoreReceived] = useState(false)
+  const [loadingMoreSent, setLoadingMoreSent] = useState(false)
+  const loadingMoreReceivedRef = useRef(false)
+  const loadingMoreSentRef = useRef(false)
   const pageSize = 20
   const [view, setView] = useState<'received' | 'sent'>('received')
   const [jobs, setJobs] = useState<PostedJob[]>([])
@@ -117,26 +121,28 @@ export default function ApplicationsDashboard({ userId, selectedApplicationId, o
   const moveLightbox = (direction: number) => { setLightboxMotion(direction > 0 ? 'next' : 'previous'); setLightboxIndex(index => Math.max(0, Math.min(lightboxImages.length - 1, index + direction))) }
 
   async function load(silent = false, append = false, listingFilter = filter) {
+    if (append && loadingMoreReceivedRef.current) return
+    if (append) { loadingMoreReceivedRef.current = true; setLoadingMoreReceived(true) }
     if (!silent) setBusy(true)
-    if (!supabase) { setError('Database connection is unavailable.'); setBusy(false); return }
+    if (!supabase) { setError('Database connection is unavailable.'); setBusy(false); if (append) { loadingMoreReceivedRef.current = false; setLoadingMoreReceived(false) }; return }
     setError('')
     const { data: jobRows, error: jobError } = await supabase.from('jobs')
       .select('id,title,category,status,created_at').eq('poster_id', userId).order('created_at', { ascending: false })
-    if (jobError) { setError(jobError.message); setBusy(false); return }
+    if (jobError) { setError(jobError.message); setBusy(false); if (append) { loadingMoreReceivedRef.current = false; setLoadingMoreReceived(false) }; return }
     const postedJobs = (jobRows ?? []) as PostedJob[]
     setJobs(postedJobs)
-    if (!postedJobs.length) { setItems([]); setReceivedCount(0); setReceivedHasMore(false); setBusy(false); return }
+    if (!postedJobs.length) { setItems([]); setReceivedCount(0); setReceivedHasMore(false); setBusy(false); if (append) { loadingMoreReceivedRef.current = false; setLoadingMoreReceived(false) }; return }
     const jobIds = postedJobs.map(job => job.id)
     let applicationQuery = supabase.from('job_applications')
       .select('id,job_id,applicant_id,introduction,status,created_at', { count: 'exact' })
       .in('job_id', listingFilter === 'all' ? jobIds : [listingFilter]).order('created_at', { ascending: false })
     const offset = append ? items.length : 0
     const { data: applicationRows, error: applicationError, count } = await applicationQuery.range(offset, offset + pageSize - 1)
-    if (applicationError) { setError(applicationError.message); setBusy(false); return }
+    if (applicationError) { setError(applicationError.message); setBusy(false); if (append) { loadingMoreReceivedRef.current = false; setLoadingMoreReceived(false) }; return }
     setReceivedCount(count ?? 0)
     setReceivedHasMore(offset + (applicationRows ?? []).length < (count ?? 0))
     const applications = (applicationRows ?? []) as Application[]
-    if (!applications.length) { if (!append) setItems([]); setBusy(false); return }
+    if (!applications.length) { if (!append) setItems([]); setBusy(false); if (append) { loadingMoreReceivedRef.current = false; setLoadingMoreReceived(false) }; return }
     const applicationIds = applications.map(application => application.id)
     const applicantIds = [...new Set(applications.map(application => application.applicant_id))]
     const [peopleResult, linksResult, mediaResult, contactsResult] = await Promise.all([
@@ -146,7 +152,7 @@ export default function ApplicationsDashboard({ userId, selectedApplicationId, o
       supabase.from('contact_requests').select('id,application_id,requester_id,recipient_id,status,expires_at,disconnected_at').in('application_id', applicationIds).order('created_at', { ascending: true }),
     ])
     const relatedError = peopleResult.error || linksResult.error || mediaResult.error || contactsResult.error
-    if (relatedError) { setError(relatedError.message); setBusy(false); return }
+    if (relatedError) { setError(relatedError.message); setBusy(false); if (append) { loadingMoreReceivedRef.current = false; setLoadingMoreReceived(false) }; return }
     const mediaRows = (mediaResult.data ?? []) as MediaRow[]
     const { data: signedUrls, error: signedError } = mediaRows.length
       ? await supabase.storage.from('application-media').createSignedUrls(mediaRows.map(media => media.storage_path), 3600)
@@ -175,23 +181,26 @@ export default function ApplicationsDashboard({ userId, selectedApplicationId, o
     })
     setItems(current => append ? [...current, ...pageItems] : pageItems)
     setBusy(false)
+    if (append) { loadingMoreReceivedRef.current = false; setLoadingMoreReceived(false) }
   }
 
   async function loadSentApplications(silent = false, append = false) {
+    if (append && loadingMoreSentRef.current) return
+    if (append) { loadingMoreSentRef.current = true; setLoadingMoreSent(true) }
     if (!silent) setSentBusy(true)
-    if (!supabase) { setSentBusy(false); return }
+    if (!supabase) { setSentBusy(false); if (append) { loadingMoreSentRef.current = false; setLoadingMoreSent(false) }; return }
     const offset = append ? sentItems.length : 0
     const { data, error: sentError, count } = await supabase.from('job_applications')
       .select('id,job_id,applicant_id,introduction,status,created_at', { count: 'exact' })
       .eq('applicant_id', userId).order('created_at', { ascending: false }).range(offset, offset + pageSize - 1)
-    if (sentError) { setError(sentError.message); setSentBusy(false); return }
+    if (sentError) { setError(sentError.message); setSentBusy(false); if (append) { loadingMoreSentRef.current = false; setLoadingMoreSent(false) }; return }
     setSentCount(count ?? 0)
     setSentHasMore(offset + (data ?? []).length < (count ?? 0))
     const applications = (data ?? []) as Application[]
-    if (!applications.length) { if (!append) setSentItems([]); setSentBusy(false); return }
+    if (!applications.length) { if (!append) setSentItems([]); setSentBusy(false); if (append) { loadingMoreSentRef.current = false; setLoadingMoreSent(false) }; return }
     const jobIds = [...new Set(applications.map(application => application.job_id))]
     const jobsResult = await supabase.from('jobs').select('id,title,category,status,created_at,poster_id').in('id', jobIds)
-    if (jobsResult.error) { setError(jobsResult.error.message); setSentBusy(false); return }
+    if (jobsResult.error) { setError(jobsResult.error.message); setSentBusy(false); if (append) { loadingMoreSentRef.current = false; setLoadingMoreSent(false) }; return }
     const jobRows = (jobsResult.data ?? []) as (PostedJob & { poster_id: string })[]
     const posterIds = [...new Set(jobRows.map(job => job.poster_id))]
     const [peopleResult, contactsResult] = await Promise.all([
@@ -203,7 +212,7 @@ export default function ApplicationsDashboard({ userId, selectedApplicationId, o
         .in('application_id', applications.map(application => application.id)).order('created_at', { ascending: true }),
     ])
     const relatedError = peopleResult.error || contactsResult.error
-    if (relatedError) { setError(relatedError.message); setSentBusy(false); return }
+    if (relatedError) { setError(relatedError.message); setSentBusy(false); if (append) { loadingMoreSentRef.current = false; setLoadingMoreSent(false) }; return }
     const contactRows = contactsResult.data
     const jobsById = new Map(jobRows.map(job => [job.id, job]))
     const signedPeople = await signProfileAvatars((peopleResult.data ?? []) as Applicant[])
@@ -215,6 +224,7 @@ export default function ApplicationsDashboard({ userId, selectedApplicationId, o
     })
     setSentItems(current => append ? [...current, ...pageItems] : pageItems)
     setSentBusy(false)
+    if (append) { loadingMoreSentRef.current = false; setLoadingMoreSent(false) }
   }
 
   useEffect(() => { void load(); void loadSentApplications() }, [userId])
@@ -336,7 +346,7 @@ export default function ApplicationsDashboard({ userId, selectedApplicationId, o
           {application.contactRequest?.status === 'accepted' && application.contactRequest.disconnected_at && <p className="connection-inline-note">This connection has been disconnected.</p>}
           {application.contactRequest?.status === 'declined' && <p className="connection-inline-note">You declined this connection request.</p>}
           {application.contactRequest?.status === 'expired' && <p className="connection-inline-note">This connection request expired.</p>}
-        </article>)}{sentHasMore && <div className="applications-pagination"><span>Showing {sentItems.length} of {sentCount}</span><button type="button" className="outline-button" disabled={sentBusy} onClick={() => void loadSentApplications(true, true)}>{sentBusy ? 'Loading…' : 'Load more'}</button></div>}</div>}
+        </article>)}{sentHasMore && <div className="applications-pagination"><span>Showing {sentItems.length} of {sentCount}</span><button type="button" className="outline-button" disabled={loadingMoreSent} onClick={() => void loadSentApplications(true, true)}>{loadingMoreSent ? 'Loading…' : 'Load more'}</button></div>}</div>}
     </div> : busy ? <div className="empty-results">Loading applications…</div> : jobs.length === 0 ? <div className="applications-empty"><BriefcaseBusiness size={25}/><strong>You haven't posted a job yet.</strong><span>Applications to your listings will appear here.</span></div> : <>
       <div className="applications-toolbar"><label htmlFor="applications-job-filter">Filter by listing</label><ListingFilter value={filter} onChange={value => { setFilter(value); void load(false, false, value) }} jobs={jobs}/><span>{receivedCount} {receivedCount === 1 ? 'application' : 'applications'}</span></div>
       {filtered.length === 0 ? <div className="applications-empty"><BriefcaseBusiness size={25}/><strong>No applications yet.</strong><span>When someone applies to one of your listings, you'll see it here.</span></div> :
@@ -363,7 +373,7 @@ export default function ApplicationsDashboard({ userId, selectedApplicationId, o
             {application.contactRequest?.status === 'accepted' && application.contactRequest.disconnected_at && <p className="connection-inline-note">This connection has been disconnected.</p>}
             <p className="application-review-note">VUDesk only introduces you. Discuss scope, timing and payment directly, and verify details independently.</p>
           </div>}
-        </article>)}</div>}{receivedHasMore && <div className="applications-pagination"><span>Showing {items.length} of {receivedCount}</span><button type="button" className="outline-button" disabled={busy} onClick={() => void load(true, true)}>{busy ? 'Loading…' : 'Load more'}</button></div>}
+        </article>)}</div>}{receivedHasMore && <div className="applications-pagination"><span>Showing {items.length} of {receivedCount}</span><button type="button" className="outline-button" disabled={loadingMoreReceived} onClick={() => void load(true, true)}>{loadingMoreReceived ? 'Loading…' : 'Load more'}</button></div>}
     </>}
     {lightboxImage && <div className="application-image-lightbox" role="dialog" aria-modal="true" aria-label="Work sample preview" onClick={closeLightbox} onTouchStart={event => { touchStartX.current = event.touches[0]?.clientX ?? null }} onTouchEnd={event => { if (touchStartX.current === null) return; const delta = event.changedTouches[0].clientX - touchStartX.current; if (Math.abs(delta) > 45) { moveLightbox(delta < 0 ? 1 : -1); event.preventDefault(); event.stopPropagation() } touchStartX.current = null }}>
       <button type="button" className="application-image-lightbox-close" aria-label="Close image" onClick={event => { event.stopPropagation(); closeLightbox() }}><X size={20}/></button>
