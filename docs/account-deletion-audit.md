@@ -17,7 +17,7 @@ The function derives the user ID from the verified token. It accepts no user ID,
 
 - The profile row is retained as a hidden tombstone so shared records can preserve their participant relationships.
 - Public jobs are closed and creator commission listings are archived.
-- Shared conversations, messages, reports, contact requests, commissions, and application history are not intentionally deleted by the function.
+- Shared conversations, messages, reports, commissions, and application history are not intentionally deleted by the function. Mutual contact-request records and saved contact methods were retired separately in migration `0114`.
 - Personal media in the three user-owned storage prefixes is removed.
 - Portfolio items and application work-sample metadata are deleted; application records, status history, shared commissions, reports and conversations remain.
 - Active applications involving the deleted account are closed as withdrawn (if the applicant deleted) or declined (if the job poster deleted). Active shared commissions are cancelled.
