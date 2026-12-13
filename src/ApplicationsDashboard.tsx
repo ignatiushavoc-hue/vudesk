@@ -254,7 +254,9 @@ export default function ApplicationsDashboard({ userId, selectedApplicationId, o
   useEffect(() => {
     if (!lightboxImage) return
     const previousOverflow = document.body.style.overflow
+    const previousHtmlOverflow = document.documentElement.style.overflow
     document.body.style.overflow = 'hidden'
+    document.documentElement.style.overflow = 'hidden'
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') closeLightbox()
       if (event.key === 'ArrowLeft') moveLightbox(-1)
@@ -263,6 +265,7 @@ export default function ApplicationsDashboard({ userId, selectedApplicationId, o
     window.addEventListener('keydown', handleKeyDown)
     return () => {
       document.body.style.overflow = previousOverflow
+      document.documentElement.style.overflow = previousHtmlOverflow
       window.removeEventListener('keydown', handleKeyDown)
     }
   }, [lightboxImage, lightboxImages.length])
