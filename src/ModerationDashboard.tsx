@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { AlertTriangle, RefreshCw, ShieldCheck } from 'lucide-react'
 import { supabase } from './lib/supabase'
+import ThemedSelect from './ThemedSelect'
 
 type Suspension = { id: string; user_id: string; display_name: string | null; imvu_username: string | null; reason: string; expires_at: string | null; created_at: string }
 
@@ -129,7 +130,7 @@ export default function ModerationDashboard() {
       </article>)}</div>}
     </section>
     <div className="moderation-stats"><div><strong>{reports.filter(r => r.status === 'pending' || r.status === 'reviewing').length}</strong><span>Open reports (latest 200)</span></div><div><strong>{reports.filter(r => r.status === 'actioned').length}</strong><span>Actioned (latest 200)</span></div><div><strong>{reports.filter(r => r.status === 'dismissed').length}</strong><span>Dismissed (latest 200)</span></div></div>
-    <div className="moderation-toolbar"><label htmlFor="moderation-filter">Show</label><select id="moderation-filter" value={filter} onChange={event => setFilter(event.target.value)}><option value="open">Open reports</option><option value="all">All reports</option><option value="actioned">Actioned</option><option value="dismissed">Dismissed</option></select></div>
+    <div className="moderation-toolbar"><label>Show</label><ThemedSelect value={filter} onChange={setFilter} ariaLabel="Filter reports" options={[{value:'open',label:'Open reports'},{value:'all',label:'All reports'},{value:'actioned',label:'Actioned'},{value:'dismissed',label:'Dismissed'}]}/></div>
     {error && <p className="moderation-error" role="alert">{error}</p>}
     {notice && <p className="moderation-notice" role="status">{notice}</p>}
     {!visible.length ? <div className="moderation-empty"><ShieldCheck size={24}/><h2>No reports here</h2><p>{filter === 'open' ? 'The open queue is clear.' : 'There are no reports in this view.'}</p></div> : <div className="moderation-list">
@@ -146,7 +147,7 @@ export default function ModerationDashboard() {
           <div className="moderation-action-row">
             {report.status === 'pending' && <button className="commission-secondary" disabled={busyId === report.id} onClick={() => void resolve(report, 'reviewing', 'none')}>Mark reviewing</button>}
             {['job', 'profile', 'application'].includes(report.target_type) && <button className="commission-secondary" disabled={busyId === report.id} onClick={() => void resolve(report, 'actioned', 'hide_content')}>Hide content</button>}
-            {report.target_user_id && <div className="moderation-suspend"><select aria-label="Suspension duration" value={days[report.id] ?? '7'} onChange={event => setDays(current => ({ ...current, [report.id]: event.target.value }))}><option value="1">1 day</option><option value="7">7 days</option><option value="30">30 days</option><option value="90">90 days</option><option value="365">365 days</option><option value="indefinite">Indefinite</option></select><button className="commission-secondary" disabled={busyId === report.id} onClick={() => void resolve(report, 'actioned', 'suspend_user')}>Suspend account</button></div>}
+            {report.target_user_id && <div className="moderation-suspend"><ThemedSelect ariaLabel="Suspension duration" value={days[report.id] ?? '7'} onChange={value => setDays(current => ({ ...current, [report.id]: value }))} options={[{value:'1',label:'1 day'},{value:'7',label:'7 days'},{value:'30',label:'30 days'},{value:'90',label:'90 days'},{value:'365',label:'365 days'},{value:'indefinite',label:'Indefinite'}]}/><button className="commission-secondary" disabled={busyId === report.id} onClick={() => void resolve(report, 'actioned', 'suspend_user')}>Suspend account</button></div>}
             <button className="moderation-dismiss" disabled={busyId === report.id} onClick={() => void resolve(report, 'dismissed', 'none')}>Dismiss</button>
           </div>
         </div>}
