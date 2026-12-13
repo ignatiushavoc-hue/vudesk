@@ -9,6 +9,7 @@ begin;
 create extension if not exists pg_cron with schema pg_catalog;
 
 grant usage on schema cron to postgres;
+grant all privileges on all tables in schema cron to postgres;
 
 create or replace function public.run_vudesk_expirations()
 returns jsonb
@@ -31,6 +32,12 @@ select cron.schedule(
   'vudesk-expiration-processing',
   '*/5 * * * *',
   'select public.run_vudesk_expirations();'
+);
+
+select cron.schedule(
+  'vudesk-cron-history-cleanup',
+  '0 0 * * *',
+  $delete from cron.job_run_details where end_time < now() - interval '7 days';$
 );
 
 comment on function public.run_vudesk_expirations() is
