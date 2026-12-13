@@ -90,8 +90,6 @@ export default function CommissionWorkspace({ userId, onMessage }: { userId: str
     return () => { alive = false }
   }, [load])
 
-  const selected = useMemo(() => items.find(item => item.id === selectedId) ?? null, [items, selectedId])
-
   async function createCommission(event: FormEvent) {
     event.preventDefault()
     if (!supabase) return
