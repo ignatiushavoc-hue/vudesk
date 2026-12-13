@@ -12,15 +12,13 @@ type Commission = {
   client_name: string
   client_imvu_username: string | null
   status: string
-  source: string
   amount: number | null
   currency: string
   due_date: string | null
-  delivery_url: string | null
   created_at: string
   updated_at: string
 }
-type Payment = { id: string; commission_id: string; entry_type: 'payment' | 'refund'; amount: number; payment_method: string | null; reference: string | null; notes: string | null; recorded_at: string }
+type Payment = { id: string; commission_id: string; entry_type: 'payment' | 'refund'; amount: number; payment_method: string | null; reference: string | null; recorded_at: string }
 type WorkspaceStats = { active: number; completed: number; pendingRequests: number; publishedListings: number }
 const statuses = [
   ['request_submitted', 'Request submitted'], ['under_review', 'Under review'], ['creator_selected', 'Creator selected'],
@@ -51,7 +49,7 @@ export default function CommissionWorkspace({ userId, onMessage }: { userId: str
     const requestId = ++loadRequestRef.current
     if (!supabase) { setError('VUDesk is not connected to its database.'); setBusy(false); return }
     setBusy(true); setError('')
-    const { data, error: queryError } = await supabase.from('commissions').select('id,creator_id,client_profile_id,title,description,client_name,client_imvu_username,status,source,amount,currency,due_date,delivery_url,created_at,updated_at')
+    const { data, error: queryError } = await supabase.from('commissions').select('id,creator_id,client_profile_id,title,description,client_name,client_imvu_username,status,amount,currency,due_date,created_at,updated_at')
       .or(`creator_id.eq.${userId},client_profile_id.eq.${userId}`)
       .order('updated_at', { ascending: false })
     if (requestId !== loadRequestRef.current) return
