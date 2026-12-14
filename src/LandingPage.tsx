@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type CSSProperties } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { ArrowRight, ArrowUpRight, ChevronLeft, ChevronRight, Menu, X } from 'lucide-react'
 
 type Props = {
@@ -32,6 +32,8 @@ export default function LandingPage({ onDiscover, onCreators, onHow, onSignUp }:
   const [menuOpen, setMenuOpen] = useState(false)
   const [paused, setPaused] = useState(false)
   const trackRef = useRef<HTMLDivElement>(null)
+  const pausedRef = useRef(false)
+  useEffect(() => { pausedRef.current = paused }, [paused])
   useEffect(() => {
     const track = trackRef.current
     if (!track) return
@@ -53,7 +55,7 @@ export default function LandingPage({ onDiscover, onCreators, onHow, onSignUp }:
     const tick = (now: number) => {
       const delta = previous ? Math.min((now - previous) / 1000, 0.05) : 0
       previous = now
-      const desired = paused ? 0 : targetSpeed
+      const desired = pausedRef.current ? 0 : targetSpeed
       const response = paused ? 9 : 4
       velocity += (desired - velocity) * (1 - Math.exp(-response * delta))
       position += velocity * delta
@@ -66,7 +68,7 @@ export default function LandingPage({ onDiscover, onCreators, onHow, onSignUp }:
       cancelAnimationFrame(frame)
       resizeObserver.disconnect()
     }
-  }, [paused])
+  }, [])
   return <div className="landing-page">
     <header className="landing-nav">
       <a className="landing-brand" href="#" onClick={event => event.preventDefault()} aria-label="VUDesk home"><img src="/assets/image logo.png" alt="VUDesk" /></a>
