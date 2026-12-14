@@ -28,6 +28,8 @@ export default function ModerationDashboard() {
   const [reinstatementNotes, setReinstatementNotes] = useState<Record<string, string>>({})
   const [reinstatingId, setReinstatingId] = useState<string | null>(null)
   const [filter, setFilter] = useState('open')
+  const [queuePage, setQueuePage] = useState(0)
+  const [hasMoreReports, setHasMoreReports] = useState(false)
   const [notes, setNotes] = useState<Record<string, string>>({})
   const [days, setDays] = useState<Record<string, string>>({})
   const [busyId, setBusyId] = useState<string | null>(null)
@@ -54,16 +56,20 @@ export default function ModerationDashboard() {
     setAllowed(Boolean(permission))
     if (!permission) { setReports([]); setSuspensions([]); setLoading(false); return }
     const [{ data, error: queryError }, { data: suspensionRows, error: suspensionError }] = await Promise.all([
-      supabase.rpc('get_vudesk_moderation_reports', { p_limit: 200 }),
+      supabase.rpc('get_vudesk_moderation_reports', { p_limit: 201, p_offset: queuePage * 200 }),
       supabase.rpc('get_vudesk_active_suspensions'),
     ])
     if (requestId !== loadRequestRef.current) return
     if (queryError) setError(queryError.message)
-    else setReports((data ?? []) as Report[])
+    else {
+      const pageRows = (data ?? []) as Report[]
+      setHasMoreReports(pageRows.length > 200)
+      setReports(pageRows.slice(0, 200))
+    }
     if (suspensionError) setError(current => current ? current + ' · ' + suspensionError.message : suspensionError.message)
     else setSuspensions((suspensionRows ?? []) as Suspension[])
     setLoading(false)
-  }, [])
+  }, [queuePage])
 
   useEffect(() => { void load() }, [load])
 
@@ -150,8 +156,8 @@ export default function ModerationDashboard() {
         <div className="moderation-reinstate-controls"><input aria-label="Reinstatement note" maxLength={2000} placeholder="Optional audit note" value={reinstatementNotes[suspension.id] ?? ""} onChange={event => setReinstatementNotes(current => ({ ...current, [suspension.id]: event.target.value }))}/><button className="commission-secondary" disabled={reinstatingId === suspension.id} onClick={() => void reinstate(suspension)}>{reinstatingId === suspension.id ? "Lifting…" : "Reinstate account"}</button></div>
       </article>)}</div>}
     </section>
-    <div className="moderation-stats"><div><strong>{reports.filter(r => r.status === 'pending' || r.status === 'reviewing').length}</strong><span>Open reports (latest 200)</span></div><div><strong>{reports.filter(r => r.status === 'actioned').length}</strong><span>Actioned (latest 200)</span></div><div><strong>{reports.filter(r => r.status === 'dismissed').length}</strong><span>Dismissed (latest 200)</span></div></div>
-    <div className="moderation-toolbar"><label>Show</label><ThemedSelect value={filter} onChange={setFilter} ariaLabel="Filter reports" options={[{value:'open',label:'Open reports'},{value:'all',label:'All reports'},{value:'actioned',label:'Actioned'},{value:'dismissed',label:'Dismissed'}]}/></div>
+    <div className="moderation-stats"><div><strong>{reports.filter(r => r.status === 'pending' || r.status === 'reviewing').length}</strong><span>Open reports (this page)</span></div><div><strong>{reports.filter(r => r.status === 'actioned').length}</strong><span>Actioned (this page)</span></div><div><strong>{reports.filter(r => r.status === 'dismissed').length}</strong><span>Dismissed (this page)</span></div></div>
+    <div className="moderation-toolbar"><label>Show</label><ThemedSelect value={filter} onChange={value => { setFilter(value); setQueuePage(0) }} ariaLabel="Filter reports" options={[{value:'open',label:'Open reports'},{value:'all',label:'All reports'},{value:'actioned',label:'Actioned'},{value:'dismissed',label:'Dismissed'}]}/></div>
     {error && <p className="moderation-error" role="alert">{error}</p>}
     {notice && <p className="moderation-notice" role="status">{notice}</p>}
     {!visible.length ? <div className="moderation-empty"><ShieldCheck size={24}/><h2>No reports here</h2><p>{filter === 'open' ? 'The open queue is clear.' : 'There are no reports in this view.'}</p></div> : <div className="moderation-list">
@@ -175,6 +181,7 @@ export default function ModerationDashboard() {
         </div>}
       </article>)}
     </div>}
+    <div className="applications-pagination moderation-pagination"><span>Report page {queuePage + 1}</span><div><button type="button" className="commission-secondary" disabled={loading || queuePage === 0} onClick={() => setQueuePage(page => Math.max(0, page - 1))}>Previous</button><button type="button" className="commission-secondary" disabled={loading || !hasMoreReports} onClick={() => setQueuePage(page => page + 1)}>Next</button></div></div>
     <p className="moderation-footnote"><AlertTriangle size={14}/> Message and account reports can be dismissed or handled with an account suspension. Hiding is available for jobs, profiles and applications only.</p>
   </section>
 }
