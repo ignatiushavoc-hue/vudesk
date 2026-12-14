@@ -5639,3 +5639,128 @@ select,
 
 /* Older-message pagination stays centered above the conversation history. */
 .messages-load-older { align-self:center; min-height:40px; margin:0 auto 4px; padding:0 14px; }
+
+
+
+/* VUDesk neobrutalist design foundation */
+:root{
+  color-scheme:light;
+  font-family:'DM Sans',sans-serif;
+  color:#211d1d;
+  background:#fff7f7;
+  --bg:#fff7f7;
+  --panel:#ffe8e8;
+  --line:#211d1d;
+  --muted:#6e6060;
+  --soft:#423838;
+  --accent:#ff746d;
+  --accent-hover:#f45e58;
+  --vd-ink:#211d1d;
+  --vd-paper:#fff7f7;
+  --vd-pink:#ffe8e8;
+  --vd-coral:#ff746d;
+  --vd-yellow:#ffe58a;
+  --vd-shadow:5px 5px 0 var(--vd-ink);
+  --vd-shadow-small:3px 3px 0 var(--vd-ink);
+}
+body,.site-shell,.auth-screen{background:var(--vd-paper);color:var(--vd-ink)}
+button,input,textarea,select{font:inherit}
+button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:3px solid var(--vd-coral);outline-offset:3px}
+.site-header{
+  background:var(--vd-paper);border-bottom:2px solid var(--vd-ink);
+  box-shadow:0 3px 0 var(--vd-ink);color:var(--vd-ink)
+}
+.wordmark-text,.wordmark{color:var(--vd-ink)}
+.wordmark-accent{color:var(--vd-coral)}
+.main-nav button{color:#635757;font-weight:700}
+.main-nav button:hover,.main-nav button.active{color:var(--vd-ink)}
+.main-nav button.active:after{height:4px;background:var(--vd-coral)}
+.post-button,.auth-submit{
+  min-height:48px;padding:0 20px;border:2px solid var(--vd-ink);
+  border-radius:12px;background:var(--vd-coral);color:var(--vd-ink);
+  box-shadow:var(--vd-shadow-small);font-size:13px;font-weight:800;
+  transition:transform .15s ease,box-shadow .15s ease,background .15s ease
+}
+.post-button:hover,.auth-submit:hover{background:#ff8982;transform:translate(-2px,-2px);box-shadow:5px 5px 0 var(--vd-ink)}
+.post-button:active,.auth-submit:active{transform:translate(2px,2px);box-shadow:1px 1px 0 var(--vd-ink)}
+.outline-button,.sign-in-button,.text-link{
+  color:var(--vd-ink)
+}
+.outline-button{
+  min-height:48px;padding:0 16px;border:2px solid var(--vd-ink);
+  border-radius:12px;background:#fff;box-shadow:var(--vd-shadow-small);
+  font-size:12px;font-weight:700
+}
+.outline-button:hover{background:var(--vd-yellow);color:var(--vd-ink)}
+.account-button,.notification-button{
+  border:2px solid var(--vd-ink);background:var(--vd-pink);color:var(--vd-ink);
+  box-shadow:var(--vd-shadow-small)
+}
+.account-menu,.notification-menu,.mobile-drawer,.themed-select-menu{
+  background:#fff7f7;border:2px solid var(--vd-ink);border-radius:14px;
+  box-shadow:var(--vd-shadow)
+}
+.account-menu button,.notification-item,.themed-select-option{color:var(--vd-ink)}
+.site-main{color:var(--vd-ink)}
+.page-intro h1,.my-jobs-heading h1,.auth-intro h1{
+  color:var(--vd-ink);font-family:Manrope,sans-serif;font-weight:800
+}
+.page-intro p,.auth-intro>p{color:var(--vd-muted,#6e6060)}
+.search-panel,.auth-panel,.how-steps article,.how-notice,.job-row,.talent-row,
+.my-job-row,.application-card,.conversation-list,.message-thread{
+  background:var(--vd-pink);border:2px solid var(--vd-ink);
+  border-radius:16px;box-shadow:var(--vd-shadow-small)
+}
+.search-panel{padding:16px}
+.search-input-wrap input,.post-modal input,.post-modal textarea,.auth-form input{
+  background:#fff;color:var(--vd-ink);border:2px solid var(--vd-ink);
+  border-radius:10px;min-height:48px
+}
+.search-input-wrap input::placeholder,.post-modal input::placeholder,
+.post-modal textarea::placeholder,.auth-form input::placeholder{color:#897b7b}
+.themed-select-trigger,.filter-row select,.post-modal select{
+  min-height:48px;background-color:#fff;color:var(--vd-ink);
+  border:2px solid var(--vd-ink);border-radius:10px
+}
+.themed-select-option:hover,.themed-select-option.selected{background:var(--vd-yellow);color:var(--vd-ink)}
+.job-list,.talent-list{border:0;display:grid;gap:12px}
+.job-row,.talent-row{padding:18px 20px;min-height:unset}
+.job-title-line h3,.talent-info h3{color:var(--vd-ink)}
+.job-category,.skill-tags span,.job-side strong,.talent-status{
+  background:#fff;border:1.5px solid var(--vd-ink);border-radius:8px;color:var(--vd-ink)
+}
+.job-meta,.talent-info p,.job-side>span{color:#665b5b}
+.empty-results{border:2px dashed var(--vd-ink);border-radius:16px;color:#665b5b}
+.empty-results strong{color:var(--vd-ink)}
+.pagination button{border:2px solid var(--vd-ink);border-radius:9px;background:#fff;color:var(--vd-ink);box-shadow:var(--vd-shadow-small)}
+.detail-backdrop,.mobile-drawer-backdrop{background:rgba(33,29,29,.55)}
+.job-detail,.post-modal,.creator-profile-modal,.report-dialog{
+  background:var(--vd-paper);color:var(--vd-ink);border:2px solid var(--vd-ink);
+  border-radius:18px;box-shadow:7px 7px 0 var(--vd-ink)
+}
+.detail-close{
+  border:2px solid var(--vd-ink);border-radius:9px;background:#fff;color:var(--vd-ink)
+}
+.detail-copy,.detail-requirements p{color:#514747}
+.detail-disclaimer{border-color:var(--vd-ink);color:#655858}
+.auth-screen{padding-top:24px}
+.auth-header{border-color:var(--vd-ink)}
+.auth-panel{padding:28px}
+.auth-tabs{background:#fff;border:2px solid var(--vd-ink);border-radius:12px}
+.auth-tabs button{border-radius:8px;color:#665b5b}
+.auth-tabs button.active{background:var(--vd-coral);color:var(--vd-ink);border:2px solid var(--vd-ink)}
+.auth-heading p,.auth-switch{color:#665b5b}
+.auth-form>label,.post-modal label{color:var(--vd-ink);font-weight:700}
+.auth-alert.error{background:#ffe1df;border:2px solid #a62e2a;color:#7b211e}
+.auth-alert.success{background:#fff0c2;border:2px solid var(--vd-ink);color:var(--vd-ink)}
+.site-footer{border-color:var(--vd-ink);color:#655858}
+@media(max-width:760px){
+  .site-header{background:var(--vd-paper);border-bottom:2px solid var(--vd-ink)}
+  .main-nav{border-color:var(--vd-ink)}
+  .job-row,.talent-row{padding:14px}
+  .post-button{min-height:44px}
+}
+@media(prefers-reduced-motion:no-preference){
+  .job-row,.talent-row,.outline-button,.account-button,.themed-select-trigger{transition:transform .15s ease,box-shadow .15s ease}
+  .job-row:hover,.talent-row:hover{transform:translate(-2px,-2px);box-shadow:5px 5px 0 var(--vd-ink)}
+}
