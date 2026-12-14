@@ -101,6 +101,44 @@ export default function ScrollDepthGallery() {
           },
         })
       })
+
+      // After the last spread, swing the back cover shut over the page stack.
+      const backCover = pages[pages.length - 1]
+      gsap.set(backCover, { z: -11, rotateY: 0 })
+      gsap.to(backCover, {
+        z: 16,
+        rotateY: -180,
+        ease: 'none',
+        scrollTrigger: {
+          trigger: root,
+          scrub: 1,
+          start: () => 13 * (window.innerHeight * 0.25),
+          end: () => 14 * (window.innerHeight * 0.25),
+        },
+      })
+
+      // Push the closed book into the camera, then reveal the pure-black page.
+      gsap.to(book, {
+        scale: 9,
+        z: 700,
+        opacity: 0,
+        ease: 'none',
+        scrollTrigger: {
+          trigger: root,
+          scrub: 1,
+          start: () => 14 * (window.innerHeight * 0.25),
+          end: () => 16 * (window.innerHeight * 0.25),
+        },
+      })
+      gsap.to('.book-scroll-label', {
+        opacity: 0,
+        scrollTrigger: {
+          trigger: root,
+          scrub: true,
+          start: () => 13.5 * (window.innerHeight * 0.25),
+          end: () => 14.5 * (window.innerHeight * 0.25),
+        },
+      })
     }, root)
 
     return () => ctx.revert()
