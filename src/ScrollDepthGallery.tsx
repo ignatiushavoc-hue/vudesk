@@ -1,188 +1,134 @@
-import { useLayoutEffect, useRef, type CSSProperties } from 'react'
+import { useLayoutEffect, useRef } from 'react'
 import gsap from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
 import './scroll-depth-gallery.css'
 
 gsap.registerPlugin(ScrollTrigger)
 
-const DEMOS = [
-  { name: 'Kitkat', id: 'LYpNyvm' }, { name: 'Newton', id: 'abzeaWJ' },
-  { name: 'Launch', id: 'rNOqzbN' }, { name: 'Birthday', id: 'BaobKOJ' },
-  { name: 'Impossible', id: 'ZjLKGY' }, { name: 'Care', id: 'RwPrOoz' },
-  { name: 'Cubes', id: 'QWbRxXb' }, { name: 'Elon', id: 'RwWMwvY' },
-  { name: 'Gun', id: 'GRoKOyg' }, { name: 'Moon', id: 'NWqemYK' },
-  { name: 'Pokedex', id: 'eYpGQxr' }, { name: 'Record', id: 'RwraKYZ' },
-  { name: 'Tcannon', id: 'eYpmBxQ' }, { name: 'Cloud', id: 'MWwRKvd' },
-  { name: 'Fireflies', id: 'zYGQYWJ' }, { name: 'Train', id: 'eYpdPWa' },
-  { name: 'Pancake', id: 'jJVpWZ' }, { name: 'Earth', id: 'aPzVme' },
-  { name: 'Matryoshka', id: 'jOOYMLm' }, { name: 'Truck', id: 'MWWowEb' },
+const PHOTOS = [
+  'photo-1519608487953-e999c86e7455',
+  'photo-1470770841072-f978cf4d019e',
+  'photo-1500530855697-b586d89ba3ee',
+  'photo-1470252649378-9c29740c9fa8',
+  'photo-1506744038136-46273834b3fb',
+  'photo-1469474968028-56623f02e42e',
+  'photo-1472214103451-9374bd1c798e',
+  'photo-1441974231531-c6227db76b6e',
+  'photo-1472396961693-142e6e269027',
+  'photo-1501785888041-af3ef285b470',
+  'photo-1497250681960-ef046c08a56e',
+  'photo-1518837695005-2083093ee35b'
 ]
 
-const SHUFFLED_DEMOS = [...DEMOS].sort(() => 0.5 - Math.random())
-const PAGE_COUNT = 10
-const CODE_SNIPPET = 'set(FOLD,{transformOrigin:"50% 100%",scaleY:0}),set(CLIPS,{transformOrigin:"50% 0"}),set(".cannon__shirt",{opacity:0}),set(".cannon",{y:28});\nconst SPEED=.15;\nconst FOLD_TL=()=>new timeline().to(LEFT_ARM,{duration:SPEED,rotateY:-180}).to(RIGHT_ARM,{duration:SPEED,rotateY:-180});\nORDER_TL.add(FOLD_TL()); ORDER_TL.add(LOAD_TL()); ORDER_TL.add(FIRE_TL());'
-
-function Sketch({ index }: { index: number }) {
-  const demo = SHUFFLED_DEMOS[index]
+function GalleryPhotos() {
   return (
-    <a className="book-sketch-link" href={`https://codepen.io/jh3y/full/${demo.id}`} target="_blank" rel="noreferrer noopener">
-      <img src={`https://s3-us-west-2.amazonaws.com/s.cdpn.io/605876/${demo.name}-sketch.svg`} alt={demo.name} />
-    </a>
+    <div className="phone-gallery-viewport">
+      <div className="phone-gallery-track">
+        {PHOTOS.map((photo, index) => (
+          <div className="phone-photo" key={photo}>
+            <img src={'https://images.unsplash.com/' + photo + '?auto=format&fit=crop&w=700&q=85'} alt={'Gallery photograph ' + (index + 1)} />
+          </div>
+        ))}
+      </div>
+    </div>
   )
 }
 
-function CoverArt() {
+function PhoneScreen() {
   return (
-    <svg className="book-sticker" viewBox="0 0 316 306" aria-hidden="true">
-      <path d="M155 0c-37 0-63 8-85 30-6-6-21-7-29-7C22 23 6 38 6 56c1 24 9 34 24 40l-9 2-21 4 3 22c3 0 8 1 9 4 6 7 2 14 3 26 2 21 7 33 14 40 14 67 62 112 127 112 70 0 118-45 132-112 6-7 11-20 13-40 1-12-3-19 3-26 2-3 6-4 9-4l3-22-21-4-10-2c17-7 24-26 24-40 0-18-15-33-34-33-9 0-23 1-30 7-23-22-51-30-90-30z" fill="#f5f5f5"/>
-      <ellipse cx="158" cy="180" rx="111" ry="112" fill="#803300"/>
-      <ellipse cx="158" cy="204" rx="70" ry="43" fill="#e9c6af"/>
-      <ellipse cx="112" cy="165" rx="12" ry="16" fill="#111"/>
-      <ellipse cx="204" cy="165" rx="12" ry="16" fill="#111"/>
-      <path d="M142 211q16 13 32 0" fill="none" stroke="#111" strokeWidth="7" strokeLinecap="round"/>
-      <path d="M84 137q74-70 148 0l-7-28q-66-55-134 0z" fill="#1a1a1a"/>
-      <path d="M117 108h83v19h-83z" fill="#e50000"/>
-    </svg>
+    <div className="phone-screen">
+      <div className="phone-wallpaper" />
+      <div className="phone-status"><span>9:41</span><span className="phone-status-icons">▮ ▮ ▰</span></div>
+      <div className="phone-island"><span /></div>
+      <div className="phone-lock-content">
+        <div className="phone-lock-date">Monday, December 14</div>
+        <div className="phone-lock-time">9:41</div>
+        <div className="phone-lock-hint">Swipe up to unlock</div>
+      </div>
+      <div className="phone-faceid"><div className="phone-faceid-ring">✓</div><span>Face ID</span></div>
+      <div className="phone-home">
+        <div className="phone-home-date">Monday, December 14</div>
+        <div className="phone-home-clock">9:41</div>
+        <div className="phone-app-grid">
+          <div className="phone-app"><span className="app-icon app-photos">✿</span><small>Photos</small></div>
+          <div className="phone-app"><span className="app-icon app-camera">◉</span><small>Camera</small></div>
+          <div className="phone-app"><span className="app-icon app-files">▤</span><small>Files</small></div>
+          <div className="phone-app"><span className="app-icon app-settings">⚙</span><small>Settings</small></div>
+        </div>
+        <div className="phone-dock"><span>●</span><span>◉</span><span>✉</span><span>♫</span></div>
+      </div>
+      <div className="phone-gallery">
+        <div className="gallery-status"><span>9:41</span><span>▮ ▮ ▰</span></div>
+        <div className="gallery-header"><span>Albums</span><strong>Library</strong><span>•••</span></div>
+        <div className="gallery-title">Recent</div>
+        <div className="gallery-subtitle">All Photos · 248 Items</div>
+        <GalleryPhotos />
+        <div className="gallery-tabbar"><span>▦<small>Library</small></span><span>◫<small>For You</small></span><span>▣<small>Albums</small></span><span>⌕<small>Search</small></span></div>
+      </div>
+      <div className="phone-screen-glass" />
+    </div>
   )
-}
-
-function CoverCode() {
-  return <span className="book-code">{CODE_SNIPPET}</span>
 }
 
 export default function ScrollDepthGallery() {
   const rootRef = useRef<HTMLElement>(null)
-  const bookRef = useRef<HTMLDivElement>(null)
-  const logoRef = useRef<HTMLImageElement>(null)
+  const phoneRef = useRef<HTMLDivElement>(null)
 
   useLayoutEffect(() => {
     const root = rootRef.current
-    const book = bookRef.current
-    if (!root || !book) return
+    const phone = phoneRef.current
+    if (!root || !phone) return
 
-    const pages = gsap.utils.toArray<HTMLElement>('.book__page', book)
-    // Keep the book's center pinned while GSAP scales it toward the viewer.
-    gsap.set(book, { xPercent: -50, yPercent: -50, scale: 0.5, transformOrigin: '50% 50%' })
-    const ctx = gsap.context(() => {
-      gsap.to(book, {
-        scale: 1,
-        scrollTrigger: { trigger: root, scrub: 1, start: 0, end: () => window.innerHeight * 0.25 },
-      })
-
-      if (logoRef.current) {
-        gsap.to(logoRef.current, {
-          opacity: 1,
-          scrollTrigger: {
-            trigger: root,
-            scrub: true,
-            start: () => 13.5 * (window.innerHeight * 0.25),
-            end: () => 14 * (window.innerHeight * 0.25),
-          },
-        })
+    const screen = phone.querySelector('.phone-screen')
+    const lock = phone.querySelector('.phone-lock-content')
+    const face = phone.querySelector('.phone-faceid')
+    const home = phone.querySelector('.phone-home')
+    const gallery = phone.querySelector('.phone-gallery')
+    const photos = phone.querySelector('.phone-gallery-track')
+    const tl = gsap.timeline({
+      scrollTrigger: {
+        trigger: root,
+        start: 'top top',
+        end: 'bottom bottom',
+        scrub: 1,
+        invalidateOnRefresh: true
       }
+    })
 
-      pages.forEach((page, index) => {
-        gsap.set(page, { z: index === 0 ? 13 : -index })
-        if (index === 11) return
-        gsap.to(page, {
-          rotateY: `-=${180 - index / 2}`,
-          scrollTrigger: {
-            trigger: root,
-            scrub: 1,
-            start: () => (index + 1) * (window.innerHeight * 0.25),
-            end: () => (index + 2) * (window.innerHeight * 0.25),
-          },
-        })
-        gsap.to(page, {
-          z: index === 0 ? -13 : index,
-          scrollTrigger: {
-            trigger: root,
-            scrub: 1,
-            start: () => (index + 1) * (window.innerHeight * 0.25),
-            end: () => (index + 1.5) * (window.innerHeight * 0.25),
-          },
-        })
-      })
+    gsap.set(phone, { transformPerspective: 1400, transformOrigin: '50% 50%', scale: 0.42, y: 100, rotateY: -34, rotateX: 15, z: -500 })
+    gsap.set(screen, { opacity: 0 })
+    gsap.set([face, home, gallery], { opacity: 0 })
+    gsap.set(photos, { y: 0 })
 
-      // After the last spread, swing the back cover shut over the page stack.
-      const backCover = pages[pages.length - 1]
-      gsap.set(backCover, { z: -11, rotateY: 0 })
-      gsap.to(backCover, {
-        z: 16,
-        rotateY: -180,
-        ease: 'none',
-        scrollTrigger: {
-          trigger: root,
-          scrub: 1,
-          start: () => 13 * (window.innerHeight * 0.25),
-          end: () => 14 * (window.innerHeight * 0.25),
-          onEnter: () => gsap.set(backCover, { zIndex: 60 }),
-          onLeaveBack: () => gsap.set(backCover, { zIndex: 20 }),
-        },
-      })
+    tl.to(phone, { scale: 1, y: 0, rotateY: 0, rotateX: 0, z: 0, duration: 2, ease: 'power2.out' }, 0)
+      .to(screen, { opacity: 1, duration: 0.35 }, 1.65)
+      .to(lock, { opacity: 1, y: 0, duration: 0.5 }, 1.8)
+      .to(face, { opacity: 1, scale: 1, duration: 0.35 }, 3.1)
+      .to(face, { opacity: 0, scale: 1.12, duration: 0.4 }, 3.8)
+      .to(lock, { opacity: 0, y: -24, duration: 0.45 }, 3.85)
+      .to(home, { opacity: 1, duration: 0.45 }, 4.05)
+      .to(home, { opacity: 0, duration: 0.3 }, 5.1)
+      .to(gallery, { opacity: 1, duration: 0.45 }, 5.25)
+      .to(photos, { y: -650, duration: 4.4, ease: 'none' }, 5.65)
 
-      // Push the closed book into the camera, then reveal the pure-black page.
-      gsap.to(book, {
-        scale: 9,
-        z: 700,
-        opacity: 0,
-        ease: 'none',
-        scrollTrigger: {
-          trigger: root,
-          scrub: 1,
-          start: () => 14 * (window.innerHeight * 0.25),
-          end: () => 16 * (window.innerHeight * 0.25),
-        },
-      })
-      gsap.to('.book-scroll-label', {
-        opacity: 0,
-        scrollTrigger: {
-          trigger: root,
-          scrub: true,
-          start: () => 13.5 * (window.innerHeight * 0.25),
-          end: () => 14.5 * (window.innerHeight * 0.25),
-        },
-      })
-    }, root)
-
-    return () => ctx.revert()
+    return () => {
+      tl.scrollTrigger?.kill()
+      tl.kill()
+    }
   }, [])
 
   return (
-    <main className="book-reference" ref={rootRef}>
-      <h1 className="book-scroll-label">Scroll</h1>
-      <div className="book" ref={bookRef}>
-        <div className="book__spine" />
-        <div className="page book__page book__cover book__cover--front" style={{ '--page-index': 1 } as CSSProperties}>
-          <div className="page__half page__half--front">
-            <CoverCode />
-            <CoverArt />
-          </div>
-          <div className="page__half page__half--back"><div className="book__insert" /></div>
-        </div>
-        {Array.from({ length: PAGE_COUNT }, (_, pageIndex) => (
-          <div className="page book__page" style={{ '--page-index': pageIndex + 2 } as CSSProperties} key={pageIndex}>
-            <div className="page__half page__half--front">
-              <Sketch index={pageIndex * 2} />
-              <span className="page__number">{pageIndex * 2 + 1}</span>
-            </div>
-            <div className="page__half page__half--back">
-              <Sketch index={pageIndex * 2 + 1} />
-              <span className="page__number">{pageIndex * 2 + 2}</span>
-            </div>
-          </div>
-        ))}
-        <div className="page book__page book__cover book__cover--back" style={{ '--page-index': PAGE_COUNT + 2 } as CSSProperties}>
-          <div className="page__half page__half--front" />
-          <div className="page__half page__half--back">
-            <CoverCode />
-            <div className="book__insert">
-              <a href="https://jhey.dev" target="_blank" rel="noopener noreferrer">
-                <img ref={logoRef} className="book-logo" src="/assets/image and text logo.png" alt="VUDesk logo" />
-              </a>
-            </div>
+    <main className="phone-reveal" ref={rootRef}>
+      <div className="phone-scene">
+        <div className="phone-glow" />
+        <div className="phone-device" ref={phoneRef} aria-label="Black iPhone-style phone showing a photo gallery">
+          <div className="phone-side phone-side-left" />
+          <div className="phone-side phone-side-right" />
+          <div className="phone-frame">
+            <PhoneScreen />
           </div>
         </div>
+        <div className="phone-scroll-cue">SCROLL TO EXPLORE</div>
       </div>
     </main>
   )
