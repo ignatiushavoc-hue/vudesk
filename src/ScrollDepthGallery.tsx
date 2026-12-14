@@ -1,9 +1,7 @@
 import { useLayoutEffect, useRef } from 'react'
 import gsap from 'gsap'
-import { ScrollTrigger } from 'gsap/ScrollTrigger'
 import './scroll-depth-gallery.css'
 
-gsap.registerPlugin(ScrollTrigger)
 
 const PHOTOS = [
   'photo-1519608487953-e999c86e7455',
@@ -85,34 +83,24 @@ export default function ScrollDepthGallery() {
     const home = phone.querySelector('.phone-home')
     const gallery = phone.querySelector('.phone-gallery')
     const photos = phone.querySelector('.phone-gallery-track')
-    const tl = gsap.timeline({
-      scrollTrigger: {
-        trigger: root,
-        start: 'top top',
-        end: 'bottom bottom',
-        scrub: 1,
-        invalidateOnRefresh: true
-      }
-    })
-
     gsap.set(phone, { transformPerspective: 1400, transformOrigin: '50% 50%', scale: 0.42, y: 100, rotateY: -34, rotateX: 15, z: -500 })
     gsap.set(screen, { opacity: 0 })
-    gsap.set([face, home, gallery], { opacity: 0 })
+    gsap.set([lock, face, home, gallery], { opacity: 0 })
     gsap.set(photos, { y: 0 })
 
-    tl.to(phone, { scale: 1, y: 0, rotateY: 0, rotateX: 0, z: 0, duration: 2, ease: 'power2.out' }, 0)
-      .to(screen, { opacity: 1, duration: 0.35 }, 1.65)
-      .to(lock, { opacity: 1, y: 0, duration: 0.5 }, 1.8)
-      .to(face, { opacity: 1, scale: 1, duration: 0.35 }, 3.1)
-      .to(face, { opacity: 0, scale: 1.12, duration: 0.4 }, 3.8)
-      .to(lock, { opacity: 0, y: -24, duration: 0.45 }, 3.85)
-      .to(home, { opacity: 1, duration: 0.45 }, 4.05)
-      .to(home, { opacity: 0, duration: 0.3 }, 5.1)
-      .to(gallery, { opacity: 1, duration: 0.45 }, 5.25)
-      .to(photos, { y: -650, duration: 4.4, ease: 'none' }, 5.65)
+    const tl = gsap.timeline({ defaults: { ease: 'power2.inOut' } })
+    tl.to(phone, { scale: 1, y: 0, rotateY: 0, rotateX: 0, z: 0, duration: 1.8, ease: 'power3.out' }, 0)
+      .to(screen, { opacity: 1, duration: 0.4 }, 1.35)
+      .to(lock, { opacity: 1, y: 0, duration: 0.55 }, 1.55)
+      .to(face, { opacity: 1, scale: 1, duration: 0.4 }, 3.0)
+      .to(face, { opacity: 0, scale: 1.12, duration: 0.4 }, 3.9)
+      .to(lock, { opacity: 0, y: -24, duration: 0.45 }, 3.95)
+      .to(home, { opacity: 1, duration: 0.5 }, 4.2)
+      .to(home, { opacity: 0, duration: 0.35 }, 6.0)
+      .to(gallery, { opacity: 1, duration: 0.5 }, 6.25)
+      .to(photos, { y: -650, duration: 5.5, ease: 'none' }, 7.0)
 
     return () => {
-      tl.scrollTrigger?.kill()
       tl.kill()
     }
   }, [])
@@ -128,7 +116,7 @@ export default function ScrollDepthGallery() {
             <PhoneScreen />
           </div>
         </div>
-        <div className="phone-scroll-cue">SCROLL TO EXPLORE</div>
+        <div className="phone-scroll-cue">VU DESK · CREATIVE WORK, IN MOTION</div>
       </div>
     </main>
   )
