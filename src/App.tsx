@@ -307,10 +307,11 @@ export default function App() {
 
   useEffect(() => {
     if (!supabase || !profiles.length) return
+    const client = supabase
     const refreshProfileAvatars = async () => {
       if (document.visibilityState !== 'visible') return
       const profileIds = profiles.map(profile => profile.id)
-      const { data, error: refreshError } = await supabase.from('profiles')
+      const { data, error: refreshError } = await client.from('profiles')
         .select('id, display_name, imvu_username, avatar_url, bio, specialties, services, profile_visibility, availability')
         .in('id', profileIds)
       if (refreshError || !data) return
