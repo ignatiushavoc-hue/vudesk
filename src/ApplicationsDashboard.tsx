@@ -41,6 +41,8 @@ export default function ApplicationsDashboard({ userId, selectedApplicationId, o
   const [sentPage, setSentPage] = useState(0)
   const [receivedHasMore, setReceivedHasMore] = useState(false)
   const [sentHasMore, setSentHasMore] = useState(false)
+  const [confirmWithdrawId, setConfirmWithdrawId] = useState<string | null>(null)
+  const [withdrawingId, setWithdrawingId] = useState<string | null>(null)
   const receivedLoadRequestRef = useRef(0)
   const sentLoadRequestRef = useRef(0)
   const pageSize = 20
@@ -139,6 +141,25 @@ export default function ApplicationsDashboard({ userId, selectedApplicationId, o
     })
     setItems(pageItems)
     setBusy(false)
+  }
+
+  async function withdrawApplication(application: SentReviewItem) {
+    if (!supabase || withdrawingId || !['submitted', 'viewed', 'shortlisted', 'awaiting_response'].includes(application.status)) return
+    setWithdrawingId(application.id)
+    setError('')
+    const { data, error: withdrawError } = await supabase.from('job_applications')
+      .update({ status: 'withdrawn' })
+      .eq('id', application.id)
+      .eq('applicant_id', userId)
+      .select('id,status')
+      .maybeSingle()
+    if (withdrawError || !data) {
+      setError(withdrawError?.message ?? 'This application could not be withdrawn. Refresh and try again.')
+    } else {
+      setSentItems(current => current.map(item => item.id === application.id ? { ...item, status: 'withdrawn' } : item))
+      setConfirmWithdrawId(null)
+    }
+    setWithdrawingId(null)
   }
 
   async function loadSentApplications(silent = false, page = 0) {
@@ -251,7 +272,7 @@ export default function ApplicationsDashboard({ userId, selectedApplicationId, o
             <span className={'application-status status-' + application.status}>{statusLabels[application.status] ?? application.status}</span>
           </div>
           <div className="sent-application-footer"><span>Sent {dateLabel(application.created_at)}</span><span>{application.status === 'submitted' ? 'Waiting for the poster to review your application.' : application.status === 'viewed' ? 'The poster has viewed your application.' : application.status === 'shortlisted' ? 'The poster has shortlisted your application.' : application.status === 'awaiting_response' ? 'The poster is interested and would like to discuss next steps.' : application.status === 'declined' ? 'The poster declined this application.' : application.status === 'withdrawn' ? 'You withdrew this application.' : ''}</span></div>
-          {application.status !== 'withdrawn' && <div className="application-review-actions"><button type="button" className="outline-button" onClick={() => onMessageApplication(application.id)}><MessageCircle size={15}/> Message poster</button></div>}
+          {application.status !== 'withdrawn' && <div className="application-review-actions"><button type="button" className="outline-button" onClick={() => onMessageApplication(application.id)}><MessageCircle size={15}/> Message poster</button>{['submitted','viewed','shortlisted','awaiting_response'].includes(application.status) && (confirmWithdrawId === application.id ? <><button type="button" className="outline-button" disabled={withdrawingId === application.id} onClick={() => setConfirmWithdrawId(null)}>Keep application</button><button type="button" className="application-decline" disabled={withdrawingId !== null} onClick={() => void withdrawApplication(application)}>{withdrawingId === application.id ? 'Withdrawing…' : 'Confirm withdrawal'}</button></> : <button type="button" className="outline-button" disabled={withdrawingId !== null} onClick={() => setConfirmWithdrawId(application.id)}>Withdraw application</button>)}</div>}
         </article>)}{sentCount > pageSize && <div className="applications-pagination"><span>Page {sentPage + 1} of {Math.ceil(sentCount / pageSize)} · {sentCount} applications</span><div><button type="button" className="outline-button" disabled={sentBusy || sentPage === 0} onClick={() => { const nextPage = sentPage - 1; setSentPage(nextPage); void loadSentApplications(false, nextPage) }}>Previous</button><button type="button" className="outline-button" disabled={sentBusy || !sentHasMore} onClick={() => { const nextPage = sentPage + 1; setSentPage(nextPage); void loadSentApplications(false, nextPage) }}>Next</button></div></div>}</div>}
     </div> : busy ? <div className="empty-results">Loading applications…</div> : jobs.length === 0 ? <div className="applications-empty"><BriefcaseBusiness size={25}/><strong>You haven't posted a job yet.</strong><span>Applications to your listings will appear here.</span></div> : <>
       <div className="applications-toolbar"><label htmlFor="applications-job-filter">Filter by listing</label><ListingFilter value={filter} onChange={value => { setFilter(value); setReceivedPage(0); void load(false, 0, value) }} jobs={jobs}/><span>{receivedCount} {receivedCount === 1 ? 'application' : 'applications'}</span></div>
