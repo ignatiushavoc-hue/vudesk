@@ -306,6 +306,23 @@ export default function App() {
   }, [])
 
   useEffect(() => {
+    if (!supabase || !profiles.length) return
+    const refreshProfileAvatars = async () => {
+      if (document.visibilityState !== 'visible') return
+      const profileIds = profiles.map(profile => profile.id)
+      const { data, error: refreshError } = await supabase.from('profiles')
+        .select('id, display_name, imvu_username, avatar_url, bio, specialties, services, profile_visibility, availability')
+        .in('id', profileIds)
+      if (refreshError || !data) return
+      const refreshed = await signProfileAvatars(data as Profile[])
+      const byId = new Map(refreshed.map(profile => [profile.id, profile]))
+      setProfiles(current => current.map(profile => byId.get(profile.id) ?? profile))
+    }
+    document.addEventListener('visibilitychange', refreshProfileAvatars)
+    return () => document.removeEventListener('visibilitychange', refreshProfileAvatars)
+  }, [profiles])
+
+  useEffect(() => {
     if (!selectedJob || !session || !supabase || selectedJob.poster_id === session.user.id) {
       setApplicationCheck('idle')
       setExistingApplicationId(null)
