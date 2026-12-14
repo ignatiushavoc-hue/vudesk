@@ -63,6 +63,15 @@ export default function PortfolioManager({ userId, onClose }: { userId: string; 
 
   useEffect(() => { void load() }, [load])
 
+  // Refresh private portfolio image URLs after a long-lived tab is resumed.
+  useEffect(() => {
+    const refreshWhenVisible = () => {
+      if (document.visibilityState === 'visible') void load()
+    }
+    document.addEventListener('visibilitychange', refreshWhenVisible)
+    return () => document.removeEventListener('visibilitychange', refreshWhenVisible)
+  }, [load])
+
   function resetForm() { setForm(emptyForm); setFile(null); setEditing(null) }
   function editItem(item: DisplayItem) {
     setEditing(item.id)
