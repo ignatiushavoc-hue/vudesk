@@ -61,6 +61,8 @@ export default function ScrollDepthGallery() {
     if (!root || !book) return
 
     const pages = gsap.utils.toArray<HTMLElement>('.book__page', book)
+    // Keep the book's center pinned while GSAP scales it toward the viewer.
+    gsap.set(book, { xPercent: -50, yPercent: -50, scale: 0.5, transformOrigin: '50% 50%' })
     const ctx = gsap.context(() => {
       gsap.to(book, {
         scale: 1,
@@ -176,7 +178,7 @@ export default function ScrollDepthGallery() {
             <CoverCode />
             <div className="book__insert">
               <a href="https://jhey.dev" target="_blank" rel="noopener noreferrer">
-                <img ref={logoRef} className="book-logo" src="https://assets.codepen.io/605876/bear-with-cap.svg" alt="Bear logo" />
+                <img ref={logoRef} className="book-logo" src="/assets/image and text logo.png" alt="VUDesk logo" />
               </a>
             </div>
           </div>
