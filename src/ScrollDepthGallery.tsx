@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef } from 'react'
+import { useLayoutEffect, useRef, type CSSProperties } from 'react'
 import gsap from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
 import './scroll-depth-gallery.css'
@@ -111,7 +111,7 @@ export default function ScrollDepthGallery() {
       <h1 className="book-scroll-label">Scroll</h1>
       <div className="book" ref={bookRef}>
         <div className="book__spine" />
-        <div className="page book__page book__cover book__cover--front" style={{ ['--page-index' as string]: 1 }}>
+        <div className="page book__page book__cover book__cover--front" style={{ '--page-index': 1 } as CSSProperties}>
           <div className="page__half page__half--front">
             <CoverCode />
             <CoverArt />
@@ -119,7 +119,7 @@ export default function ScrollDepthGallery() {
           <div className="page__half page__half--back"><div className="book__insert" /></div>
         </div>
         {Array.from({ length: PAGE_COUNT }, (_, pageIndex) => (
-          <div className="page book__page" style={{ ['--page-index' as string]: pageIndex + 2 }} key={pageIndex}>
+          <div className="page book__page" style={{ '--page-index': pageIndex + 2 } as CSSProperties} key={pageIndex}>
             <div className="page__half page__half--front">
               <Sketch index={pageIndex * 2} />
               <span className="page__number">{pageIndex * 2 + 1}</span>
@@ -130,7 +130,7 @@ export default function ScrollDepthGallery() {
             </div>
           </div>
         ))}
-        <div className="page book__page book__cover book__cover--back" style={{ ['--page-index' as string]: PAGE_COUNT + 2 }}>
+        <div className="page book__page book__cover book__cover--back" style={{ '--page-index': PAGE_COUNT + 2 } as CSSProperties}>
           <div className="page__half page__half--front" />
           <div className="page__half page__half--back">
             <CoverCode />
