@@ -30,7 +30,7 @@ Legacy commission management and public commission-request features remain in th
 
 ## Database and product clean-up
 
-The repository currently contains migrations `0001` through `0114`. The user has confirmed applying migrations through `0114` successfully. The expiry cron job is active and has returned a successful run. Repository presence alone is not proof of live schema state; the user's confirmation is the source for applied status.
+The repository currently contains migrations `0001` through `0117`. The user has confirmed applying migrations through `0114` successfully; migrations `0115` through `0117` are new and remain pending application confirmation. The expiry cron job is active and has returned a successful run. Repository presence alone is not proof of live schema state; the user's confirmation is the source for applied status.
 
 Recent product clean-up migrations:
 - `0100`: removed saved jobs and the job-type column.
