@@ -304,7 +304,7 @@ export default function MessagingInbox({ userId, initialConversationId, onConver
     const rows = ((data ?? []) as Message[]).reverse()
     setHasOlderMessages((data ?? []).length === 200)
     setMessages(current => {
-      const older = current.filter(message => message.conversation_id === conversationId && rows[0] && message.created_at < rows[0].created_at)
+      const older = current.filter(message => message.conversation_id === conversationId && rows[0] && (message.created_at < rows[0].created_at || (message.created_at === rows[0].created_at && message.id < rows[0].id)))
       const merged = new Map([...older, ...rows].map(message => [message.id, message]))
       return [...merged.values()].sort((a, b) => a.created_at.localeCompare(b.created_at))
     })
