@@ -518,14 +518,18 @@ export default function App() {
     <header className="site-header">
       <a className="wordmark" href="#" aria-label="VUDesk home" onClick={e => { e.preventDefault(); setPage('jobs'); setSearch('') }}><img className="wordmark-dark" src="/assets/image and text colour logo.png" alt="VUDesk" /><img className="wordmark-light wordmark-light-asset" src="/assets/image and text light mode logo.png" alt="VUDesk" /></a>
       <nav className="main-nav" aria-label="Main navigation">
-        <button className={page === 'jobs' ? 'active' : ''} onClick={() => { setPage('jobs'); setPageNumber(1) }}>Find Jobs</button>
-        <button className={page === 'talent' ? 'active' : ''} onClick={() => { setPage('talent'); setPageNumber(1) }}>Find Creators</button>
-        <button className={page === 'how' ? 'active' : ''} onClick={() => setPage('how')}>Using VUDesk</button>
-        <button className={page === 'commission-board' ? 'active' : ''} onClick={() => setPage('commission-board')}>Commission Board</button>
-        {session && <><button className={page === 'applications' ? 'active' : ''} onClick={() => setPage('applications')}>Applications{unreadApplicationCount > 0 && <span className="nav-count-badge" aria-label={`${unreadApplicationCount} new applications`}>{unreadApplicationCount > 99 ? '99+' : unreadApplicationCount}</span>}</button><button className={page === 'messages' ? 'active' : ''} onClick={() => setPage('messages')}>Messages{unreadMessageCount > 0 && <span className="nav-count-badge" aria-label={`${unreadMessageCount} unread messages`}>{unreadMessageCount > 99 ? '99+' : unreadMessageCount}</span>}</button><button className={page === 'commissions' ? 'active' : ''} onClick={() => setPage('commissions')}>Commissions</button></>}
+        {session ? <>
+          <button className={page === 'jobs' ? 'active' : ''} onClick={() => { setPage('jobs'); setPageNumber(1) }}>Discover</button>
+          <button className={page === 'talent' ? 'active' : ''} onClick={() => { setPage('talent'); setPageNumber(1) }}>Creators</button>
+          <button className={page === 'commission-board' ? 'active' : ''} onClick={() => setPage('commission-board')}>Commission Board</button>
+        </> : <>
+          <button className={page === 'jobs' ? 'active' : ''} onClick={() => { setPage('jobs'); setPageNumber(1) }}>Discover</button>
+          <button className={page === 'talent' ? 'active' : ''} onClick={() => { setPage('talent'); setPageNumber(1) }}>Creators</button>
+          <button className={page === 'how' ? 'active' : ''} onClick={() => setPage('how')}>How it works</button>
+        </>}
       </nav>
       <div className="header-actions">
-        <button className="post-button" onClick={() => session ? setPostOpen(true) : openAuth()}><Plus size={16}/> Post a Job</button>
+        {session ? <button className="post-button" onClick={() => setPostOpen(true)}><Plus size={16}/> Post a Job</button> : <button className="post-button" onClick={() => openAuth('signup')}>Sign Up <ArrowUpRight size={16}/></button>}
         {session && <div className="notification-wrap">
           <button className="notification-button" type="button" aria-label="Notifications" aria-expanded={notificationsOpen} onClick={() => setNotificationsOpen(open => !open)}><Bell size={18}/>{!notificationsOpen && notifications.some(item => !item.read_at) && <span className="notification-dot"/>}</button>
           {notificationsOpen && <div className="notification-menu"><div className="notification-menu-heading">Notifications</div>{notifications.length ? notifications.slice(0,12).map(item => <button className={item.read_at ? 'notification-item' : 'notification-item unread'} key={item.id} onClick={() => void openNotification(item)}><strong>{item.title}</strong><span>{item.body}</span><small title={new Date(item.created_at).toLocaleString()}>{notificationTimestamp(item.created_at)}</small></button>) : <p className="notification-empty">You're all caught up.</p>}</div>}
