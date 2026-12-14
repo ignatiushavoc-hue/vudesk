@@ -1,6 +1,6 @@
 # VUDesk implementation audit
 
-Last reviewed: 2026-12-13
+Last reviewed: 2026-12-14
 Branch: `main`
 Review type: repository and migration source inspection. This is not a live penetration test or end-to-end verification of the deployed Supabase project.
 
@@ -30,7 +30,7 @@ Legacy commission management and public commission-request features remain in th
 
 ## Database and product clean-up
 
-The repository currently contains migrations `0001` through `0114`. The user has confirmed applying migrations through `0113` successfully; `0114` is the next migration to apply and verify. Repository presence alone is not proof of live schema state; the user's confirmation is the source for applied status.
+The repository currently contains migrations `0001` through `0114`. The user has confirmed applying migrations through `0114` successfully. The expiry cron job is active and has returned a successful run. Repository presence alone is not proof of live schema state; the user's confirmation is the source for applied status.
 
 Recent product clean-up migrations:
 - `0100`: removed saved jobs and the job-type column.
@@ -51,8 +51,8 @@ Do not edit already-applied migrations. Use new forward migrations for future da
 
 ## Current release verification state
 
-- The last user-confirmed Cloudflare Pages build passed before the contact-sharing retirement changes. A fresh build is required after those frontend edits.
-- Migrations `0108` through `0113` were confirmed applied successfully by the user. Migration `0114` has been committed but is awaiting application and verification.
+- The last user-confirmed Cloudflare Pages build passed for commit `c848c2b`, which includes the contact-sharing retirement and conversation-startup follow-up. A fresh build is required for later changes.
+- Migrations `0108` through `0114` were confirmed applied successfully by the user.
 - The `vudesk-expiration-processing` pg_cron job was verified active on `*/5 * * * *`; its run history returned `succeeded`.
 - The previously confirmed Cloudflare Pages build covered application reporting, account-deletion handling, conversation access, moderation restoration, shared themed dropdowns, scroll locking, browser-dialog removal, and dependency cleanup. The contact-sharing removal changes are not yet covered by a build.
 - No automated test suite or test script is currently configured. The production build runs TypeScript checking followed by Vite.
@@ -70,3 +70,31 @@ Do not edit already-applied migrations. Use new forward migrations for future da
 ## Completion standard
 
 A feature is not complete merely because its page renders or its migration exists. It is complete when the UI is connected to persistent data, server-side ownership and access rules are enforced, loading/empty/error states are handled, important state transitions work, and a realistic end-to-end test has been completed.
+
+
+## Follow-up source audit — 2026-12-14
+
+The following areas were reviewed after migration 0114: job creation/editing/expiry/reopening, application submission and decisions, messaging, profile and portfolio media, moderation/reporting, authentication, account deletion, and the remaining commission surfaces.
+
+### Changes made
+
+- Added an applicant-side **Withdraw application** action for submitted, viewed, shortlisted, and awaiting-response applications. It requires an explicit second click, updates only the signed-in applicant's own application, and reflects the withdrawn status in the Sent list. This uses the existing database transition guard and unique-index reapplication rule; no migration was needed.
+- The change is committed in `10264ad`. Cloudflare build verification is pending.
+
+### Findings and limitations
+
+- **Signed media URLs expire:** profile avatars, portfolio images, and application work-sample images use one-hour signed URLs. Long-lived tabs can eventually display broken images. A shared refresh-on-focus approach is still needed.
+- **Application report context is limited:** moderators receive the application introduction and related metadata, but not the submitted work-sample images or external links. Do not broaden moderator access to private media without explicitly reviewing the privacy model.
+- **Legacy commission surfaces remain:** the commission marketplace and workspace are still present alongside the job board. This is a product-scope decision, not a source-code defect; decide whether they remain, are simplified, or are removed before public launch.
+- **No automated test suite is configured.** Source inspection and a successful Vite build do not prove RLS, storage policies, realtime behavior, cron execution, or multi-account workflows in production.
+- **Account deletion remains multi-step and non-transactional.** It is designed to be retryable, but it still requires a disposable-account end-to-end test covering all personal media buckets and retained shared history.
+- **Moderation and reporting require role-separated testing.** The source includes moderator-only RPC checks and database-side report evidence capture, but the live moderator allowlist and deployed SQL state cannot be verified from repository inspection alone.
+
+### Job and application lifecycle review
+
+- Job inserts are server-triggered to set the 30-day expiry. Edits preserve the current expiry; reopening an expired listing renews it for 30 days.
+- Application inserts require a currently open, unexpired job, a different applicant from the poster, a complete public identity profile, and a confirmed email.
+- A partial unique index prevents multiple non-withdrawn applications by the same applicant to the same job. Declined applications continue to block reapplication; withdrawn applications do not.
+- Poster decisions are constrained by the database transition guard. Applicants can withdraw before the discussion is closed.
+- The Sent applications UI previously lacked the withdrawal action even though the database supported it. The new UI action closes that gap.
+
