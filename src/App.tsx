@@ -507,9 +507,10 @@ export default function App() {
   }
 
   function openAuth(mode: 'login' | 'signup' = 'signup') { setAuthMode(mode); setAuthOpen(true); setProfileMenu(false) }
+  useEffect(() => { if (session && page === 'landing') setPage('jobs') }, [session, page])
+
   if (checking) return <LoadingSplash />
   if (authOpen) return <AuthScreen onAuthenticated={() => { setAuthOpen(false); if (!session) setPage('jobs') }} initialMode={authMode} onBack={() => setAuthOpen(false)} />
-  if (session && page === 'landing') setPage('jobs')
   if (!session && page === 'landing') return <LandingPage onDiscover={() => setPage('jobs')} onCreators={() => setPage('talent')} onHow={() => setPage('how')} onSignUp={() => openAuth('signup')} />
 
   return <div className="site-shell">
