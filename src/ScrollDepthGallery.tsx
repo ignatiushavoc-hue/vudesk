@@ -5,112 +5,143 @@ import './scroll-depth-gallery.css'
 
 gsap.registerPlugin(ScrollTrigger)
 
-const galleryItems = [
-  { image: 'https://images.unsplash.com/photo-1539109136881-3be0616acf4b?auto=format&fit=crop&w=1200&q=90', alt: 'Fashion editorial', left: 5, top: 4, width: 27, height: 53, depth: -1780 },
-  { image: 'https://images.unsplash.com/photo-1529139574466-a303027c1d8b?auto=format&fit=crop&w=1200&q=90', alt: 'Fashion portrait', left: 57, top: 2, width: 38, height: 35, depth: -1420 },
-  { image: 'https://images.unsplash.com/photo-1600210492486-724fe5c67fb0?auto=format&fit=crop&w=1200&q=90', alt: 'Interior design', left: 36, top: 31, width: 28, height: 34, depth: -1060 },
-  { image: 'https://images.unsplash.com/photo-1513519245088-0e12902e5a38?auto=format&fit=crop&w=1200&q=90', alt: 'Creative interior details', left: 2, top: 63, width: 35, height: 34, depth: -700 },
-  { image: 'https://images.unsplash.com/photo-1524504388940-b1c1722653e1?auto=format&fit=crop&w=1200&q=90', alt: 'Portrait photography', left: 68, top: 44, width: 27, height: 48, depth: -340 },
-  { image: 'https://images.unsplash.com/photo-1493612276216-ee3925520721?auto=format&fit=crop&w=1200&q=90', alt: 'Creative workspace', left: 40, top: 72, width: 24, height: 25, depth: -140 },
+const DEMOS = [
+  { name: 'Kitkat', id: 'LYpNyvm' }, { name: 'Newton', id: 'abzeaWJ' },
+  { name: 'Launch', id: 'rNOqzbN' }, { name: 'Birthday', id: 'BaobKOJ' },
+  { name: 'Impossible', id: 'ZjLKGY' }, { name: 'Care', id: 'RwPrOoz' },
+  { name: 'Cubes', id: 'QWbRxXb' }, { name: 'Elon', id: 'RwWMwvY' },
+  { name: 'Gun', id: 'GRoKOyg' }, { name: 'Moon', id: 'NWqemYK' },
+  { name: 'Pokedex', id: 'eYpGQxr' }, { name: 'Record', id: 'RwraKYZ' },
+  { name: 'Tcannon', id: 'eYpmBxQ' }, { name: 'Cloud', id: 'MWwRKvd' },
+  { name: 'Fireflies', id: 'zYGQYWJ' }, { name: 'Train', id: 'eYpdPWa' },
+  { name: 'Pancake', id: 'jJVpWZ' }, { name: 'Earth', id: 'aPzVme' },
+  { name: 'Matryoshka', id: 'jOOYMLm' }, { name: 'Truck', id: 'MWWowEb' },
 ]
 
+const SHUFFLED_DEMOS = [...DEMOS].sort(() => 0.5 - Math.random())
+const PAGE_COUNT = 10
+const CODE_SNIPPET = 'set(FOLD,{transformOrigin:"50% 100%",scaleY:0}),set(CLIPS,{transformOrigin:"50% 0"}),set(".cannon__shirt",{opacity:0}),set(".cannon",{y:28});\nconst SPEED=.15;\nconst FOLD_TL=()=>new timeline().to(LEFT_ARM,{duration:SPEED,rotateY:-180}).to(RIGHT_ARM,{duration:SPEED,rotateY:-180});\nORDER_TL.add(FOLD_TL()); ORDER_TL.add(LOAD_TL()); ORDER_TL.add(FIRE_TL());'
+
+function Sketch({ index }: { index: number }) {
+  const demo = SHUFFLED_DEMOS[index]
+  return (
+    <a className="book-sketch-link" href={`https://codepen.io/jh3y/full/${demo.id}`} target="_blank" rel="noreferrer noopener">
+      <img src={`https://s3-us-west-2.amazonaws.com/s.cdpn.io/605876/${demo.name}-sketch.svg`} alt={demo.name} />
+    </a>
+  )
+}
+
+function CoverArt() {
+  return (
+    <svg className="book-sticker" viewBox="0 0 316 306" aria-hidden="true">
+      <path d="M155 0c-37 0-63 8-85 30-6-6-21-7-29-7C22 23 6 38 6 56c1 24 9 34 24 40l-9 2-21 4 3 22c3 0 8 1 9 4 6 7 2 14 3 26 2 21 7 33 14 40 14 67 62 112 127 112 70 0 118-45 132-112 6-7 11-20 13-40 1-12-3-19 3-26 2-3 6-4 9-4l3-22-21-4-10-2c17-7 24-26 24-40 0-18-15-33-34-33-9 0-23 1-30 7-23-22-51-30-90-30z" fill="#f5f5f5"/>
+      <ellipse cx="158" cy="180" rx="111" ry="112" fill="#803300"/>
+      <ellipse cx="158" cy="204" rx="70" ry="43" fill="#e9c6af"/>
+      <ellipse cx="112" cy="165" rx="12" ry="16" fill="#111"/>
+      <ellipse cx="204" cy="165" rx="12" ry="16" fill="#111"/>
+      <path d="M142 211q16 13 32 0" fill="none" stroke="#111" strokeWidth="7" strokeLinecap="round"/>
+      <path d="M84 137q74-70 148 0l-7-28q-66-55-134 0z" fill="#1a1a1a"/>
+      <path d="M117 108h83v19h-83z" fill="#e50000"/>
+    </svg>
+  )
+}
+
+function CoverCode() {
+  return <span className="book-code">{CODE_SNIPPET}</span>
+}
+
 export default function ScrollDepthGallery() {
-  const rootRef = useRef<HTMLElement | null>(null)
-  const stageRef = useRef<HTMLDivElement | null>(null)
+  const rootRef = useRef<HTMLElement>(null)
+  const bookRef = useRef<HTMLDivElement>(null)
+  const logoRef = useRef<HTMLImageElement>(null)
 
   useLayoutEffect(() => {
     const root = rootRef.current
-    const stage = stageRef.current
-    if (!root || !stage) return
+    const book = bookRef.current
+    if (!root || !book) return
 
-    const cards = gsap.utils.toArray<HTMLElement>('.depth-gallery__card', stage)
-    const tunnelFrames = gsap.utils.toArray<HTMLElement>('.depth-gallery__tunnel-frame', stage)
-
-    const context = gsap.context(() => {
-      const travel = window.innerHeight * 2.15
-
-      gsap.set(cards, {
-        z: (index) => galleryItems[index].depth,
-        opacity: 0.92,
+    const pages = gsap.utils.toArray<HTMLElement>('.book__page', book)
+    const ctx = gsap.context(() => {
+      gsap.to(book, {
         scale: 1,
-        rotationX: 0,
-        force3D: true,
+        scrollTrigger: { trigger: root, scrub: 1, start: 0, end: () => window.innerHeight * 0.25 },
       })
 
-      gsap.set(tunnelFrames, {
-        z: (index) => -1850 + index * 290,
-        scale: (index) => 0.24 + index * 0.12,
-        opacity: (index) => 0.025 + index * 0.014,
-        force3D: true,
-      })
+      if (logoRef.current) {
+        gsap.to(logoRef.current, {
+          opacity: 1,
+          scrollTrigger: {
+            trigger: root,
+            scrub: true,
+            start: () => 13.5 * (window.innerHeight * 0.25),
+            end: () => 14 * (window.innerHeight * 0.25),
+          },
+        })
+      }
 
-      const sequence = gsap.timeline({
-        scrollTrigger: {
-          trigger: root,
-          start: 'top top',
-          end: () => '+=' + window.innerHeight * 7,
-          scrub: 0.8,
-          pin: stage,
-          anticipatePin: 1,
-          invalidateOnRefresh: true,
-        },
-      })
-
-      // Every image travels through the corridor together, each at a different depth.
-      cards.forEach((card, index) => {
-        sequence.to(card, {
-          z: galleryItems[index].depth + travel,
-          duration: 7,
-          ease: 'none',
-        }, 0)
-        const fadeAt = (-galleryItems[index].depth / travel) * 7
-        sequence.to(card, {
-          opacity: 0,
-          duration: 0.85,
-          ease: 'none',
-        }, Math.max(0, fadeAt))
-      })
-
-      tunnelFrames.forEach((frame, index) => {
-        sequence.to(frame, {
-          z: 1450 + index * 290,
-          scale: 1.05 + index * 0.12,
-          opacity: 0,
-          duration: 7,
-          ease: 'none',
-        }, 0)
+      pages.forEach((page, index) => {
+        gsap.set(page, { z: index === 0 ? 13 : -index })
+        if (index === 11) return
+        gsap.to(page, {
+          rotateY: `-=${180 - index / 2}`,
+          scrollTrigger: {
+            trigger: root,
+            scrub: 1,
+            start: () => (index + 1) * (window.innerHeight * 0.25),
+            end: () => (index + 2) * (window.innerHeight * 0.25),
+          },
+        })
+        gsap.to(page, {
+          z: index === 0 ? -13 : index,
+          scrollTrigger: {
+            trigger: root,
+            scrub: 1,
+            start: () => (index + 1) * (window.innerHeight * 0.25),
+            end: () => (index + 1.5) * (window.innerHeight * 0.25),
+          },
+        })
       })
     }, root)
 
-    return () => context.revert()
+    return () => ctx.revert()
   }, [])
 
   return (
-    <section className="depth-gallery" ref={rootRef} aria-label="Scroll-driven image tunnel">
-      <div className="depth-gallery__stage" ref={stageRef}>
-        <div className="depth-gallery__viewport">
-          <div className="depth-gallery__space">
-            {Array.from({ length: 8 }, (_, index) => (
-              <div className="depth-gallery__tunnel-frame" key={index} aria-hidden="true" />
-            ))}
-            {galleryItems.map((item, index) => (
-              <article
-                className="depth-gallery__card"
-                key={item.image}
-                style={{
-                  left: `${item.left}%`,
-                  top: `${item.top}%`,
-                  width: `${item.width}%`,
-                  height: `${item.height}%`,
-                }}
-              >
-                <img src={item.image} alt={item.alt} loading={index < 3 ? 'eager' : 'lazy'} />
-              </article>
-            ))}
+    <main className="book-reference" ref={rootRef}>
+      <h1 className="book-scroll-label">Scroll</h1>
+      <div className="book" ref={bookRef}>
+        <div className="book__spine" />
+        <div className="page book__page book__cover book__cover--front" style={{ ['--page-index' as string]: 1 }}>
+          <div className="page__half page__half--front">
+            <CoverCode />
+            <CoverArt />
+          </div>
+          <div className="page__half page__half--back"><div className="book__insert" /></div>
+        </div>
+        {Array.from({ length: PAGE_COUNT }, (_, pageIndex) => (
+          <div className="page book__page" style={{ ['--page-index' as string]: pageIndex + 2 }} key={pageIndex}>
+            <div className="page__half page__half--front">
+              <Sketch index={pageIndex * 2} />
+              <span className="page__number">{pageIndex * 2 + 1}</span>
+            </div>
+            <div className="page__half page__half--back">
+              <Sketch index={pageIndex * 2 + 1} />
+              <span className="page__number">{pageIndex * 2 + 2}</span>
+            </div>
+          </div>
+        ))}
+        <div className="page book__page book__cover book__cover--back" style={{ ['--page-index' as string]: PAGE_COUNT + 2 }}>
+          <div className="page__half page__half--front" />
+          <div className="page__half page__half--back">
+            <CoverCode />
+            <div className="book__insert">
+              <a href="https://jhey.dev" target="_blank" rel="noopener noreferrer">
+                <img ref={logoRef} className="book-logo" src="https://assets.codepen.io/605876/bear-with-cap.svg" alt="Bear logo" />
+              </a>
+            </div>
           </div>
         </div>
-        <h1 className="depth-gallery__title">GALLERY</h1>
       </div>
-    </section>
+    </main>
   )
 }
