@@ -1,0 +1,11 @@
+html:has(.depth-gallery),
+body:has(.depth-gallery),
+body:has(.depth-gallery) #root {
+  min-height: 100%;
+  margin: 0;
+  background: #000;
+}
+body:has(.depth-gallery) {
+  min-width: 320px;
+  overflow-x: hidden;
+}
