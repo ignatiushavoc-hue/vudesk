@@ -298,7 +298,7 @@ export default function MessagingInbox({ userId, initialConversationId, onConver
     if (!supabase) return
     const { data, error: messageError } = await supabase.from('conversation_messages')
       .select('id,conversation_id,sender_id,body,read_at,created_at,edited_at,reply_to_message_id')
-      .eq('conversation_id', conversationId).order('created_at', { ascending: false }).limit(200)
+      .eq('conversation_id', conversationId).order('created_at', { ascending: false }).order('id', { ascending: false }).limit(200)
     if (requestId !== messageLoadRequestRef.current) return
     if (messageError) { setError('Messages could not be loaded.'); return }
     const rows = ((data ?? []) as Message[]).reverse()
@@ -330,8 +330,9 @@ export default function MessagingInbox({ userId, initialConversationId, onConver
     const { data, error: olderError } = await supabase.from('conversation_messages')
       .select('id,conversation_id,sender_id,body,read_at,created_at,edited_at,reply_to_message_id')
       .eq('conversation_id', selectedId)
-      .lt('created_at', oldest.created_at)
+      .or(`created_at.lt.${oldest.created_at},and(created_at.eq.${oldest.created_at},id.lt.${oldest.id})`)
       .order('created_at', { ascending: false })
+      .order('id', { ascending: false })
       .limit(200)
     if (requestId !== messageLoadRequestRef.current) { setLoadingOlderMessages(false); return }
     if (olderError) {
