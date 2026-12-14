@@ -641,7 +641,7 @@ export default function App() {
         </aside>
       </div>}
     </>}
-    <main className={`site-main${page === 'messages' ? ' messages-main' : ''}`}>
+    <main className={`site-main${page === 'messages' ? ' messages-main' : ''}${session ? ' workspace-main' : ''}`}>
       {page !== 'how' && page !== 'applications' && page !== 'messages' && page !== 'commissions' && page !== 'commission-board' && page !== 'moderation' && page !== 'portfolio' && page !== 'my-jobs' && <section className="page-intro">
         <div>
           <h1>{page === 'jobs' ? 'Find your next opportunity.' : 'Find the right creative.'}</h1>
