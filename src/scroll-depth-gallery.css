@@ -1,53 +1,29 @@
 .depth-gallery {
-  --depth-paper: #fff2f1;
-  --depth-ink: #171313;
-  --depth-accent: #ff765f;
   position: relative;
   width: 100%;
   min-height: 100vh;
   overflow: clip;
-  color: var(--depth-ink);
-  background: var(--depth-paper);
+  background: #000;
   isolation: isolate;
 }
 .depth-gallery__stage {
   position: relative;
+  display: grid;
+  place-items: center;
   width: 100%;
   height: 100svh;
-  min-height: 620px;
-  display: grid;
-  grid-template-columns: minmax(250px, .72fr) minmax(0, 1.28fr);
-  align-items: center;
-  gap: clamp(20px, 5vw, 88px);
-  padding: 64px clamp(28px, 8vw, 128px);
-  perspective: 1400px;
+  min-height: 560px;
+  padding: 5vh 5vw;
+  perspective: 1500px;
   perspective-origin: 50% 48%;
   transform-style: preserve-3d;
+  background: #000;
 }
-.depth-gallery__intro { position: relative; z-index: 2; max-width: 430px; }
-.depth-gallery__intro > span,
-.depth-gallery__card-copy > span {
-  display: inline-block;
-  font: 800 10px/1 'DM Sans', sans-serif;
-  letter-spacing: .16em;
-}
-.depth-gallery__intro > span {
-  padding: 10px 12px;
-  border: 2px solid var(--depth-ink);
-  background: #fff;
-  box-shadow: 4px 4px 0 var(--depth-ink);
-}
-.depth-gallery__intro h2 {
-  margin: 27px 0 16px;
-  font: 900 clamp(42px, 5.5vw, 78px)/.98 'Outfit', sans-serif;
-  letter-spacing: -.065em;
-}
-.depth-gallery__intro p { margin: 0; font-size: 14px; color: #625957; }
 .depth-gallery__viewport {
   position: relative;
-  width: 100%;
-  height: min(70vh, 650px);
-  min-height: 430px;
+  width: min(78vw, 1120px);
+  height: min(76vh, 760px);
+  min-height: 360px;
   transform-style: preserve-3d;
 }
 .depth-gallery__space {
@@ -59,10 +35,8 @@
   position: absolute;
   inset: 0;
   overflow: hidden;
-  border: 3px solid var(--depth-ink);
-  border-radius: 22px;
-  background: #d9c7c1;
-  box-shadow: 12px 12px 0 var(--depth-ink);
+  border-radius: 3px;
+  background: #080808;
   transform-style: preserve-3d;
   backface-visibility: hidden;
   will-change: transform, opacity;
@@ -73,82 +47,14 @@
   height: 100%;
   object-fit: cover;
 }
-.depth-gallery__shade {
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(180deg, transparent 38%, rgba(0,0,0,.68) 100%);
-}
-.depth-gallery__card-copy {
-  position: absolute;
-  left: clamp(20px, 4vw, 48px);
-  right: 20px;
-  bottom: clamp(22px, 4vw, 48px);
-  color: #fff;
-  text-shadow: 0 2px 12px #0005;
-}
-.depth-gallery__card-copy > span { color: #fff; opacity: .9; }
-.depth-gallery__card-copy h3 {
-  max-width: 650px;
-  margin: 12px 0 18px;
-  font: 800 clamp(30px, 4vw, 58px)/1.02 'Outfit', sans-serif;
-  letter-spacing: -.045em;
-}
-.depth-gallery__card-copy small {
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-  font: 700 10px 'DM Sans', sans-serif;
-  letter-spacing: .1em;
-}
-.depth-gallery__card-copy small i { width: 34px; height: 2px; background: var(--depth-accent); }
-.depth-gallery__scroll-note {
-  position: absolute;
-  left: clamp(28px, 8vw, 128px);
-  bottom: 34px;
-  display: flex;
-  align-items: center;
-  gap: 11px;
-  font: 800 9px 'DM Sans', sans-serif;
-  letter-spacing: .16em;
-}
-.depth-gallery__scroll-note span {
-  width: 27px;
-  height: 39px;
-  border: 2px solid var(--depth-ink);
-  border-radius: 20px;
-  position: relative;
-}
-.depth-gallery__scroll-note span::after {
-  content: '';
-  position: absolute;
-  top: 7px;
-  left: 50%;
-  width: 3px;
-  height: 7px;
-  border-radius: 4px;
-  background: var(--depth-accent);
-  transform: translateX(-50%);
-}
 @media (max-width: 700px) {
   .depth-gallery__stage {
-    min-height: 680px;
-    height: 100svh;
-    grid-template-columns: 1fr;
-    grid-template-rows: auto minmax(0, 1fr);
-    gap: 20px;
-    align-content: center;
-    padding: 46px 22px 76px;
+    min-height: 540px;
+    padding: 4vh 5vw;
   }
-  .depth-gallery__intro { max-width: 100%; }
-  .depth-gallery__intro h2 { margin: 15px 0 8px; font-size: clamp(36px, 10vw, 54px); }
-  .depth-gallery__intro p { font-size: 12px; }
-  .depth-gallery__viewport { height: min(53vh, 500px); min-height: 300px; }
-  .depth-gallery__card { border-width: 2px; border-radius: 16px; box-shadow: 7px 7px 0 var(--depth-ink); }
-  .depth-gallery__card-copy { left: 19px; bottom: 22px; }
-  .depth-gallery__card-copy h3 { font-size: clamp(27px, 8vw, 40px); }
-  .depth-gallery__card-copy > span { font-size: 8px; }
-  .depth-gallery__scroll-note { left: 22px; bottom: 20px; font-size: 8px; }
-}
-@media (prefers-reduced-motion: reduce) {
-  .depth-gallery__scroll-note { display: none; }
+  .depth-gallery__viewport {
+    width: 88vw;
+    height: 68vh;
+    min-height: 320px;
+  }
 }
