@@ -1,11 +1,7 @@
 import { useLayoutEffect, useRef } from 'react'
 import * as THREE from 'three'
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
-import gsap from 'gsap'
-import { ScrollTrigger } from 'gsap/ScrollTrigger'
 import './scroll-depth-gallery.css'
-
-gsap.registerPlugin(ScrollTrigger)
 
 const PHOTO_IDS = [
   'photo-1519608487953-e999c86e7455','photo-1470770841072-f978cf4d019e',
@@ -41,7 +37,6 @@ function drawScreen(ctx: CanvasRenderingContext2D, canvas: HTMLCanvasElement, ph
   }
   ctx.fillStyle = '#fff'; ctx.font = 'bold 31px Arial'; ctx.fillText('9:41', 62, 72)
   ctx.textAlign = 'right'; ctx.fillText('▮ ▮ ▰', w-58, 72); ctx.textAlign = 'left'
-  ctx.fillStyle = '#050505'; ctx.beginPath(); ctx.roundRect(w*.34,25,w*.32,45,24); ctx.fill()
   if (progress < .53) {
     ctx.textAlign = 'center'; ctx.fillStyle = 'rgba(255,255,255,.9)'
     ctx.font = '32px Arial'; ctx.fillText('Monday, December 14', w/2, 330)
@@ -92,7 +87,6 @@ export default function ScrollDepthGallery() {
     if (!host || !section) return
     let renderer: THREE.WebGLRenderer | undefined
     let frame = 0
-    let trigger: ScrollTrigger | undefined
     let resizeObserver: ResizeObserver | undefined
     let disposed = false
 
@@ -112,8 +106,56 @@ export default function ScrollDepthGallery() {
     const { canvas, ctx, photos } = makeScreenCanvas()
     const screenTexture = new THREE.CanvasTexture(canvas)
     screenTexture.colorSpace = THREE.SRGBColorSpace
+    screenTexture.flipY = false
     screenTexture.anisotropy = 8
     let animationProgress = 0
+    let lastTouchY: number | null = null
+
+    const applyProgress = (nextProgress: number) => {
+      animationProgress = THREE.MathUtils.clamp(nextProgress, 0, 1)
+      const reveal = THREE.MathUtils.clamp(animationProgress / 0.3, 0, 1)
+      const eased = reveal * reveal * (3 - 2 * reveal)
+      phoneGroup.scale.setScalar(0.58 + 0.42 * eased)
+      phoneGroup.rotation.set(0.32 * (1 - eased), -0.9 * (1 - eased), -0.08 * (1 - eased))
+    }
+
+    const onWheel = (event: WheelEvent) => {
+      event.preventDefault()
+      const delta = event.deltaMode === 1
+        ? event.deltaY * 16
+        : event.deltaMode === 2
+          ? event.deltaY * window.innerHeight
+          : event.deltaY
+      applyProgress(animationProgress + delta / 1400)
+    }
+
+    const onTouchStart = (event: TouchEvent) => {
+      lastTouchY = event.touches[0]?.clientY ?? null
+    }
+
+    const onTouchMove = (event: TouchEvent) => {
+      if (lastTouchY === null || !event.touches[0]) return
+      event.preventDefault()
+      const currentY = event.touches[0].clientY
+      applyProgress(animationProgress + (lastTouchY - currentY) / 900)
+      lastTouchY = currentY
+    }
+
+    const onTouchEnd = () => { lastTouchY = null }
+
+    const html = document.documentElement
+    const body = document.body
+    const previousOverflow = { html: html.style.overflow, body: body.style.overflow }
+    const previousOverscroll = { html: html.style.overscrollBehavior, body: body.style.overscrollBehavior }
+    html.style.overflow = 'hidden'
+    body.style.overflow = 'hidden'
+    html.style.overscrollBehavior = 'none'
+    body.style.overscrollBehavior = 'none'
+    section.addEventListener('wheel', onWheel, { passive: false })
+    section.addEventListener('touchstart', onTouchStart, { passive: true })
+    section.addEventListener('touchmove', onTouchMove, { passive: false })
+    section.addEventListener('touchend', onTouchEnd)
+    section.addEventListener('touchcancel', onTouchEnd)
 
     const render = () => {
       if (disposed || !renderer) return
@@ -168,25 +210,7 @@ export default function ScrollDepthGallery() {
       })
       phoneGroup.add(model)
       phoneGroup.position.y = 0
-      gsap.set(phoneGroup.rotation, { x: .32, y: -.9, z: -.08 })
-      gsap.set(phoneGroup.scale, { x: .58, y: .58, z: .58 })
-      const timeline = gsap.timeline({
-        scrollTrigger: {
-          trigger: section,
-          start: 'top top',
-          end: 'bottom bottom',
-          scrub: 1,
-          invalidateOnRefresh: true,
-          onUpdate: self => { animationProgress = self.progress }
-        }
-      })
-      timeline.to(phoneGroup.scale, { x: 1, y: 1, z: 1, duration: .28, ease: 'power3.out' }, 0)
-        .to(phoneGroup.rotation, { x: 0, y: 0, z: 0, duration: .34, ease: 'power2.out' }, 0)
-        .to(phoneGroup.position, { y: 0, duration: .3 }, 0)
-        .to(phoneGroup.rotation, { y: -.04, duration: .12 }, .38)
-        .to(phoneGroup.rotation, { y: 0, duration: .12 }, .5)
-      trigger = timeline.scrollTrigger || undefined
-      ScrollTrigger.refresh()
+      applyProgress(animationProgress)
     }, undefined, () => {
       if (!disposed && host) {
         host.classList.add('phone-3d-error')
@@ -198,7 +222,15 @@ export default function ScrollDepthGallery() {
     return () => {
       disposed = true
       cancelAnimationFrame(frame)
-      trigger?.kill()
+      section.removeEventListener('wheel', onWheel)
+      section.removeEventListener('touchstart', onTouchStart)
+      section.removeEventListener('touchmove', onTouchMove)
+      section.removeEventListener('touchend', onTouchEnd)
+      section.removeEventListener('touchcancel', onTouchEnd)
+      html.style.overflow = previousOverflow.html
+      body.style.overflow = previousOverflow.body
+      html.style.overscrollBehavior = previousOverscroll.html
+      body.style.overscrollBehavior = previousOverscroll.body
       resizeObserver?.disconnect()
       screenTexture.dispose()
       renderer?.dispose()
