@@ -59,7 +59,7 @@ export default function LandingPage({ onDiscover, onCreators, onHow, onSignUp }:
             {showcase.map((item, index) => {
               const offset = (index - active + showcase.length) % showcase.length
               const signedOffset = offset > showcase.length / 2 ? offset - showcase.length : offset
-              return <article className={\`landing-art-card \${offset === 0 ? 'is-active' : ''}\`} key={item.title} style={{ '--card-offset': signedOffset } as CSSProperties}>
+              return <article className={`landing-art-card ${offset === 0 ? 'is-active' : ''}`} key={item.title} style={{ '--card-offset': signedOffset } as CSSProperties}>
                 <img src={item.image} alt={item.title + ' example by ' + item.creator} loading={index > 2 ? 'lazy' : 'eager'} />
                 <div className="landing-art-caption"><strong>{item.title}</strong><span>{item.creator}</span></div>
               </article>
@@ -76,7 +76,7 @@ export default function LandingPage({ onDiscover, onCreators, onHow, onSignUp }:
       </section>
       <section className="landing-section landing-creators">
         <div className="landing-section-heading"><div><h2>Meet The Creators</h2><p>Good work deserves to be seen.<br/>Check out what people are making and find someone whose style matches your next idea.</p></div></div>
-        <div className="landing-creator-grid">{creators.map(creator=><article className="landing-creator-card" key={creator.user}><img className="landing-avatar" src={creator.image} alt={creator.name}/><h3>{creator.name}</h3><span className="landing-creator-handle">{creator.user}</span><div className="landing-skill-tags">{creator.skills.map((skill,index)=><span className={\`skill-\${index}\`} key={skill}>{skill}</span>)}</div><strong className="landing-availability">Open to Projects</strong><button onClick={onCreators}>View Profile</button></article>)}</div>
+        <div className="landing-creator-grid">{creators.map(creator=><article className="landing-creator-card" key={creator.user}><img className="landing-avatar" src={creator.image} alt={creator.name}/><h3>{creator.name}</h3><span className="landing-creator-handle">{creator.user}</span><div className="landing-skill-tags">{creator.skills.map((skill,index)=><span className={`skill-${index}`} key={skill}>{skill}</span>)}</div><strong className="landing-availability">Open to Projects</strong><button onClick={onCreators}>View Profile</button></article>)}</div>
         <button className="landing-text-link" onClick={onCreators}>Meet More Creators</button>
       </section>
       <section className="landing-category-section"><div className="landing-section-heading"><div><h2>Find your kind of creative</h2><p>Start with the kind of work you're looking for.</p></div></div><div className="landing-category-grid">{categories.map((category,index)=><button key={category} onClick={onDiscover}><span>0{index+1}</span><strong>{category}</strong><ArrowUpRight size={18}/></button>)}</div></section>
