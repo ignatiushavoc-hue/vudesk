@@ -1,5 +1,7 @@
 import { useLayoutEffect, useRef } from 'react'
 import gsap from 'gsap'
+import { ScrollTrigger } from 'gsap/ScrollTrigger'
+gsap.registerPlugin(ScrollTrigger)
 import './scroll-depth-gallery.css'
 
 
@@ -88,7 +90,16 @@ export default function ScrollDepthGallery() {
     gsap.set([lock, face, home, gallery], { opacity: 0 })
     gsap.set(photos, { y: 0 })
 
-    const tl = gsap.timeline({ defaults: { ease: 'power2.inOut' } })
+    const tl = gsap.timeline({
+      defaults: { ease: 'power2.inOut' },
+      scrollTrigger: {
+        trigger: root,
+        start: 'top top',
+        end: 'bottom bottom',
+        scrub: 1,
+        invalidateOnRefresh: true
+      }
+    })
     tl.to(phone, { scale: 1, y: 0, rotateY: 0, rotateX: 0, z: 0, duration: 1.8, ease: 'power3.out' }, 0)
       .to(screen, { opacity: 1, duration: 0.4 }, 1.35)
       .to(lock, { opacity: 1, y: 0, duration: 0.55 }, 1.55)
@@ -101,6 +112,7 @@ export default function ScrollDepthGallery() {
       .to(photos, { y: -650, duration: 5.5, ease: 'none' }, 7.0)
 
     return () => {
+      tl.scrollTrigger?.kill()
       tl.kill()
     }
   }, [])
@@ -116,7 +128,7 @@ export default function ScrollDepthGallery() {
             <PhoneScreen />
           </div>
         </div>
-        <div className="phone-scroll-cue">VU DESK · CREATIVE WORK, IN MOTION</div>
+        <div className="phone-scroll-cue">SCROLL TO EXPLORE</div>
       </div>
     </main>
   )
