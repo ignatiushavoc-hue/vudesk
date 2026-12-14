@@ -1,18 +1,19 @@
 * { box-sizing: border-box; }
-html { scroll-behavior: auto; }
-body { margin: 0; background: #050505; }
+html, body, #root { width: 100%; height: 100%; margin: 0; overflow: hidden; background: #050505; }
 .phone-reveal {
   position: relative;
-  height: 850vh;
-  min-height: 6500px;
-  overflow: clip;
+  width: 100%;
+  height: 100vh;
+  height: 100svh;
+  min-height: 0;
+  overflow: hidden;
   background: radial-gradient(ellipse at 50% 48%, #171717 0%, #090909 38%, #030303 75%);
   color: #fff;
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
 }
 .phone-scene {
-  position: sticky;
-  top: 0;
+  position: relative;
+  inset: auto;
   width: 100%;
   height: 100vh;
   min-height: 580px;
@@ -189,13 +190,13 @@ body { margin: 0; background: #050505; }
 .phone-screen-glass { position: absolute; z-index: 30; inset: 0; border-radius: 49px; pointer-events: none; background: linear-gradient(115deg,rgba(255,255,255,.14),transparent 22%,transparent 72%,rgba(255,255,255,.045)); box-shadow: inset 0 0 0 1px rgba(255,255,255,.16); }
 .phone-scroll-cue { position: absolute; bottom: 30px; left: 0; right: 0; text-align: center; color: #777; font-size: 10px; letter-spacing: .28em; }
 @media (max-width: 600px) {
-  .phone-reveal { height: 760vh; min-height: 5700px; }
+  .phone-reveal { height: 100vh; height: 100svh; min-height: 0; }
   .phone-device { width: min(72vw, 36vh); height: min(151vw, 76vh); min-width: 220px; min-height: 460px; }
   .phone-frame { border-radius: 46px; padding: 6px; }
   .phone-screen, .phone-screen-glass { border-radius: 40px; }
   .phone-lock-hint { top: 88%; }
   .phone-app-grid { margin-top: 48%; }
-  .phone-scroll-cue { bottom: 18px; font-size: 9px; }
+  .phone-scroll-cue { bottom: max(14px, env(safe-area-inset-bottom)); font-size: 8px; letter-spacing: .18em; }
 }
 @media (prefers-reduced-motion: reduce) {
   .phone-device { will-change: auto; }
