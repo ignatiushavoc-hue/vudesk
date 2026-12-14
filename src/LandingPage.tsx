@@ -38,6 +38,13 @@ export default function LandingPage({ onDiscover, onCreators, onHow, onSignUp }:
   const [menuOpen, setMenuOpen] = useState(false)
   const ringRef = useRef<HTMLDivElement>(null)
   const draggerRef = useRef<HTMLDivElement>(null)
+  const autoRotateRef = useRef<gsap.core.Tween | null>(null)
+  const hoveredRef = useRef(false)
+  const draggingRef = useRef(false)
+  const pauseAutoRotate = () => autoRotateRef.current?.pause()
+  const resumeAutoRotate = () => {
+    if (!hoveredRef.current && !draggingRef.current) autoRotateRef.current?.play()
+  }
   useEffect(() => {
     const ring = ringRef.current
     const dragger = draggerRef.current
@@ -77,10 +84,22 @@ export default function LandingPage({ onDiscover, onCreators, onHow, onSignUp }:
         ease: 'expo.out'
       })
     updateParallax()
+    const autoRotate = gsap.to(ring, {
+      rotationY: '+=360',
+      duration: 48,
+      ease: 'none',
+      repeat: -1,
+      paused: true,
+      onUpdate: updateParallax
+    })
+    autoRotateRef.current = autoRotate
+    intro.eventCallback('onComplete', resumeAutoRotate)
     const draggable = Draggable.create(dragger, {
       type: 'x',
       trigger: dragger,
       onDragStart(event: Event) {
+        draggingRef.current = true
+        pauseAutoRotate()
         lastX = Math.round(getClientX(event))
       },
       onDrag(event: Event) {
@@ -91,12 +110,16 @@ export default function LandingPage({ onDiscover, onCreators, onHow, onSignUp }:
         updateParallax()
       },
       onDragEnd() {
+        draggingRef.current = false
         gsap.set(dragger, { x: 0, y: 0 })
+        resumeAutoRotate()
       }
     })
     return () => {
       draggable.forEach(instance => instance.kill())
       intro.kill()
+      autoRotate.kill()
+      autoRotateRef.current = null
       gsap.killTweensOf([ring, ...panels, dragger])
     }
   }, [])
@@ -117,7 +140,21 @@ export default function LandingPage({ onDiscover, onCreators, onHow, onSignUp }:
           <div className="landing-actions"><button className="landing-primary" onClick={onCreators}>Find Creators <ArrowUpRight size={16}/></button><button className="landing-secondary" onClick={onDiscover}>Explore Jobs</button></div>
         </div>
         <div className="landing-showcase" aria-label="Drag to rotate featured creative work">
-          <div className="landing-ring-stage">
+          <div
+            className="landing-ring-stage"
+            onPointerEnter={(event) => {
+              if (event.pointerType !== 'touch') {
+                hoveredRef.current = true
+                pauseAutoRotate()
+              }
+            }}
+            onPointerLeave={(event) => {
+              if (event.pointerType !== 'touch') {
+                hoveredRef.current = false
+                resumeAutoRotate()
+              }
+            }}
+          >
             <div className="landing-ring-container">
               <div className="landing-ring" ref={ringRef}>
                 {showcase.map((item) => (
