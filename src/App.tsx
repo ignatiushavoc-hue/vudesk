@@ -128,6 +128,7 @@ export default function App() {
   const [existingApplicationId, setExistingApplicationId] = useState<string | null>(null)
   const [profileMenu, setProfileMenu] = useState(false)
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false)
   const [profileEditOpen, setProfileEditOpen] = useState(false)
   const [settingsOpen, setSettingsOpen] = useState(false)
   const [theme, setTheme] = useState<'system' | 'light' | 'dark'>(() => {
@@ -515,58 +516,131 @@ export default function App() {
 
   return <div className="site-shell">
     {actionError && <div className="app-action-feedback" role="alert"><span>{actionError}</span><button type="button" onClick={() => setActionError('')}>Dismiss</button></div>}
-    <header className="site-header">
-      <a className="wordmark" href="#" aria-label="VUDesk home" onClick={e => { e.preventDefault(); setPage('jobs'); setSearch('') }}><img className="wordmark-dark" src="/assets/image and text colour logo.png" alt="VUDesk" /><img className="wordmark-light wordmark-light-asset" src="/assets/image and text light mode logo.png" alt="VUDesk" /></a>
-      <nav className="main-nav" aria-label="Main navigation">
-        {session ? <>
-          <button className={page === 'jobs' ? 'active' : ''} onClick={() => { setPage('jobs'); setPageNumber(1) }}>Discover</button>
-          <button className={page === 'talent' ? 'active' : ''} onClick={() => { setPage('talent'); setPageNumber(1) }}>Creators</button>
-          <button className={page === 'commission-board' ? 'active' : ''} onClick={() => setPage('commission-board')}>Commission Board</button>
-        </> : <>
-          <button className={page === 'jobs' ? 'active' : ''} onClick={() => { setPage('jobs'); setPageNumber(1) }}>Discover</button>
-          <button className={page === 'talent' ? 'active' : ''} onClick={() => { setPage('talent'); setPageNumber(1) }}>Creators</button>
-          <button className={page === 'how' ? 'active' : ''} onClick={() => setPage('how')}>How it works</button>
-        </>}
-      </nav>
-      <div className="header-actions">
-        {session ? <button className="post-button" onClick={() => setPostOpen(true)}><Plus size={16}/> Post a Job</button> : <button className="post-button" onClick={() => openAuth('signup')}>Sign Up <ArrowUpRight size={16}/></button>}
-        {session && <div className="notification-wrap">
-          <button className="notification-button" type="button" aria-label="Notifications" aria-expanded={notificationsOpen} onClick={() => setNotificationsOpen(open => !open)}><Bell size={18}/>{!notificationsOpen && notifications.some(item => !item.read_at) && <span className="notification-dot"/>}</button>
-          {notificationsOpen && <div className="notification-menu"><div className="notification-menu-heading">Notifications</div>{notifications.length ? notifications.slice(0,12).map(item => <button className={item.read_at ? 'notification-item' : 'notification-item unread'} key={item.id} onClick={() => void openNotification(item)}><strong>{item.title}</strong><span>{item.body}</span><small title={new Date(item.created_at).toLocaleString()}>{notificationTimestamp(item.created_at)}</small></button>) : <p className="notification-empty">You're all caught up.</p>}</div>}
-        </div>}
-        {session ? <div className="account-wrap">
-          <button className="account-button" onClick={() => setProfileMenu(v => !v)} aria-label="Account menu"><UserRound size={17}/></button>
-          {profileMenu && <div className="account-menu"><span>{session.user.email}</span><button onClick={() => { setPage('my-jobs'); setProfileMenu(false) }}><BriefcaseBusiness size={15}/> My Jobs</button><button onClick={() => { setPage('applications'); setProfileMenu(false) }}><BriefcaseBusiness size={15}/> Applications{unreadApplicationCount > 0 && <span className="account-menu-count">{unreadApplicationCount > 99 ? '99+' : unreadApplicationCount}</span>}</button><button onClick={() => { setPage('messages'); setProfileMenu(false) }}><MessageCircle size={15}/> Messages{unreadMessageCount > 0 && <span className="account-menu-count">{unreadMessageCount > 99 ? '99+' : unreadMessageCount}</span>}</button><button onClick={() => { setPage('commission-board'); setProfileMenu(false) }}><BriefcaseBusiness size={15}/> Commission Board</button><button onClick={() => { setPage('commissions'); setProfileMenu(false) }}><BriefcaseBusiness size={15}/> My Commissions</button><button onClick={() => { setPage('portfolio'); setProfileMenu(false) }}><UserRound size={15}/> My Portfolio</button>{isModerator && <button onClick={() => { setPage('moderation'); setProfileMenu(false) }}><ShieldCheck size={15}/> Moderation</button>}<button onClick={() => { setProfileEditOpen(true); setProfileMenu(false) }}><UserRound size={15}/> Edit profile</button><button onClick={() => { setSettingsOpen(true); setProfileMenu(false) }}><Settings size={15}/> Settings</button><button onClick={() => { void supabase?.auth.signOut(); setProfileMenu(false) }}><LogOut size={15}/> Sign out</button></div>}
-        </div> : <button className="sign-in-button" onClick={() => openAuth('login')}>Sign in</button>}
-        <button className="mobile-menu-toggle" type="button" aria-label="Open navigation menu" aria-expanded={mobileMenuOpen} onClick={() => setMobileMenuOpen(true)}><Menu size={21}/></button>
-      </div>
-    </header>
-    {mobileMenuOpen && <div className="mobile-drawer-backdrop" onClick={() => setMobileMenuOpen(false)}>
-      <aside className="mobile-drawer" role="dialog" aria-modal="true" aria-label="Navigation menu" onClick={event => event.stopPropagation()}>
-        <div className="mobile-drawer-head"><span>Menu</span><button type="button" aria-label="Close menu" onClick={() => setMobileMenuOpen(false)}><X size={21}/></button></div>
-        <nav aria-label="Mobile navigation">
-          <button className={page === 'jobs' ? 'active' : ''} onClick={() => { setPage('jobs'); setPageNumber(1); setMobileMenuOpen(false) }}>Find Jobs <ArrowUpRight size={16}/></button>
-          <button className={page === 'talent' ? 'active' : ''} onClick={() => { setPage('talent'); setPageNumber(1); setMobileMenuOpen(false) }}>Find Creators <ArrowUpRight size={16}/></button>
-          <button className={page === 'how' ? 'active' : ''} onClick={() => { setPage('how'); setMobileMenuOpen(false) }}>Using VUDesk <ArrowUpRight size={16}/></button>
-          <button className={page === 'commission-board' ? 'active' : ''} onClick={() => { setPage('commission-board'); setMobileMenuOpen(false) }}>Commission Board <ArrowUpRight size={16}/></button>
-          {session && <>
-            {isModerator && <button className={page === 'moderation' ? 'active' : ''} onClick={() => { setPage('moderation'); setMobileMenuOpen(false) }}>Moderation <span><ShieldCheck size={16}/></span></button>}
-            <button className={page === 'applications' ? 'active' : ''} onClick={() => { setPage('applications'); setMobileMenuOpen(false) }}>Applications <span className="mobile-nav-message-status">{unreadApplicationCount > 0 && <span className="nav-count-badge">{unreadApplicationCount > 99 ? '99+' : unreadApplicationCount}</span>}<ArrowUpRight size={16}/></span></button>
-            <button className={page === 'messages' ? 'active' : ''} onClick={() => { setPage('messages'); setMobileMenuOpen(false) }}>Messages <span className="mobile-nav-message-status">{unreadMessageCount > 0 && <span className="nav-count-badge">{unreadMessageCount > 99 ? '99+' : unreadMessageCount}</span>}<ArrowUpRight size={16}/></span></button><button className={page === 'commissions' ? 'active' : ''} onClick={() => { setPage('commissions'); setMobileMenuOpen(false) }}>Commissions <ArrowUpRight size={16}/></button>
-          </>}
+    {!session ? <>
+          <header className="site-header">
+            <a className="wordmark" href="#" aria-label="VUDesk home" onClick={e => { e.preventDefault(); setPage('jobs'); setSearch('') }}><img className="wordmark-dark" src="/assets/image and text colour logo.png" alt="VUDesk" /><img className="wordmark-light wordmark-light-asset" src="/assets/image and text light mode logo.png" alt="VUDesk" /></a>
+            <nav className="main-nav" aria-label="Main navigation">
+              {session ? <>
+                <button className={page === 'jobs' ? 'active' : ''} onClick={() => { setPage('jobs'); setPageNumber(1) }}>Discover</button>
+                <button className={page === 'talent' ? 'active' : ''} onClick={() => { setPage('talent'); setPageNumber(1) }}>Creators</button>
+                <button className={page === 'commission-board' ? 'active' : ''} onClick={() => setPage('commission-board')}>Commission Board</button>
+              </> : <>
+                <button className={page === 'jobs' ? 'active' : ''} onClick={() => { setPage('jobs'); setPageNumber(1) }}>Discover</button>
+                <button className={page === 'talent' ? 'active' : ''} onClick={() => { setPage('talent'); setPageNumber(1) }}>Creators</button>
+                <button className={page === 'how' ? 'active' : ''} onClick={() => setPage('how')}>How it works</button>
+              </>}
+            </nav>
+            <div className="header-actions">
+              {session ? <button className="post-button" onClick={() => setPostOpen(true)}><Plus size={16}/> Post a Job</button> : <button className="post-button" onClick={() => openAuth('signup')}>Sign Up <ArrowUpRight size={16}/></button>}
+              {session && <div className="notification-wrap">
+                <button className="notification-button" type="button" aria-label="Notifications" aria-expanded={notificationsOpen} onClick={() => setNotificationsOpen(open => !open)}><Bell size={18}/>{!notificationsOpen && notifications.some(item => !item.read_at) && <span className="notification-dot"/>}</button>
+                {notificationsOpen && <div className="notification-menu"><div className="notification-menu-heading">Notifications</div>{notifications.length ? notifications.slice(0,12).map(item => <button className={item.read_at ? 'notification-item' : 'notification-item unread'} key={item.id} onClick={() => void openNotification(item)}><strong>{item.title}</strong><span>{item.body}</span><small title={new Date(item.created_at).toLocaleString()}>{notificationTimestamp(item.created_at)}</small></button>) : <p className="notification-empty">You're all caught up.</p>}</div>}
+              </div>}
+              {session ? <div className="account-wrap">
+                <button className="account-button" onClick={() => setProfileMenu(v => !v)} aria-label="Account menu"><UserRound size={17}/></button>
+                {profileMenu && <div className="account-menu"><span>{session.user.email}</span><button onClick={() => { setPage('my-jobs'); setProfileMenu(false) }}><BriefcaseBusiness size={15}/> My Jobs</button><button onClick={() => { setPage('applications'); setProfileMenu(false) }}><BriefcaseBusiness size={15}/> Applications{unreadApplicationCount > 0 && <span className="account-menu-count">{unreadApplicationCount > 99 ? '99+' : unreadApplicationCount}</span>}</button><button onClick={() => { setPage('messages'); setProfileMenu(false) }}><MessageCircle size={15}/> Messages{unreadMessageCount > 0 && <span className="account-menu-count">{unreadMessageCount > 99 ? '99+' : unreadMessageCount}</span>}</button><button onClick={() => { setPage('commission-board'); setProfileMenu(false) }}><BriefcaseBusiness size={15}/> Commission Board</button><button onClick={() => { setPage('commissions'); setProfileMenu(false) }}><BriefcaseBusiness size={15}/> My Commissions</button><button onClick={() => { setPage('portfolio'); setProfileMenu(false) }}><UserRound size={15}/> My Portfolio</button>{isModerator && <button onClick={() => { setPage('moderation'); setProfileMenu(false) }}><ShieldCheck size={15}/> Moderation</button>}<button onClick={() => { setProfileEditOpen(true); setProfileMenu(false) }}><UserRound size={15}/> Edit profile</button><button onClick={() => { setSettingsOpen(true); setProfileMenu(false) }}><Settings size={15}/> Settings</button><button onClick={() => { void supabase?.auth.signOut(); setProfileMenu(false) }}><LogOut size={15}/> Sign out</button></div>}
+              </div> : <button className="sign-in-button" onClick={() => openAuth('login')}>Sign in</button>}
+              <button className="mobile-menu-toggle" type="button" aria-label="Open navigation menu" aria-expanded={mobileMenuOpen} onClick={() => setMobileMenuOpen(true)}><Menu size={21}/></button>
+            </div>
+          </header>
+          {mobileMenuOpen && <div className="mobile-drawer-backdrop" onClick={() => setMobileMenuOpen(false)}>
+            <aside className="mobile-drawer" role="dialog" aria-modal="true" aria-label="Navigation menu" onClick={event => event.stopPropagation()}>
+              <div className="mobile-drawer-head"><span>Menu</span><button type="button" aria-label="Close menu" onClick={() => setMobileMenuOpen(false)}><X size={21}/></button></div>
+              <nav aria-label="Mobile navigation">
+                <button className={page === 'jobs' ? 'active' : ''} onClick={() => { setPage('jobs'); setPageNumber(1); setMobileMenuOpen(false) }}>Find Jobs <ArrowUpRight size={16}/></button>
+                <button className={page === 'talent' ? 'active' : ''} onClick={() => { setPage('talent'); setPageNumber(1); setMobileMenuOpen(false) }}>Find Creators <ArrowUpRight size={16}/></button>
+                <button className={page === 'how' ? 'active' : ''} onClick={() => { setPage('how'); setMobileMenuOpen(false) }}>Using VUDesk <ArrowUpRight size={16}/></button>
+                <button className={page === 'commission-board' ? 'active' : ''} onClick={() => { setPage('commission-board'); setMobileMenuOpen(false) }}>Commission Board <ArrowUpRight size={16}/></button>
+                {session && <>
+                  {isModerator && <button className={page === 'moderation' ? 'active' : ''} onClick={() => { setPage('moderation'); setMobileMenuOpen(false) }}>Moderation <span><ShieldCheck size={16}/></span></button>}
+                  <button className={page === 'applications' ? 'active' : ''} onClick={() => { setPage('applications'); setMobileMenuOpen(false) }}>Applications <span className="mobile-nav-message-status">{unreadApplicationCount > 0 && <span className="nav-count-badge">{unreadApplicationCount > 99 ? '99+' : unreadApplicationCount}</span>}<ArrowUpRight size={16}/></span></button>
+                  <button className={page === 'messages' ? 'active' : ''} onClick={() => { setPage('messages'); setMobileMenuOpen(false) }}>Messages <span className="mobile-nav-message-status">{unreadMessageCount > 0 && <span className="nav-count-badge">{unreadMessageCount > 99 ? '99+' : unreadMessageCount}</span>}<ArrowUpRight size={16}/></span></button><button className={page === 'commissions' ? 'active' : ''} onClick={() => { setPage('commissions'); setMobileMenuOpen(false) }}>Commissions <ArrowUpRight size={16}/></button>
+                </>}
+              </nav>
+              <div className="mobile-drawer-footer">
+                <button className="post-button" onClick={() => { setMobileMenuOpen(false); session ? setPostOpen(true) : openAuth() }}><Plus size={16}/> Post a Job</button>
+                {session ? <>
+                  <button className="mobile-drawer-account" onClick={() => { setMobileMenuOpen(false); setPage('my-jobs') }}><BriefcaseBusiness size={16}/> My Jobs</button>
+                  <button className="mobile-drawer-account" onClick={() => { setMobileMenuOpen(false); setPage('portfolio') }}><BriefcaseBusiness size={16}/> My portfolio</button>
+                  <button className="mobile-drawer-account" onClick={() => { setMobileMenuOpen(false); setProfileEditOpen(true) }}><UserRound size={16}/> Edit profile</button>
+                  <button className="mobile-drawer-account" onClick={() => { setMobileMenuOpen(false); setSettingsOpen(true) }}><Settings size={16}/> Settings</button>
+                  <button className="mobile-drawer-account" onClick={() => { setMobileMenuOpen(false); void supabase?.auth.signOut() }}><LogOut size={16}/> Sign out</button>
+                </> : <button className="mobile-drawer-account" onClick={() => { setMobileMenuOpen(false); openAuth('login') }}>Sign in</button>}
+              </div>
+            </aside>
+          </div>}
+    </> : <>
+      <aside className={`workspace-sidebar${sidebarCollapsed ? ' is-collapsed' : ''}`}>
+        <div className="workspace-sidebar-brand">
+          <a className="wordmark" href="#jobs" aria-label="VUDesk Discover" onClick={event => { event.preventDefault(); setPage('jobs'); setSearch('') }}>
+            <img className="wordmark-dark" src="/assets/image and text colour logo.png" alt="VUDesk"/>
+            <img className="wordmark-light wordmark-light-asset" src="/assets/image and text light mode logo.png" alt="VUDesk"/>
+          </a>
+          <button type="button" className="workspace-collapse-button" onClick={() => setSidebarCollapsed(value => !value)} aria-label={sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'} title={sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}><ChevronLeft size={17}/></button>
+        </div>
+        <nav className="workspace-sidebar-nav" aria-label="Workspace navigation">
+          <div className="workspace-nav-group">
+            <span className="workspace-nav-label">Explore</span>
+            <button className={page === 'jobs' ? 'active' : ''} onClick={() => { setPage('jobs'); setPageNumber(1) }} title="Discover"><Search size={18}/><span>Discover</span></button>
+            <button className={page === 'talent' ? 'active' : ''} onClick={() => { setPage('talent'); setPageNumber(1) }} title="Creators"><UserRound size={18}/><span>Creators</span></button>
+          </div>
+          <div className="workspace-nav-group">
+            <span className="workspace-nav-label">Your workspace</span>
+            <button className={page === 'my-jobs' ? 'active' : ''} onClick={() => setPage('my-jobs')} title="My Jobs"><BriefcaseBusiness size={18}/><span>My Jobs</span></button>
+            <button className={page === 'applications' ? 'active' : ''} onClick={() => setPage('applications')} title="Applications"><ArrowUpRight size={18}/><span>Applications</span>{unreadApplicationCount > 0 && <b className="workspace-nav-count">{unreadApplicationCount > 99 ? '99+' : unreadApplicationCount}</b>}</button>
+            <button className={page === 'messages' ? 'active' : ''} onClick={() => setPage('messages')} title="Messages"><MessageCircle size={18}/><span>Messages</span>{unreadMessageCount > 0 && <b className="workspace-nav-count">{unreadMessageCount > 99 ? '99+' : unreadMessageCount}</b>}</button>
+            <button className={page === 'portfolio' ? 'active' : ''} onClick={() => setPage('portfolio')} title="My Portfolio"><UserRound size={18}/><span>My Portfolio</span></button>
+          </div>
         </nav>
-        <div className="mobile-drawer-footer">
-          <button className="post-button" onClick={() => { setMobileMenuOpen(false); session ? setPostOpen(true) : openAuth() }}><Plus size={16}/> Post a Job</button>
-          {session ? <>
-            <button className="mobile-drawer-account" onClick={() => { setMobileMenuOpen(false); setPage('my-jobs') }}><BriefcaseBusiness size={16}/> My Jobs</button>
-            <button className="mobile-drawer-account" onClick={() => { setMobileMenuOpen(false); setPage('portfolio') }}><BriefcaseBusiness size={16}/> My portfolio</button>
-            <button className="mobile-drawer-account" onClick={() => { setMobileMenuOpen(false); setProfileEditOpen(true) }}><UserRound size={16}/> Edit profile</button>
-            <button className="mobile-drawer-account" onClick={() => { setMobileMenuOpen(false); setSettingsOpen(true) }}><Settings size={16}/> Settings</button>
-            <button className="mobile-drawer-account" onClick={() => { setMobileMenuOpen(false); void supabase?.auth.signOut() }}><LogOut size={16}/> Sign out</button>
-          </> : <button className="mobile-drawer-account" onClick={() => { setMobileMenuOpen(false); openAuth('login') }}>Sign in</button>}
+        <div className="workspace-sidebar-bottom">
+          {isModerator && <button className={page === 'moderation' ? 'active' : ''} onClick={() => setPage('moderation')} title="Moderation"><ShieldCheck size={18}/><span>Moderation</span></button>}
+          <button onClick={() => setSettingsOpen(true)} title="Settings"><Settings size={18}/><span>Settings</span></button>
+          <div className="workspace-sidebar-account">
+            <span className="workspace-account-avatar">{(session.user.email || 'U').slice(0,1).toUpperCase()}</span>
+            <span className="workspace-account-email">{session.user.email}</span>
+            <button type="button" onClick={() => { void supabase?.auth.signOut() }} aria-label="Sign out" title="Sign out"><LogOut size={17}/></button>
+          </div>
         </div>
       </aside>
-    </div>}
+      <header className="workspace-topbar">
+        <div className="workspace-topbar-heading">
+          <button type="button" className="workspace-mobile-toggle" aria-label="Open workspace navigation" onClick={() => setMobileMenuOpen(true)}><Menu size={20}/></button>
+          <div><span>Workspace</span><h1>{({jobs:'Discover',talent:'Creators','my-jobs':'My Jobs',applications:'Applications',messages:'Messages',portfolio:'My Portfolio',moderation:'Moderation',how:'How it works',commissions:'Commissions','commission-board':'Commission Board'} as Record<string,string>)[page] || 'Workspace'}</h1></div>
+        </div>
+        <div className="workspace-topbar-actions">
+          <button className="post-button" onClick={() => setPostOpen(true)}><Plus size={16}/> Post a Job</button>
+          <div className="notification-wrap">
+            <button className="notification-button" type="button" aria-label="Notifications" aria-expanded={notificationsOpen} onClick={() => setNotificationsOpen(open => !open)}><Bell size={18}/>{!notificationsOpen && notifications.some(item => !item.read_at) && <span className="notification-dot"/>}</button>
+            {notificationsOpen && <div className="notification-menu"><div className="notification-menu-heading">Notifications</div>{notifications.length ? notifications.slice(0,12).map(item => <button className={item.read_at ? 'notification-item' : 'notification-item unread'} key={item.id} onClick={() => void openNotification(item)}><strong>{item.title}</strong><span>{item.body}</span><small title={new Date(item.created_at).toLocaleString()}>{notificationTimestamp(item.created_at)}</small></button>) : <p className="notification-empty">You're all caught up.</p>}</div>}
+          </div>
+          <div className="account-wrap">
+            <button className="account-button" onClick={() => setProfileMenu(value => !value)} aria-label="Account menu"><UserRound size={17}/></button>
+            {profileMenu && <div className="account-menu"><span>{session.user.email}</span><button onClick={() => { setProfileEditOpen(true); setProfileMenu(false) }}><UserRound size={15}/> Edit profile</button><button onClick={() => { setSettingsOpen(true); setProfileMenu(false) }}><Settings size={15}/> Settings</button><button onClick={() => { void supabase?.auth.signOut(); setProfileMenu(false) }}><LogOut size={15}/> Sign out</button></div>}
+          </div>
+        </div>
+      </header>
+      {mobileMenuOpen && <div className="workspace-drawer-backdrop" onClick={() => setMobileMenuOpen(false)}>
+        <aside className="workspace-mobile-drawer" role="dialog" aria-modal="true" aria-label="Workspace navigation" onClick={event => event.stopPropagation()}>
+          <div className="workspace-mobile-drawer-head"><img src="/assets/image and text colour logo.png" alt="VUDesk"/><button type="button" aria-label="Close navigation" onClick={() => setMobileMenuOpen(false)}><X size={20}/></button></div>
+          <nav aria-label="Mobile workspace navigation">
+            <span>Explore</span>
+            <button className={page === 'jobs' ? 'active' : ''} onClick={() => { setPage('jobs'); setPageNumber(1); setMobileMenuOpen(false) }}><Search size={18}/>Discover</button>
+            <button className={page === 'talent' ? 'active' : ''} onClick={() => { setPage('talent'); setPageNumber(1); setMobileMenuOpen(false) }}><UserRound size={18}/>Creators</button>
+            <span>Your workspace</span>
+            <button className={page === 'my-jobs' ? 'active' : ''} onClick={() => { setPage('my-jobs'); setMobileMenuOpen(false) }}><BriefcaseBusiness size={18}/>My Jobs</button>
+            <button className={page === 'applications' ? 'active' : ''} onClick={() => { setPage('applications'); setMobileMenuOpen(false) }}><ArrowUpRight size={18}/>Applications{unreadApplicationCount > 0 && <b className="workspace-nav-count">{unreadApplicationCount > 99 ? '99+' : unreadApplicationCount}</b>}</button>
+            <button className={page === 'messages' ? 'active' : ''} onClick={() => { setPage('messages'); setMobileMenuOpen(false) }}><MessageCircle size={18}/>Messages{unreadMessageCount > 0 && <b className="workspace-nav-count">{unreadMessageCount > 99 ? '99+' : unreadMessageCount}</b>}</button>
+            <button className={page === 'portfolio' ? 'active' : ''} onClick={() => { setPage('portfolio'); setMobileMenuOpen(false) }}><UserRound size={18}/>My Portfolio</button>
+            {isModerator && <button className={page === 'moderation' ? 'active' : ''} onClick={() => { setPage('moderation'); setMobileMenuOpen(false) }}><ShieldCheck size={18}/>Moderation</button>}
+          </nav>
+          <div className="workspace-mobile-drawer-footer">
+            <button className="post-button" onClick={() => { setMobileMenuOpen(false); setPostOpen(true) }}><Plus size={16}/> Post a Job</button>
+            <button onClick={() => { setMobileMenuOpen(false); setSettingsOpen(true) }}><Settings size={17}/> Settings</button>
+            <button onClick={() => { setMobileMenuOpen(false); void supabase?.auth.signOut() }}><LogOut size={17}/> Sign out</button>
+          </div>
+        </aside>
+      </div>}
+    </>}
     <main className={`site-main${page === 'messages' ? ' messages-main' : ''}`}>
       {page !== 'how' && page !== 'applications' && page !== 'messages' && page !== 'commissions' && page !== 'commission-board' && page !== 'moderation' && page !== 'portfolio' && page !== 'my-jobs' && <section className="page-intro">
         <div>
