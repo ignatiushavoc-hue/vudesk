@@ -12,6 +12,8 @@ type Conversation = {
 type Profile = { id: string; display_name: string | null; imvu_username: string | null; avatar_url: string | null }
 type Message = { id: string; conversation_id: string; sender_id: string; body: string; read_at: string | null; created_at: string; edited_at: string | null; reply_to_message_id: string | null }
 type ReportTarget = { type: 'message'; message: Message } | { type: 'user'; userId: string }
+
+const compareMessages = (a: Message, b: Message) => a.created_at.localeCompare(b.created_at) || a.id.localeCompare(b.id)
 const reportReasonLabels: Record<string, string> = {
   spam: 'Spam',
   scam_or_fraud: 'Scam or fraud',
@@ -306,7 +308,7 @@ export default function MessagingInbox({ userId, initialConversationId, onConver
     setMessages(current => {
       const older = current.filter(message => message.conversation_id === conversationId && rows[0] && (message.created_at < rows[0].created_at || (message.created_at === rows[0].created_at && message.id < rows[0].id)))
       const merged = new Map([...older, ...rows].map(message => [message.id, message]))
-      return [...merged.values()].sort((a, b) => a.created_at.localeCompare(b.created_at))
+      return [...merged.values()].sort(compareMessages)
     })
     const unreadIds = rows.filter(message => message.sender_id !== userId && !message.read_at).map(message => message.id)
     if (unreadIds.length) {
@@ -345,7 +347,7 @@ export default function MessagingInbox({ userId, initialConversationId, onConver
     setHasOlderMessages((data ?? []).length === 200)
     setMessages(currentRows => {
       const merged = new Map([...olderRows, ...currentRows].map(message => [message.id, message]))
-      return [...merged.values()].sort((a, b) => a.created_at.localeCompare(b.created_at))
+      return [...merged.values()].sort(compareMessages)
     })
     setLoadingOlderMessages(false)
   }
@@ -541,7 +543,7 @@ export default function MessagingInbox({ userId, initialConversationId, onConver
     setSending(true)
     setError('')
     setSendPermissionCheckFailed(false)
-    setMessages(current => [...current, optimisticMessage].sort((a, b) => a.created_at.localeCompare(b.created_at)))
+    setMessages(current => [...current, optimisticMessage].sort(compareMessages))
     setDraft('')
     setReplyingTo(null)
     if (composerRef.current) composerRef.current.style.height = '42px'
@@ -573,7 +575,7 @@ export default function MessagingInbox({ userId, initialConversationId, onConver
     } else {
       const sentMessage = data as Message
       setMessages(current => current.map(message => message.id === optimisticId ? sentMessage : message)
-        .sort((a, b) => a.created_at.localeCompare(b.created_at)))
+        .sort(compareMessages))
       void loadInbox()
     }
     setSending(false)
