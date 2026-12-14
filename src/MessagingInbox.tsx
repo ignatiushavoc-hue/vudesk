@@ -53,6 +53,8 @@ export default function MessagingInbox({ userId, initialConversationId, onConver
   const [conversations, setConversations] = useState<Conversation[]>([])
   const [profiles, setProfiles] = useState<Profile[]>([])
   const [messages, setMessages] = useState<Message[]>([])
+  const [hasOlderMessages, setHasOlderMessages] = useState(false)
+  const [loadingOlderMessages, setLoadingOlderMessages] = useState(false)
   const [latestMessages, setLatestMessages] = useState<Record<string, Message>>({})
   const [unreadConversationIds, setUnreadConversationIds] = useState<string[]>([])
   const [selectedId, setSelectedId] = useState<string | null>(() => {
@@ -114,6 +116,7 @@ export default function MessagingInbox({ userId, initialConversationId, onConver
   const typingTimersRef = useRef<Record<string, ReturnType<typeof window.setTimeout>>>({})
   const inboxLoadRequestRef = useRef(0)
   const messageLoadRequestRef = useRef(0)
+  const olderHistoryScrollRef = useRef<{ height: number; top: number } | null>(null)
   const [busy, setBusy] = useState(true)
   const [sending, setSending] = useState(false)
   const [error, setError] = useState('')
@@ -299,7 +302,12 @@ export default function MessagingInbox({ userId, initialConversationId, onConver
     if (requestId !== messageLoadRequestRef.current) return
     if (messageError) { setError('Messages could not be loaded.'); return }
     const rows = ((data ?? []) as Message[]).reverse()
-    setMessages(rows)
+    setHasOlderMessages((data ?? []).length === 200)
+    setMessages(current => {
+      const older = current.filter(message => message.conversation_id === conversationId && rows[0] && message.created_at < rows[0].created_at)
+      const merged = new Map([...older, ...rows].map(message => [message.id, message]))
+      return [...merged.values()].sort((a, b) => a.created_at.localeCompare(b.created_at))
+    })
     const unreadIds = rows.filter(message => message.sender_id !== userId && !message.read_at).map(message => message.id)
     if (unreadIds.length) {
       const readAt = new Date().toISOString()
@@ -308,6 +316,37 @@ export default function MessagingInbox({ userId, initialConversationId, onConver
       setMessages(current => current.map(message => unreadIds.includes(message.id) ? { ...message, read_at: readAt } : message))
       setUnreadConversationIds(current => current.filter(id => id !== conversationId))
     }
+  }
+
+  async function loadOlderMessages() {
+    if (!supabase || !selectedId || loadingOlderMessages || !hasOlderMessages) return
+    const current = messages.filter(message => message.conversation_id === selectedId)
+    const oldest = current[0]
+    if (!oldest) return
+    const history = historyRef.current
+    if (history) olderHistoryScrollRef.current = { height: history.scrollHeight, top: history.scrollTop }
+    setLoadingOlderMessages(true)
+    const requestId = ++messageLoadRequestRef.current
+    const { data, error: olderError } = await supabase.from('conversation_messages')
+      .select('id,conversation_id,sender_id,body,read_at,created_at,edited_at,reply_to_message_id')
+      .eq('conversation_id', selectedId)
+      .lt('created_at', oldest.created_at)
+      .order('created_at', { ascending: false })
+      .limit(200)
+    if (requestId !== messageLoadRequestRef.current) { setLoadingOlderMessages(false); return }
+    if (olderError) {
+      setError('Older messages could not be loaded.')
+      setLoadingOlderMessages(false)
+      olderHistoryScrollRef.current = null
+      return
+    }
+    const olderRows = ((data ?? []) as Message[]).reverse()
+    setHasOlderMessages((data ?? []).length === 200)
+    setMessages(currentRows => {
+      const merged = new Map([...olderRows, ...currentRows].map(message => [message.id, message]))
+      return [...merged.values()].sort((a, b) => a.created_at.localeCompare(b.created_at))
+    })
+    setLoadingOlderMessages(false)
   }
 
   useEffect(() => { void loadInbox() }, [userId])
@@ -394,6 +433,14 @@ export default function MessagingInbox({ userId, initialConversationId, onConver
   useEffect(() => {
     if (initialConversationId && conversations.some(item => item.id === initialConversationId)) setSelectedId(initialConversationId)
   }, [initialConversationId, conversations])
+
+  useLayoutEffect(() => {
+    const pending = olderHistoryScrollRef.current
+    const history = historyRef.current
+    if (!pending || !history) return
+    history.scrollTop = pending.top + (history.scrollHeight - pending.height)
+    olderHistoryScrollRef.current = null
+  }, [messages])
 
   useLayoutEffect(() => {
     const history = historyRef.current
@@ -555,7 +602,7 @@ export default function MessagingInbox({ userId, initialConversationId, onConver
           <div className="messages-history" ref={historyRef} onScroll={event => {
             const element = event.currentTarget
             historyAtBottomRef.current = element.scrollHeight - element.scrollTop - element.clientHeight < 80
-          }}>{messages.length ? messages.map((message, messageIndex) => {
+          }}>{hasOlderMessages && <button type="button" className="outline-button messages-load-older" onClick={() => void loadOlderMessages()} disabled={loadingOlderMessages}>{loadingOlderMessages ? 'Loading older messages…' : 'Load older messages'}</button>}{messages.length ? messages.map((message, messageIndex) => {
             const previousMessage = messages[messageIndex - 1]
             const nextMessage = messages[messageIndex + 1]
             const sameSenderAsPrevious = previousMessage?.sender_id === message.sender_id
