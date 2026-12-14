@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
 import type { Session } from '@supabase/supabase-js'
 import AuthScreen from './AuthScreen'
+import LandingPage from './LandingPage'
 import LoadingSplash from './LoadingSplash'
 import ApplicationsDashboard from './ApplicationsDashboard'
 import MessagingInbox from './MessagingInbox'
@@ -102,10 +103,10 @@ export default function App() {
   const isPasswordRecovery = new URLSearchParams(window.location.hash.replace(/^#/, '')).get('type') === 'recovery'
   const [authOpen, setAuthOpen] = useState(isPasswordRecovery)
   const [authMode, setAuthMode] = useState<'login' | 'signup' | 'recovery'>(isPasswordRecovery ? 'recovery' : 'signup')
-  const [page, setPage] = useState<'jobs' | 'talent' | 'how' | 'applications' | 'messages' | 'commissions' | 'commission-board' | 'moderation' | 'portfolio' | 'my-jobs'>(() => {
+  const [page, setPage] = useState<'landing' | 'jobs' | 'talent' | 'how' | 'applications' | 'messages' | 'commissions' | 'commission-board' | 'moderation' | 'portfolio' | 'my-jobs'>(() => {
     const route = window.location.hash.replace(/^#/, '')
     if (new URLSearchParams(window.location.search).has('commission_invite')) return 'commissions'
-    return route === 'talent' || route === 'how' || route === 'applications' || route === 'messages' || route === 'commissions' || route === 'commission-board' || route === 'moderation' || route === 'my-jobs' ? route : 'jobs'
+    return route === 'landing' || route === 'talent' || route === 'how' || route === 'applications' || route === 'messages' || route === 'commissions' || route === 'commission-board' || route === 'moderation' || route === 'my-jobs' ? route : route === 'jobs' ? 'jobs' : 'landing'
   })
   const [jobs, setJobs] = useState<Job[]>([])
   const [profiles, setProfiles] = useState<Profile[]>([])
@@ -506,22 +507,29 @@ export default function App() {
   }
 
   function openAuth(mode: 'login' | 'signup' = 'signup') { setAuthMode(mode); setAuthOpen(true); setProfileMenu(false) }
+  useEffect(() => { if (session && page === 'landing') setPage('jobs') }, [session, page])
+
   if (checking) return <LoadingSplash />
-  if (authOpen) return <AuthScreen onAuthenticated={() => setAuthOpen(false)} initialMode={authMode} onBack={() => setAuthOpen(false)} />
+  if (authOpen) return <AuthScreen onAuthenticated={() => { setAuthOpen(false); if (!session) setPage('jobs') }} initialMode={authMode} onBack={() => setAuthOpen(false)} />
+  if (!session && page === 'landing') return <LandingPage onDiscover={() => setPage('jobs')} onCreators={() => setPage('talent')} onHow={() => setPage('how')} onSignUp={() => openAuth('signup')} />
 
   return <div className="site-shell">
     {actionError && <div className="app-action-feedback" role="alert"><span>{actionError}</span><button type="button" onClick={() => setActionError('')}>Dismiss</button></div>}
     <header className="site-header">
       <a className="wordmark" href="#" aria-label="VUDesk home" onClick={e => { e.preventDefault(); setPage('jobs'); setSearch('') }}><img className="wordmark-dark" src="/assets/image and text colour logo.png" alt="VUDesk" /><img className="wordmark-light wordmark-light-asset" src="/assets/image and text light mode logo.png" alt="VUDesk" /></a>
       <nav className="main-nav" aria-label="Main navigation">
-        <button className={page === 'jobs' ? 'active' : ''} onClick={() => { setPage('jobs'); setPageNumber(1) }}>Find Jobs</button>
-        <button className={page === 'talent' ? 'active' : ''} onClick={() => { setPage('talent'); setPageNumber(1) }}>Find Creators</button>
-        <button className={page === 'how' ? 'active' : ''} onClick={() => setPage('how')}>Using VUDesk</button>
-        <button className={page === 'commission-board' ? 'active' : ''} onClick={() => setPage('commission-board')}>Commission Board</button>
-        {session && <><button className={page === 'applications' ? 'active' : ''} onClick={() => setPage('applications')}>Applications{unreadApplicationCount > 0 && <span className="nav-count-badge" aria-label={`${unreadApplicationCount} new applications`}>{unreadApplicationCount > 99 ? '99+' : unreadApplicationCount}</span>}</button><button className={page === 'messages' ? 'active' : ''} onClick={() => setPage('messages')}>Messages{unreadMessageCount > 0 && <span className="nav-count-badge" aria-label={`${unreadMessageCount} unread messages`}>{unreadMessageCount > 99 ? '99+' : unreadMessageCount}</span>}</button><button className={page === 'commissions' ? 'active' : ''} onClick={() => setPage('commissions')}>Commissions</button></>}
+        {session ? <>
+          <button className={page === 'jobs' ? 'active' : ''} onClick={() => { setPage('jobs'); setPageNumber(1) }}>Discover</button>
+          <button className={page === 'talent' ? 'active' : ''} onClick={() => { setPage('talent'); setPageNumber(1) }}>Creators</button>
+          <button className={page === 'commission-board' ? 'active' : ''} onClick={() => setPage('commission-board')}>Commission Board</button>
+        </> : <>
+          <button className={page === 'jobs' ? 'active' : ''} onClick={() => { setPage('jobs'); setPageNumber(1) }}>Discover</button>
+          <button className={page === 'talent' ? 'active' : ''} onClick={() => { setPage('talent'); setPageNumber(1) }}>Creators</button>
+          <button className={page === 'how' ? 'active' : ''} onClick={() => setPage('how')}>How it works</button>
+        </>}
       </nav>
       <div className="header-actions">
-        <button className="post-button" onClick={() => session ? setPostOpen(true) : openAuth()}><Plus size={16}/> Post a Job</button>
+        {session ? <button className="post-button" onClick={() => setPostOpen(true)}><Plus size={16}/> Post a Job</button> : <button className="post-button" onClick={() => openAuth('signup')}>Sign Up <ArrowUpRight size={16}/></button>}
         {session && <div className="notification-wrap">
           <button className="notification-button" type="button" aria-label="Notifications" aria-expanded={notificationsOpen} onClick={() => setNotificationsOpen(open => !open)}><Bell size={18}/>{!notificationsOpen && notifications.some(item => !item.read_at) && <span className="notification-dot"/>}</button>
           {notificationsOpen && <div className="notification-menu"><div className="notification-menu-heading">Notifications</div>{notifications.length ? notifications.slice(0,12).map(item => <button className={item.read_at ? 'notification-item' : 'notification-item unread'} key={item.id} onClick={() => void openNotification(item)}><strong>{item.title}</strong><span>{item.body}</span><small title={new Date(item.created_at).toLocaleString()}>{notificationTimestamp(item.created_at)}</small></button>) : <p className="notification-empty">You're all caught up.</p>}</div>}
