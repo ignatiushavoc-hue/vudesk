@@ -24,16 +24,25 @@ export default function ScrollDepthGallery() {
     if (!root || !stage) return
 
     const cards = gsap.utils.toArray<HTMLElement>('.depth-gallery__card', stage)
+    const tunnelFrames = gsap.utils.toArray<HTMLElement>('.depth-gallery__tunnel-frame', stage)
+
     const context = gsap.context(() => {
       const isMobile = window.matchMedia('(max-width: 700px)').matches
-      const stepDistance = isMobile ? 190 : 235
+      const stepDistance = isMobile ? 205 : 245
 
       gsap.set(cards, {
-        z: (index) => -1150 - index * stepDistance,
-        scale: 0.46,
-        y: 45,
-        rotationX: 7,
+        z: (index) => -1320 - index * stepDistance,
+        scale: 0.38,
+        y: 24,
+        rotationX: 4,
         opacity: 0,
+        force3D: true,
+      })
+
+      gsap.set(tunnelFrames, {
+        z: (index) => -1500 + index * 245,
+        scale: (index) => 0.28 + index * 0.115,
+        opacity: (index) => 0.035 + index * 0.012,
         force3D: true,
       })
 
@@ -41,8 +50,8 @@ export default function ScrollDepthGallery() {
         scrollTrigger: {
           trigger: root,
           start: 'top top',
-          end: () => '+=' + window.innerHeight * (galleryItems.length + 0.7),
-          scrub: 1,
+          end: () => '+=' + window.innerHeight * (galleryItems.length + 0.8),
+          scrub: 0.85,
           pin: stage,
           anticipatePin: 1,
           invalidateOnRefresh: true,
@@ -50,26 +59,29 @@ export default function ScrollDepthGallery() {
       })
 
       cards.forEach((card, index) => {
+        const start = index * 1.12
+
         if (index > 0) {
           sequence.to(cards[index - 1], {
-            z: -175,
-            scale: 0.84,
-            y: -12,
-            rotationX: -2,
+            z: -230,
+            scale: 0.82,
+            y: -8,
+            rotationX: -1,
+            opacity: 0.42,
             duration: 0.72,
             ease: 'none',
-          }, index * 1.12)
+          }, start)
         }
 
         sequence.to(card, {
-          z: 175,
+          z: 190,
           scale: 1,
           y: 0,
           rotationX: 0,
           opacity: 1,
           duration: 1.12,
           ease: 'none',
-        }, index * 1.12)
+        }, start)
       })
     }, root)
 
@@ -81,6 +93,9 @@ export default function ScrollDepthGallery() {
       <div className="depth-gallery__stage" ref={stageRef}>
         <div className="depth-gallery__viewport">
           <div className="depth-gallery__space">
+            {Array.from({ length: 7 }, (_, index) => (
+              <div className="depth-gallery__tunnel-frame" key={index} aria-hidden="true" />
+            ))}
             {galleryItems.map((item, index) => (
               <article className="depth-gallery__card" key={item.image}>
                 <img src={item.image} alt={item.alt} loading={index < 2 ? 'eager' : 'lazy'} />
@@ -88,6 +103,7 @@ export default function ScrollDepthGallery() {
             ))}
           </div>
         </div>
+        <h1 className="depth-gallery__title">GALLERY</h1>
       </div>
     </section>
   )
