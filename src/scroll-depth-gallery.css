@@ -5,7 +5,7 @@
   --underline: hsla(0, 0%, 25%, .4);
   --spine: hsl(0, 0%, 0%);
   --cover: hsl(0, 0%, 10%);
-  --bg: hsl(0, 0%, 30%);
+  --bg: #000;
   --insert: hsl(0, 0%, 85%);
   --page: hsl(0, 0%, 90%);
 }
@@ -16,7 +16,7 @@ body { margin: 0; }
   width: 100%;
   height: calc(((var(--page-count) + 2) * var(--page-scroll)) * 1vh);
   min-height: 100vh;
-  background: var(--bg);
+  background: #000;
   overflow-x: clip;
 }
 .book-scroll-label {
