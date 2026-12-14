@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type CSSProperties } from 'react'
 import { ArrowRight, ArrowUpRight, ChevronLeft, ChevronRight, Menu, X } from 'lucide-react'
 
 type Props = {
@@ -55,11 +55,11 @@ export default function LandingPage({ onDiscover, onCreators, onHow, onSignUp }:
           <div className="landing-actions"><button className="landing-primary" onClick={onCreators}>Find Creators <ArrowUpRight size={16}/></button><button className="landing-secondary" onClick={onDiscover}>Explore Jobs</button></div>
         </div>
         <div className="landing-showcase" aria-label="Featured creative work carousel" onMouseEnter={() => setPaused(true)} onMouseLeave={() => setPaused(false)} onFocus={() => setPaused(true)} onBlur={() => setPaused(false)}>
-          <div className="landing-carousel-window"><div className="landing-carousel-track" style={{ '--active-index': active } as React.CSSProperties}>
+          <div className="landing-carousel-window"><div className="landing-carousel-track" style={{ '--active-index': active } as CSSProperties}>
             {showcase.map((item, index) => {
               const offset = (index - active + showcase.length) % showcase.length
               const signedOffset = offset > showcase.length / 2 ? offset - showcase.length : offset
-              return <article className={\`landing-art-card \${offset === 0 ? 'is-active' : ''}\`} key={item.title} style={{ '--card-offset': signedOffset } as React.CSSProperties}>
+              return <article className={\`landing-art-card \${offset === 0 ? 'is-active' : ''}\`} key={item.title} style={{ '--card-offset': signedOffset } as CSSProperties}>
                 <img src={item.image} alt={item.title + ' example by ' + item.creator} loading={index > 2 ? 'lazy' : 'eager'} />
                 <div className="landing-art-caption"><strong>{item.title}</strong><span>{item.creator}</span></div>
               </article>
