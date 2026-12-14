@@ -1,133 +1,225 @@
 import { useLayoutEffect, useRef } from 'react'
+import * as THREE from 'three'
+import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
 import gsap from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
-gsap.registerPlugin(ScrollTrigger)
 import './scroll-depth-gallery.css'
 
+gsap.registerPlugin(ScrollTrigger)
 
-const PHOTOS = [
-  'photo-1519608487953-e999c86e7455',
-  'photo-1470770841072-f978cf4d019e',
-  'photo-1500530855697-b586d89ba3ee',
-  'photo-1470252649378-9c29740c9fa8',
-  'photo-1506744038136-46273834b3fb',
-  'photo-1469474968028-56623f02e42e',
-  'photo-1472214103451-9374bd1c798e',
-  'photo-1441974231531-c6227db76b6e',
-  'photo-1472396961693-142e6e269027',
-  'photo-1501785888041-af3ef285b470',
-  'photo-1497250681960-ef046c08a56e',
-  'photo-1518837695005-2083093ee35b'
+const PHOTO_IDS = [
+  'photo-1519608487953-e999c86e7455','photo-1470770841072-f978cf4d019e',
+  'photo-1500530855697-b586d89ba3ee','photo-1470252649378-9c29740c9fa8',
+  'photo-1506744038136-46273834b3fb','photo-1469474968028-56623f02e42e',
+  'photo-1472214103451-9374bd1c798e','photo-1441974231531-c6227db76b6e',
+  'photo-1472396961693-142e6e269027','photo-1501785888041-af3ef285b470',
+  'photo-1497250681960-ef046c08a56e','photo-1518837695005-2083093ee35b'
 ]
 
-function GalleryPhotos() {
-  return (
-    <div className="phone-gallery-viewport">
-      <div className="phone-gallery-track">
-        {PHOTOS.map((photo, index) => (
-          <div className="phone-photo" key={photo}>
-            <img src={'https://images.unsplash.com/' + photo + '?auto=format&fit=crop&w=700&q=85'} alt={'Gallery photograph ' + (index + 1)} />
-          </div>
-        ))}
-      </div>
-    </div>
-  )
+function makeScreenCanvas() {
+  const canvas = document.createElement('canvas')
+  canvas.width = 768
+  canvas.height = 1536
+  const ctx = canvas.getContext('2d')!
+  const photos = PHOTO_IDS.map(id => {
+    const image = new Image()
+    image.crossOrigin = 'anonymous'
+    image.src = `https://images.unsplash.com/${id}?auto=format&fit=crop&w=500&q=80`
+    return image
+  })
+  return { canvas, ctx, photos }
 }
 
-function PhoneScreen() {
-  return (
-    <div className="phone-screen">
-      <div className="phone-wallpaper" />
-      <div className="phone-status"><span>9:41</span><span className="phone-status-icons">▮ ▮ ▰</span></div>
-      <div className="phone-island"><span /></div>
-      <div className="phone-lock-content">
-        <div className="phone-lock-date">Monday, December 14</div>
-        <div className="phone-lock-time">9:41</div>
-        <div className="phone-lock-hint">Swipe up to unlock</div>
-      </div>
-      <div className="phone-faceid"><div className="phone-faceid-ring">✓</div><span>Face ID</span></div>
-      <div className="phone-home">
-        <div className="phone-home-date">Monday, December 14</div>
-        <div className="phone-home-clock">9:41</div>
-        <div className="phone-app-grid">
-          <div className="phone-app"><span className="app-icon app-photos">✿</span><small>Photos</small></div>
-          <div className="phone-app"><span className="app-icon app-camera">◉</span><small>Camera</small></div>
-          <div className="phone-app"><span className="app-icon app-files">▤</span><small>Files</small></div>
-          <div className="phone-app"><span className="app-icon app-settings">⚙</span><small>Settings</small></div>
-        </div>
-        <div className="phone-dock"><span>●</span><span>◉</span><span>✉</span><span>♫</span></div>
-      </div>
-      <div className="phone-gallery">
-        <div className="gallery-status"><span>9:41</span><span>▮ ▮ ▰</span></div>
-        <div className="gallery-header"><span>Albums</span><strong>Library</strong><span>•••</span></div>
-        <div className="gallery-title">Recent</div>
-        <div className="gallery-subtitle">All Photos · 248 Items</div>
-        <GalleryPhotos />
-        <div className="gallery-tabbar"><span>▦<small>Library</small></span><span>◫<small>For You</small></span><span>▣<small>Albums</small></span><span>⌕<small>Search</small></span></div>
-      </div>
-      <div className="phone-screen-glass" />
-    </div>
-  )
+function drawScreen(ctx: CanvasRenderingContext2D, canvas: HTMLCanvasElement, photos: HTMLImageElement[], progress: number) {
+  const w = canvas.width, h = canvas.height
+  ctx.clearRect(0, 0, w, h)
+  const wallpaper = ctx.createLinearGradient(0, 0, w, h)
+  wallpaper.addColorStop(0, '#334b56'); wallpaper.addColorStop(.48, '#647b78'); wallpaper.addColorStop(1, '#101d29')
+  ctx.fillStyle = wallpaper; ctx.fillRect(0, 0, w, h)
+  const rounded = (x:number,y:number,rw:number,rh:number,r:number) => {
+    ctx.beginPath(); ctx.roundRect(x,y,rw,rh,r); ctx.clip()
+  }
+  ctx.fillStyle = '#fff'; ctx.font = 'bold 31px Arial'; ctx.fillText('9:41', 62, 72)
+  ctx.textAlign = 'right'; ctx.fillText('▮ ▮ ▰', w-58, 72); ctx.textAlign = 'left'
+  ctx.fillStyle = '#050505'; ctx.beginPath(); ctx.roundRect(w*.34,25,w*.32,45,24); ctx.fill()
+  if (progress < .53) {
+    ctx.textAlign = 'center'; ctx.fillStyle = 'rgba(255,255,255,.9)'
+    ctx.font = '32px Arial'; ctx.fillText('Monday, December 14', w/2, 330)
+    ctx.font = '300 190px Arial'; ctx.fillText('9:41', w/2, 535)
+    if (progress > .34 && progress < .48) {
+      ctx.strokeStyle = '#9cf0b7'; ctx.lineWidth = 8; ctx.beginPath(); ctx.roundRect(w/2-46,690,92,92,28); ctx.stroke()
+      ctx.fillStyle = '#b9ffd0'; ctx.font = '58px Arial'; ctx.fillText('✓',w/2,755)
+      ctx.font = '26px Arial'; ctx.fillText('Face ID',w/2,835)
+    } else {
+      ctx.font = '25px Arial'; ctx.fillText('Swipe up to unlock', w/2, h-130)
+    }
+    if (progress > .48) {
+      ctx.textAlign = 'left'; ctx.font = '28px Arial'; ctx.fillStyle = '#fff'; ctx.fillText('Monday, December 14', 58, 285)
+      ctx.font = '110px Arial'; ctx.fillText('9:41', 58, 405)
+      const icons = ['✿','◉','▤','⚙']; const colors = ['#f5a94c','#d6d6d6','#3989f5','#777']
+      icons.forEach((icon,i) => { const x=65+(i%4)*168,y=790; ctx.fillStyle=colors[i]; ctx.beginPath(); ctx.roundRect(x,y,112,112,25); ctx.fill(); ctx.fillStyle='#fff'; ctx.font='62px Arial'; ctx.textAlign='center'; ctx.fillText(icon,x+56,y+77); ctx.font='20px Arial'; ctx.fillText(['Photos','Camera','Files','Settings'][i],x+56,y+143) })
+    }
+  } else {
+    ctx.fillStyle = '#090909'; ctx.fillRect(0,0,w,h)
+    ctx.fillStyle = '#ff9b52'; ctx.font = '28px Arial'; ctx.fillText('Albums',55,150)
+    ctx.textAlign='center'; ctx.fillStyle='#fff'; ctx.font='bold 38px Arial'; ctx.fillText('Library',w/2,150)
+    ctx.textAlign='left'; ctx.font='bold 72px Arial'; ctx.fillText('Recent',55,250)
+    ctx.fillStyle='#aaa'; ctx.font='25px Arial'; ctx.fillText('All Photos · 248 Items',55,300)
+    const offset = Math.max(0, Math.min(650, (progress-.68)/.32*650))
+    const cell = (w-8)/3, gap=4, top=330-offset
+    photos.forEach((photo,i) => {
+      const x=4+(i%3)*(cell+gap), y=top+Math.floor(i/3)*(cell+gap)
+      if (photo.complete && photo.naturalWidth) {
+        ctx.save(); rounded(x,y,cell,cell,3); ctx.drawImage(photo,x,y,cell,cell); ctx.restore()
+      } else {
+        ctx.fillStyle='#252525'; ctx.fillRect(x,y,cell,cell)
+      }
+    })
+    ctx.fillStyle='rgba(22,22,22,.97)'; ctx.fillRect(0,h-110,w,110)
+    ctx.fillStyle='#aaa'; ctx.font='24px Arial'; ctx.textAlign='center'
+    ;['▦','◫','▣','⌕'].forEach((v,i)=>ctx.fillText(v,w*(.125+i*.25),h-62))
+    ctx.font='17px Arial'; ['Library','For You','Albums','Search'].forEach((v,i)=>ctx.fillText(v,w*(.125+i*.25),h-30))
+  }
+  ctx.textAlign='left'
 }
 
 export default function ScrollDepthGallery() {
-  const rootRef = useRef<HTMLElement>(null)
-  const phoneRef = useRef<HTMLDivElement>(null)
+  const hostRef = useRef<HTMLDivElement>(null)
+  const sectionRef = useRef<HTMLElement>(null)
 
   useLayoutEffect(() => {
-    const root = rootRef.current
-    const phone = phoneRef.current
-    if (!root || !phone) return
+    const host = hostRef.current, section = sectionRef.current
+    if (!host || !section) return
+    let renderer: THREE.WebGLRenderer | undefined
+    let frame = 0
+    let trigger: ScrollTrigger | undefined
+    let resizeObserver: ResizeObserver | undefined
+    let disposed = false
 
-    const screen = phone.querySelector('.phone-screen')
-    const lock = phone.querySelector('.phone-lock-content')
-    const face = phone.querySelector('.phone-faceid')
-    const home = phone.querySelector('.phone-home')
-    const gallery = phone.querySelector('.phone-gallery')
-    const photos = phone.querySelector('.phone-gallery-track')
-    gsap.set(phone, { transformPerspective: 1400, transformOrigin: '50% 50%', scale: 0.42, y: 100, rotateY: -34, rotateX: 15, z: -500 })
-    gsap.set(screen, { opacity: 0 })
-    gsap.set([lock, face, home, gallery], { opacity: 0 })
-    gsap.set(photos, { y: 0 })
+    const scene = new THREE.Scene()
+    scene.background = new THREE.Color('#050505')
+    const camera = new THREE.PerspectiveCamera(34, 1, .01, 100)
+    camera.position.set(0, 0.01, 2.55)
+    const ambient = new THREE.AmbientLight(0xffffff, 1.7)
+    scene.add(ambient)
+    const key = new THREE.DirectionalLight(0xffffff, 3.2)
+    key.position.set(-2, 3, 4); scene.add(key)
+    const rim = new THREE.DirectionalLight(0x9db9d4, 2.2)
+    rim.position.set(2, 1, -3); scene.add(rim)
+    const phoneGroup = new THREE.Group()
+    scene.add(phoneGroup)
 
-    const tl = gsap.timeline({
-      defaults: { ease: 'power2.inOut' },
-      scrollTrigger: {
-        trigger: root,
-        start: 'top top',
-        end: 'bottom bottom',
-        scrub: 1,
-        invalidateOnRefresh: true
+    const { canvas, ctx, photos } = makeScreenCanvas()
+    const screenTexture = new THREE.CanvasTexture(canvas)
+    screenTexture.colorSpace = THREE.SRGBColorSpace
+    screenTexture.anisotropy = 8
+    let animationProgress = 0
+
+    const render = () => {
+      if (disposed || !renderer) return
+      drawScreen(ctx, canvas, photos, animationProgress)
+      screenTexture.needsUpdate = true
+      renderer.render(scene, camera)
+      frame = requestAnimationFrame(render)
+    }
+
+    try {
+      renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false, powerPreference: 'high-performance' })
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.75))
+      renderer.outputColorSpace = THREE.SRGBColorSpace
+      renderer.toneMapping = THREE.ACESFilmicToneMapping
+      renderer.toneMappingExposure = 1.15
+      renderer.setClearColor('#050505', 1)
+      host.appendChild(renderer.domElement)
+    } catch (error) {
+      host.classList.add('phone-3d-error')
+      host.textContent = 'This browser could not start the 3D preview.'
+      return
+    }
+
+    const resize = () => {
+      if (!renderer) return
+      const width = host.clientWidth || 1, height = host.clientHeight || 1
+      camera.aspect = width / height
+      camera.position.z = width < 600 ? 2.9 : 2.55
+      camera.updateProjectionMatrix()
+      renderer.setSize(width, height, false)
+    }
+    resizeObserver = new ResizeObserver(resize)
+    resizeObserver.observe(host)
+    resize()
+
+    new GLTFLoader().load('/models/apple_iphone_18_pro_max_black.glb', gltf => {
+      if (disposed) return
+      const model = gltf.scene
+      const bounds = new THREE.Box3().setFromObject(model)
+      const size = bounds.getSize(new THREE.Vector3())
+      const center = bounds.getCenter(new THREE.Vector3())
+      model.position.sub(center)
+      model.scale.setScalar(1.72 / size.y)
+      model.traverse(object => {
+        if (!(object instanceof THREE.Mesh)) return
+        object.castShadow = true
+        object.receiveShadow = true
+        if (object.name === 'Front_Screen') {
+          const material = new THREE.MeshBasicMaterial({ map: screenTexture, toneMapped: false })
+          object.material = material
+        }
+      })
+      phoneGroup.add(model)
+      phoneGroup.position.y = 0
+      gsap.set(phoneGroup.rotation, { x: .32, y: -.9, z: -.08 })
+      gsap.set(phoneGroup.scale, { x: .58, y: .58, z: .58 })
+      const timeline = gsap.timeline({
+        scrollTrigger: {
+          trigger: section,
+          start: 'top top',
+          end: 'bottom bottom',
+          scrub: 1,
+          invalidateOnRefresh: true,
+          onUpdate: self => { animationProgress = self.progress }
+        },
+        onUpdate: () => { animationProgress = timeline.progress() }
+      })
+      timeline.to(phoneGroup.scale, { x: 1, y: 1, z: 1, duration: .28, ease: 'power3.out' }, 0)
+        .to(phoneGroup.rotation, { x: 0, y: 0, z: 0, duration: .34, ease: 'power2.out' }, 0)
+        .to(phoneGroup.position, { y: 0, duration: .3 }, 0)
+        .to(phoneGroup.rotation, { y: -.04, duration: .12 }, .38)
+        .to(phoneGroup.rotation, { y: 0, duration: .12 }, .5)
+      trigger = timeline.scrollTrigger || undefined
+      ScrollTrigger.refresh()
+    }, undefined, () => {
+      if (!disposed && host) {
+        host.classList.add('phone-3d-error')
+        host.textContent = 'The 3D phone model could not be loaded. Check the model file and refresh.'
       }
     })
-    tl.to(phone, { scale: 1, y: 0, rotateY: 0, rotateX: 0, z: 0, duration: 1.8, ease: 'power3.out' }, 0)
-      .to(screen, { opacity: 1, duration: 0.4 }, 1.35)
-      .to(lock, { opacity: 1, y: 0, duration: 0.55 }, 1.55)
-      .to(face, { opacity: 1, scale: 1, duration: 0.4 }, 3.0)
-      .to(face, { opacity: 0, scale: 1.12, duration: 0.4 }, 3.9)
-      .to(lock, { opacity: 0, y: -24, duration: 0.45 }, 3.95)
-      .to(home, { opacity: 1, duration: 0.5 }, 4.2)
-      .to(home, { opacity: 0, duration: 0.35 }, 6.0)
-      .to(gallery, { opacity: 1, duration: 0.5 }, 6.25)
-      .to(photos, { y: -650, duration: 5.5, ease: 'none' }, 7.0)
 
+    render()
     return () => {
-      tl.scrollTrigger?.kill()
-      tl.kill()
+      disposed = true
+      cancelAnimationFrame(frame)
+      trigger?.kill()
+      resizeObserver?.disconnect()
+      screenTexture.dispose()
+      renderer?.dispose()
+      if (renderer?.domElement.parentElement === host) host.removeChild(renderer.domElement)
+      scene.traverse(object => {
+        if (object instanceof THREE.Mesh) {
+          object.geometry.dispose()
+          const materials = Array.isArray(object.material) ? object.material : [object.material]
+          materials.forEach(material => material.dispose())
+        }
+      })
+      photos.forEach(photo => { photo.src = '' })
     }
   }, [])
 
   return (
-    <main className="phone-reveal" ref={rootRef}>
+    <main className="phone-reveal" ref={sectionRef}>
       <div className="phone-scene">
         <div className="phone-glow" />
-        <div className="phone-device" ref={phoneRef} aria-label="Black iPhone-style phone showing a photo gallery">
-          <div className="phone-side phone-side-left" />
-          <div className="phone-side phone-side-right" />
-          <div className="phone-frame">
-            <PhoneScreen />
-          </div>
-        </div>
+        <div className="phone-3d-host" ref={hostRef} aria-label="Interactive 3D black iPhone model with animated screen" />
         <div className="phone-scroll-cue">SCROLL TO EXPLORE</div>
       </div>
     </main>
