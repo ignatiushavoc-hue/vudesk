@@ -54,7 +54,7 @@ Do not edit already-applied migrations. Use new forward migrations for future da
 - The last user-confirmed Cloudflare Pages build passed for commit `c848c2b`, which includes the contact-sharing retirement and conversation-startup follow-up. A fresh build is required for later changes.
 - Migrations `0108` through `0114` were confirmed applied successfully by the user.
 - The `vudesk-expiration-processing` pg_cron job was verified active on `*/5 * * * *`; its run history returned `succeeded`.
-- The previously confirmed Cloudflare Pages build covered application reporting, account-deletion handling, conversation access, moderation restoration, shared themed dropdowns, scroll locking, browser-dialog removal, and dependency cleanup. The contact-sharing removal changes are not yet covered by a build.
+- The previously confirmed Cloudflare Pages build covered the contact-sharing retirement, application reporting, account-deletion handling, conversation access, moderation restoration, shared themed dropdowns, scroll locking, browser-dialog removal, and dependency cleanup.
 - No automated test suite or test script is currently configured. The production build runs TypeScript checking followed by Vite.
 - Source inspection cannot verify deployed environment variables, Edge Function deployment/secrets, live RLS behavior, or real-world user flows.
 
