@@ -45,7 +45,9 @@ Recent product clean-up migrations:
 - `0110`: cancels pending contact requests when an application is declined or withdrawn, and persists lazy expiry when a recipient responds after the deadline.
 - `0111`: removes personal portfolio/work-sample metadata, closes active applications and commissions, cancels pending requests, and disconnects accepted contact sharing when an account is deleted.
 - `0112`: preserves read access to shared conversation history for the surviving participant while preventing new messages when the other account is hidden/deleted or the pair is blocked.
-- `0113`: preserves reported profile identity for moderation context after Auth deletion, keeps the Auth-linked suspension target null, and adds an audited content-restoration action.\n- `0114`: retires mutual contact sharing, removes contact-method/request tables and related notifications, changes **Interested** to the application `awaiting_response` status, and preserves job-expiry processing.
+- `0113`: preserves reported profile identity for moderation context after Auth deletion, keeps the Auth-linked suspension target null, and adds an audited content-restoration action.
+- `0114`: retires mutual contact sharing, removes contact-method/request tables and related notifications, changes **Interested** to the application `awaiting_response` status, and preserves job-expiry processing.
+- `0115`–`0117`: add forward-only application decisions and closed-job history access, paginate moderation reports, and renew expired listings reopened before the expiry worker runs.
 
 Do not edit already-applied migrations. Use new forward migrations for future database changes.
 
