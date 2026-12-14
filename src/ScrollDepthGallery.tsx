@@ -28,56 +28,84 @@ function makeScreenCanvas() {
 
 function drawScreen(ctx: CanvasRenderingContext2D, canvas: HTMLCanvasElement, photos: HTMLImageElement[], progress: number) {
   const w = canvas.width, h = canvas.height
-  ctx.clearRect(0, 0, w, h)
-  const wallpaper = ctx.createLinearGradient(0, 0, w, h)
-  wallpaper.addColorStop(0, '#334b56'); wallpaper.addColorStop(.48, '#647b78'); wallpaper.addColorStop(1, '#101d29')
-  ctx.fillStyle = wallpaper; ctx.fillRect(0, 0, w, h)
-  const rounded = (x:number,y:number,rw:number,rh:number,r:number) => {
-    ctx.beginPath(); ctx.roundRect(x,y,rw,rh,r); ctx.clip()
+  const rr = (x:number,y:number,rw:number,rh:number,r:number,fill:string) => {
+    ctx.beginPath(); ctx.roundRect(x,y,rw,rh,r); ctx.fillStyle=fill; ctx.fill()
   }
-  ctx.fillStyle = '#fff'; ctx.font = 'bold 31px Arial'; ctx.fillText('9:41', 62, 72)
-  ctx.textAlign = 'right'; ctx.fillText('▮ ▮ ▰', w-58, 72); ctx.textAlign = 'left'
-  if (progress < .53) {
-    ctx.textAlign = 'center'; ctx.fillStyle = 'rgba(255,255,255,.9)'
-    ctx.font = '32px Arial'; ctx.fillText('Monday, December 14', w/2, 330)
-    ctx.font = '300 190px Arial'; ctx.fillText('9:41', w/2, 535)
-    if (progress > .34 && progress < .48) {
-      ctx.strokeStyle = '#9cf0b7'; ctx.lineWidth = 8; ctx.beginPath(); ctx.roundRect(w/2-46,690,92,92,28); ctx.stroke()
-      ctx.fillStyle = '#b9ffd0'; ctx.font = '58px Arial'; ctx.fillText('✓',w/2,755)
-      ctx.font = '26px Arial'; ctx.fillText('Face ID',w/2,835)
+  const text = (value:string,x:number,y:number,size:number,color:string,weight='400',align:CanvasTextAlign='left') => {
+    ctx.fillStyle=color; ctx.font=weight+' '+size+'px -apple-system, BlinkMacSystemFont, Arial'; ctx.textAlign=align; ctx.fillText(value,x,y)
+  }
+  ctx.clearRect(0,0,w,h)
+  const wallpaper=ctx.createLinearGradient(0,0,w,h)
+  wallpaper.addColorStop(0,'#173b48'); wallpaper.addColorStop(.42,'#526d72'); wallpaper.addColorStop(1,'#111b2b')
+  ctx.fillStyle=wallpaper; ctx.fillRect(0,0,w,h)
+  const glow=ctx.createRadialGradient(w*.72,h*.35,20,w*.72,h*.35,650)
+  glow.addColorStop(0,'rgba(221,190,145,.48)'); glow.addColorStop(1,'rgba(221,190,145,0)')
+  ctx.fillStyle=glow; ctx.fillRect(0,0,w,h)
+  // Status bar: the Dynamic Island is part of the 3D model, not the screen artwork.
+  text('9:41',58,70,29,'#fff','600')
+  ctx.textAlign='right'; text('●  ▰',w-58,70,23,'#fff','600'); ctx.textAlign='left'
+
+  if(progress < .53) {
+    if(progress < .34) {
+      text('Monday, December 14',w/2,300,30,'rgba(255,255,255,.94)','500','center')
+      text('9:41',w/2,505,178,'#fff','300','center')
+      text('Swipe up to unlock',w/2,h-112,24,'rgba(255,255,255,.88)','500','center')
+      // Subtle lock-screen widgets.
+      rr(48,650,w-96,116,28,'rgba(255,255,255,.13)')
+      text('WEATHER',78,690,17,'rgba(255,255,255,.7)','600')
+      text('22°',78,744,42,'#fff','500')
+      text('Clear skies',170,738,24,'rgba(255,255,255,.9)','400')
+      rr(58,h-250,92,92,46,'rgba(0,0,0,.24)')
+      rr(w-150,h-250,92,92,46,'rgba(0,0,0,.24)')
+      text('●',104,h-190,36,'#fff','400','center')
+      text('⌁',w-104,h-190,38,'#fff','400','center')
     } else {
-      ctx.font = '25px Arial'; ctx.fillText('Swipe up to unlock', w/2, h-130)
-    }
-    if (progress > .48) {
-      ctx.textAlign = 'left'; ctx.font = '28px Arial'; ctx.fillStyle = '#fff'; ctx.fillText('Monday, December 14', 58, 285)
-      ctx.font = '110px Arial'; ctx.fillText('9:41', 58, 405)
-      const icons = ['✿','◉','▤','⚙']; const colors = ['#f5a94c','#d6d6d6','#3989f5','#777']
-      icons.forEach((icon,i) => { const x=65+(i%4)*168,y=790; ctx.fillStyle=colors[i]; ctx.beginPath(); ctx.roundRect(x,y,112,112,25); ctx.fill(); ctx.fillStyle='#fff'; ctx.font='62px Arial'; ctx.textAlign='center'; ctx.fillText(icon,x+56,y+77); ctx.font='20px Arial'; ctx.fillText(['Photos','Camera','Files','Settings'][i],x+56,y+143) })
+      // Face ID transition, then a restrained home screen.
+      text('9:41',58,270,28,'#fff','600')
+      text('Monday, December 14',58,350,26,'rgba(255,255,255,.85)','500')
+      text('Good afternoon',58,430,64,'#fff','600')
+      rr(48,500,w-96,170,30,'rgba(255,255,255,.15)')
+      text('WEATHER',78,545,17,'rgba(255,255,255,.7)','600')
+      text('22°',78,620,52,'#fff','500')
+      text('Clear skies',190,614,26,'#fff','400')
+      const apps=[['Photos','#d8a34c','✿'],['Camera','#555b60','◉'],['Files','#438bd6','▤'],['Settings','#737980','⚙']]
+      const cell=130, gap=(w-96-4*cell)/3
+      apps.forEach((app,i)=>{
+        const x=48+i*(cell+gap), y=790
+        rr(x,y,cell,cell,29,app[1])
+        text(app[2],x+cell/2,y+86,64,'#fff','500','center')
+        text(app[0],x+cell/2,y+cell+35,19,'#fff','500','center')
+      })
+      rr(38,h-205,w-76,150,38,'rgba(255,255,255,.18)')
+      text('●',w*.25,h-115,36,'#fff','500','center')
+      text('◉',w*.5,h-115,36,'#fff','500','center')
+      text('✉',w*.75,h-115,36,'#fff','500','center')
     }
   } else {
-    ctx.fillStyle = '#090909'; ctx.fillRect(0,0,w,h)
-    ctx.fillStyle = '#ff9b52'; ctx.font = '28px Arial'; ctx.fillText('Albums',55,150)
-    ctx.textAlign='center'; ctx.fillStyle='#fff'; ctx.font='bold 38px Arial'; ctx.fillText('Library',w/2,150)
-    ctx.textAlign='left'; ctx.font='bold 72px Arial'; ctx.fillText('Recent',55,250)
-    ctx.fillStyle='#aaa'; ctx.font='25px Arial'; ctx.fillText('All Photos · 248 Items',55,300)
-    const offset = Math.max(0, Math.min(650, (progress-.68)/.32*650))
-    const cell = (w-8)/3, gap=4, top=330-offset
-    photos.forEach((photo,i) => {
-      const x=4+(i%3)*(cell+gap), y=top+Math.floor(i/3)*(cell+gap)
-      if (photo.complete && photo.naturalWidth) {
-        ctx.save(); rounded(x,y,cell,cell,3); ctx.drawImage(photo,x,y,cell,cell); ctx.restore()
-      } else {
-        ctx.fillStyle='#252525'; ctx.fillRect(x,y,cell,cell)
-      }
+    ctx.fillStyle='#08090b'; ctx.fillRect(0,0,w,h)
+    text('Albums',52,140,27,'#f5a45f','600')
+    text('Library',w/2,145,38,'#fff','700','center')
+    text('Recent',48,245,72,'#fff','700')
+    text('All Photos',50,292,25,'#a1a1a6','500')
+    text('248',w-50,292,25,'#a1a1a6','500','right')
+    const offset=Math.max(0,Math.min(650,(progress-.68)/.32*650))
+    const gap=7, cell=(w-2*12-2*gap)/3, top=330-offset
+    photos.forEach((photo,i)=>{
+      const x=12+(i%3)*(cell+gap), y=top+Math.floor(i/3)*(cell+gap)
+      if(photo.complete&&photo.naturalWidth) {
+        ctx.save(); ctx.beginPath(); ctx.roundRect(x,y,cell,cell,9); ctx.clip(); ctx.drawImage(photo,x,y,cell,cell); ctx.restore()
+      } else rr(x,y,cell,cell,9,'#24262a')
     })
-    ctx.fillStyle='rgba(22,22,22,.97)'; ctx.fillRect(0,h-110,w,110)
-    ctx.fillStyle='#aaa'; ctx.font='24px Arial'; ctx.textAlign='center'
-    ;['▦','◫','▣','⌕'].forEach((v,i)=>ctx.fillText(v,w*(.125+i*.25),h-62))
-    ctx.font='17px Arial'; ['Library','For You','Albums','Search'].forEach((v,i)=>ctx.fillText(v,w*(.125+i*.25),h-30))
+    rr(0,h-120,w,120,0,'rgba(18,19,22,.98)')
+    const tabs=[['▦','Library'],['♡','For You'],['▣','Albums'],['⌕','Search']]
+    tabs.forEach((tab,i)=>{
+      const x=w*(.125+i*.25)
+      text(tab[0],x,h-73,30,i===0?'#f5a45f':'#aaa','500','center')
+      text(tab[1],x,h-34,17,i===0?'#f5a45f':'#aaa','500','center')
+    })
   }
   ctx.textAlign='left'
 }
-
 export default function ScrollDepthGallery() {
   const hostRef = useRef<HTMLDivElement>(null)
   const sectionRef = useRef<HTMLElement>(null)
@@ -93,7 +121,8 @@ export default function ScrollDepthGallery() {
     const scene = new THREE.Scene()
     scene.background = new THREE.Color('#050505')
     const camera = new THREE.PerspectiveCamera(34, 1, .01, 100)
-    camera.position.set(0, 0.01, 3.35)
+    camera.position.set(0, 0.12, 3.8)
+    camera.lookAt(0, 0.12, 0)
     const ambient = new THREE.AmbientLight(0xffffff, 1.7)
     scene.add(ambient)
     const key = new THREE.DirectionalLight(0xffffff, 3.2)
@@ -194,7 +223,8 @@ export default function ScrollDepthGallery() {
       if (!renderer) return
       const width = host.clientWidth || 1, height = host.clientHeight || 1
       camera.aspect = width / height
-      camera.position.z = width < 600 ? 3.65 : 3.35
+      camera.position.z = width < 600 ? 4.15 : 3.8
+      camera.lookAt(0, 0.12, 0)
       camera.updateProjectionMatrix()
       renderer.setSize(width, height, false)
     }
@@ -209,7 +239,7 @@ export default function ScrollDepthGallery() {
       const size = bounds.getSize(new THREE.Vector3())
       const center = bounds.getCenter(new THREE.Vector3())
       model.position.sub(center)
-      model.scale.setScalar(1.72 / size.y)
+      model.scale.setScalar(1.56 / size.y)
       model.traverse(object => {
         if (!(object instanceof THREE.Mesh)) return
         object.castShadow = true
@@ -220,7 +250,7 @@ export default function ScrollDepthGallery() {
         }
       })
       phoneGroup.add(model)
-      phoneGroup.position.y = 0
+      phoneGroup.position.y = -0.12
       applyProgress(animationProgress)
     }, undefined, () => {
       if (!disposed && host) {
