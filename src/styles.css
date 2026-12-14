@@ -6489,3 +6489,52 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-vis
 @media(prefers-reduced-motion:reduce) {
   .landing-ring-panel {transition:none}
 }
+
+
+/* Full-bleed 3D gallery with theme-aware soft edge fades */
+.landing-showcase {
+  width:100vw;
+  max-width:none;
+  margin:48px 0 0 calc(50% - 50vw);
+  padding:0;
+}
+.landing-ring-stage {
+  width:100%;
+  height:clamp(390px,42vw,510px);
+  overflow:hidden;
+}
+.landing-ring-stage::before,
+.landing-ring-stage::after {
+  content:"";
+  position:absolute;
+  z-index:4;
+  top:0;
+  bottom:0;
+  width:clamp(58px,11vw,176px);
+  pointer-events:none;
+  backdrop-filter:blur(9px);
+  -webkit-backdrop-filter:blur(9px);
+}
+.landing-ring-stage::before {
+  left:0;
+  background:linear-gradient(90deg,var(--lp-paper) 0%,color-mix(in srgb,var(--lp-paper) 72%,transparent) 48%,transparent 100%);
+}
+.landing-ring-stage::after {
+  right:0;
+  background:linear-gradient(270deg,var(--lp-paper) 0%,color-mix(in srgb,var(--lp-paper) 72%,transparent) 48%,transparent 100%);
+}
+.landing-ring-dragger {cursor:grab}
+.landing-ring-dragger:active {cursor:grabbing}
+@media(max-width:900px) {
+  .landing-showcase {margin-top:38px}
+  .landing-ring-stage {height:390px}
+  .landing-ring-stage::before,.landing-ring-stage::after {width:clamp(42px,8vw,82px);backdrop-filter:blur(7px);-webkit-backdrop-filter:blur(7px)}
+}
+@media(max-width:650px) {
+  .landing-showcase {width:100vw;margin:30px 0 0 calc(50% - 50vw)}
+  .landing-ring-stage {height:330px}
+  .landing-ring-stage::before,.landing-ring-stage::after {width:34px;backdrop-filter:blur(5px);-webkit-backdrop-filter:blur(5px)}
+}
+@media(prefers-reduced-motion:reduce) {
+  .landing-ring-stage::before,.landing-ring-stage::after {backdrop-filter:none;-webkit-backdrop-filter:none}
+}
