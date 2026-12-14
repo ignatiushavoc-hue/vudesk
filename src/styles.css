@@ -5635,3 +5635,7 @@ select,
 
 
 .app-action-feedback{position:fixed;z-index:120;top:78px;left:50%;transform:translateX(-50%);width:max-content;max-width:calc(100% - 32px);display:flex;align-items:center;gap:14px;padding:11px 14px;border:1px solid var(--line-strong);border-radius:10px;background:var(--panel);color:var(--text);box-shadow:0 12px 36px rgba(0,0,0,.24);font-size:12px;line-height:1.45}.app-action-feedback button{flex:none;border:0;background:transparent;color:var(--accent);font:inherit;font-weight:700;cursor:pointer}
+
+
+/* Older-message pagination stays centered above the conversation history. */
+.messages-load-older { align-self:center; min-height:40px; margin:0 auto 4px; padding:0 14px; }
