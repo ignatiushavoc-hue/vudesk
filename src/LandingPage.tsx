@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { ArrowRight, ArrowUpRight, Menu, X } from 'lucide-react'
+import { gsap } from 'gsap'
+import { Draggable } from 'gsap/Draggable'
 
 type Props = {
   onDiscover: () => void
@@ -14,7 +16,11 @@ const showcase = [
   { title: 'Textures', creator: '@jaycreates', image: 'https://images.unsplash.com/photo-1550745165-9bc0b252726f?auto=format&fit=crop&w=900&q=85' },
   { title: 'Graphics & Editing', creator: '@niavision', image: 'https://images.unsplash.com/photo-1541701494587-cb58502866ab?auto=format&fit=crop&w=900&q=85' },
   { title: 'Fashion Styling', creator: '@mika', image: 'https://images.unsplash.com/photo-1515886657613-9f3515b0c78f?auto=format&fit=crop&w=900&q=85' },
-  { title: 'Creative Concepts', creator: '@cloudynights', image: 'https://images.unsplash.com/photo-1494438639946-1ebd1d20bf85?auto=format&fit=crop&w=900&q=85' },
+  { title: 'Creative Concepts', creator: '@cloudynights', image: 'https://images.unsplash.com/photo-1494438639946-1ebd1d20bf85?auto=format&fit=crop&w=900&q=85' },,
+  { title: "Avatar Styling", creator: "@mika", image: "https://images.unsplash.com/photo-1531058020387-3be344556be6?auto=format&fit=crop&w=900&q=85" },
+  { title: "Digital Illustration", creator: "@niavision", image: "https://images.unsplash.com/photo-1549490349-8643362247b5?auto=format&fit=crop&w=900&q=85" },
+  { title: "Interior Concepts", creator: "@starryvibes", image: "https://images.unsplash.com/photo-1600607687939-ce8a6c25118c?auto=format&fit=crop&w=900&q=85" },
+  { title: "Visual Direction", creator: "@jaycreates", image: "https://images.unsplash.com/photo-1541961017774-22349e4a1262?auto=format&fit=crop&w=900&q=85" }
 ]
 const jobs = [
   { title: 'Room Designer Needed', user: '@Starryvibes', category: 'Room Design', budget: '$15 - $25', time: '2hrs ago' },
@@ -30,43 +36,68 @@ const categories = ['Clothing & Textures', 'Room Design', 'Graphics & Editing', 
 
 export default function LandingPage({ onDiscover, onCreators, onHow, onSignUp }: Props) {
   const [menuOpen, setMenuOpen] = useState(false)
-  const [paused, setPaused] = useState(false)
-  const trackRef = useRef<HTMLDivElement>(null)
-  const pausedRef = useRef(false)
-  useEffect(() => { pausedRef.current = paused }, [paused])
+  const ringRef = useRef<HTMLDivElement>(null)
+  const draggerRef = useRef<HTMLDivElement>(null)
   useEffect(() => {
-    const track = trackRef.current
-    if (!track) return
-    let frame = 0
-    let previous = 0
-    let position = 0
-    let velocity = 34
-    const targetSpeed = 34
-    let cycleWidth = 0
-    const measure = () => {
-      const first = track.children[0] as HTMLElement | undefined
-      if (!first) return
-      const gap = Number.parseFloat(getComputedStyle(track).columnGap || getComputedStyle(track).gap) || 0
-      cycleWidth = showcase.length * (first.getBoundingClientRect().width + gap)
+    const ring = ringRef.current
+    const dragger = draggerRef.current
+    if (!ring || !dragger) return
+    gsap.registerPlugin(Draggable)
+    const panels = Array.from(ring.querySelectorAll<HTMLElement>('.landing-ring-panel'))
+    if (!panels.length) return
+    const isMobile = window.matchMedia('(max-width: 650px)').matches
+    const radius = isMobile ? 340 : 500
+    let lastX = 0
+    const getClientX = (event: Event) => {
+      const touchEvent = event as TouchEvent
+      if (touchEvent.touches?.length) return touchEvent.touches[0].clientX
+      if (touchEvent.changedTouches?.length) return touchEvent.changedTouches[0].clientX
+      return (event as MouseEvent).clientX
     }
-    measure()
-    const resizeObserver = new ResizeObserver(measure)
-    resizeObserver.observe(track)
-    const tick = (now: number) => {
-      const delta = previous ? Math.min((now - previous) / 1000, 0.05) : 0
-      previous = now
-      const desired = pausedRef.current ? 0 : targetSpeed
-      const response = paused ? 9 : 4
-      velocity += (desired - velocity) * (1 - Math.exp(-response * delta))
-      position += velocity * delta
-      if (cycleWidth > 0 && position >= cycleWidth) position %= cycleWidth
-      track.style.transform = `translate3d(-${position}px,0,0)`
-      frame = requestAnimationFrame(tick)
+    const updateParallax = () => {
+      const rotation = Number(gsap.getProperty(ring, 'rotationY')) || 0
+      gsap.set(panels, {
+        backgroundPosition: (index: number) =>
+          (-gsap.utils.wrap(0, 360, rotation - 180 - index * 36) / 360 * 400) + 'px 0px'
+      })
     }
-    frame = requestAnimationFrame(tick)
+    const intro = gsap.timeline()
+      .set(ring, { rotationY: 180 })
+      .set(panels, {
+        rotateY: (index: number) => index * -36,
+        transformOrigin: `50% 50% ${radius}px`,
+        z: -radius,
+        backfaceVisibility: 'hidden'
+      })
+      .from(panels, {
+        duration: 1.5,
+        y: 200,
+        opacity: 0,
+        stagger: 0.1,
+        ease: 'expo.out'
+      })
+    updateParallax()
+    const draggable = Draggable.create(dragger, {
+      type: 'x',
+      trigger: dragger,
+      onDragStart(event: Event) {
+        lastX = Math.round(getClientX(event))
+      },
+      onDrag(event: Event) {
+        const currentX = Math.round(getClientX(event))
+        const delta = currentX - lastX
+        gsap.set(ring, { rotationY: `-=${delta}` })
+        lastX = currentX
+        updateParallax()
+      },
+      onDragEnd() {
+        gsap.set(dragger, { x: 0, y: 0 })
+      }
+    })
     return () => {
-      cancelAnimationFrame(frame)
-      resizeObserver.disconnect()
+      draggable.forEach(instance => instance.kill())
+      intro.kill()
+      gsap.killTweensOf([ring, ...panels, dragger])
     }
   }, [])
   return <div className="landing-page">
@@ -85,15 +116,25 @@ export default function LandingPage({ onDiscover, onCreators, onHow, onSignUp }:
           <p>Looking for someone to bring your next IMVU idea to life?<br className="landing-desktop-break"/> Or got skills you're ready to put to work? There's a place for both.</p>
           <div className="landing-actions"><button className="landing-primary" onClick={onCreators}>Find Creators <ArrowUpRight size={16}/></button><button className="landing-secondary" onClick={onDiscover}>Explore Jobs</button></div>
         </div>
-        <div className="landing-showcase" aria-label="Featured creative work carousel" onMouseEnter={() => setPaused(true)} onMouseLeave={() => setPaused(false)} onFocus={() => setPaused(true)} onBlur={(event) => { if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setPaused(false) }}>
-          <div className="landing-carousel-window"><div className="landing-carousel-track" ref={trackRef}>
-            {[0, 1, 2].flatMap((copy) => showcase.map((item, index) => (
-              <article className="landing-art-card" key={`${copy}-${item.title}`} aria-hidden={copy !== 1}>
-                <img src={item.image} alt={copy === 1 ? item.title + ' example by ' + item.creator : ''} loading={copy === 1 && index < 3 ? 'eager' : 'lazy'} />
-                <div className="landing-art-caption"><strong>{item.title}</strong><span>{item.creator}</span></div>
-              </article>
-            )))}
-          </div></div>
+        <div className="landing-showcase" aria-label="Drag to rotate featured creative work">
+          <div className="landing-ring-stage">
+            <div className="landing-ring-container">
+              <div className="landing-ring" ref={ringRef}>
+                {showcase.map((item, index) => (
+                  <div
+                    className="landing-ring-panel"
+                    key={item.title}
+                    role="img"
+                    aria-label={item.title + ' example by ' + item.creator}
+                    style={{ backgroundImage: `url("${item.image}")` }}
+                  >
+                    <span className="landing-ring-label"><strong>{item.title}</strong><small>{item.creator}</small></span>
+                  </div>
+                ))}
+              </div>
+            </div>
+            <div className="landing-ring-dragger" ref={draggerRef} aria-label="Drag horizontally to rotate the gallery" />
+          </div>
         </div>
         <span className="landing-note">Your next collab could start here.</span>
       </section>
