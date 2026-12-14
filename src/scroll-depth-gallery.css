@@ -46,7 +46,7 @@
 }
 .depth-gallery__card {
   position: absolute;
-  inset: 0;
+  inset: auto;
   overflow: hidden;
   border: 1px solid rgba(255,255,255,.12);
   border-radius: 2px;
@@ -54,7 +54,7 @@
   transform-style: preserve-3d;
   backface-visibility: hidden;
   will-change: transform, opacity;
-  box-shadow: 0 28px 90px rgba(0,0,0,.55);
+  box-shadow: 0 28px 90px rgba(0,0,0,.55), 0 0 0 1px rgba(255,255,255,.035);
 }
 .depth-gallery__card::after {
   content: "";
@@ -102,6 +102,9 @@
   }
   .depth-gallery__tunnel-frame {
     inset: -5%;
+  }
+  .depth-gallery__card {
+    border-radius: 1px;
   }
   .depth-gallery__title {
     bottom: 3.2vh;
