@@ -11,7 +11,7 @@ const galleryItems = [
   { image: 'https://images.unsplash.com/photo-1600210492486-724fe5c67fb0?auto=format&fit=crop&w=1200&q=90', alt: 'Interior design', left: 36, top: 31, width: 28, height: 34, depth: -1060 },
   { image: 'https://images.unsplash.com/photo-1513519245088-0e12902e5a38?auto=format&fit=crop&w=1200&q=90', alt: 'Creative interior details', left: 2, top: 63, width: 35, height: 34, depth: -700 },
   { image: 'https://images.unsplash.com/photo-1524504388940-b1c1722653e1?auto=format&fit=crop&w=1200&q=90', alt: 'Portrait photography', left: 68, top: 44, width: 27, height: 48, depth: -340 },
-  { image: 'https://images.unsplash.com/photo-1493612276216-ee3925520721?auto=format&fit=crop&w=1200&q=90', alt: 'Creative workspace', left: 40, top: 72, width: 24, height: 25, depth: 20 },
+  { image: 'https://images.unsplash.com/photo-1493612276216-ee3925520721?auto=format&fit=crop&w=1200&q=90', alt: 'Creative workspace', left: 40, top: 72, width: 24, height: 25, depth: -140 },
 ]
 
 export default function ScrollDepthGallery() {
@@ -60,10 +60,15 @@ export default function ScrollDepthGallery() {
       cards.forEach((card, index) => {
         sequence.to(card, {
           z: galleryItems[index].depth + travel,
-          opacity: 0,
           duration: 7,
           ease: 'none',
         }, 0)
+        const fadeAt = (-galleryItems[index].depth / travel) * 7
+        sequence.to(card, {
+          opacity: 0,
+          duration: 0.85,
+          ease: 'none',
+        }, Math.max(0, fadeAt))
       })
 
       tunnelFrames.forEach((frame, index) => {
