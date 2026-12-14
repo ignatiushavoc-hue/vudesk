@@ -173,7 +173,18 @@ export default function ScrollDepthGallery() {
       renderer.toneMappingExposure = 1.15
       renderer.setClearColor('#050505', 1)
       host.appendChild(renderer.domElement)
-    } catch (error) {
+    } catch {
+      section.removeEventListener('wheel', onWheel)
+      section.removeEventListener('touchstart', onTouchStart)
+      section.removeEventListener('touchmove', onTouchMove)
+      section.removeEventListener('touchend', onTouchEnd)
+      section.removeEventListener('touchcancel', onTouchEnd)
+      html.style.overflow = previousOverflow.html
+      body.style.overflow = previousOverflow.body
+      html.style.overscrollBehavior = previousOverscroll.html
+      body.style.overscrollBehavior = previousOverscroll.body
+      screenTexture.dispose()
+      photos.forEach(photo => { photo.src = '' })
       host.classList.add('phone-3d-error')
       host.textContent = 'This browser could not start the 3D preview.'
       return
