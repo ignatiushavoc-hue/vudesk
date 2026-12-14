@@ -114,6 +114,8 @@ export default function ScrollDepthGallery() {
           scrub: 1,
           start: () => 13 * (window.innerHeight * 0.25),
           end: () => 14 * (window.innerHeight * 0.25),
+          onEnter: () => gsap.set(backCover, { zIndex: 60 }),
+          onLeaveBack: () => gsap.set(backCover, { zIndex: 20 }),
         },
       })
 
