@@ -3,11 +3,11 @@
   --page-count: 20;
   --page-scroll: 25;
   --underline: hsla(0, 0%, 25%, .4);
-  --spine: hsl(0, 0%, 0%);
-  --cover: hsl(0, 0%, 10%);
+  --spine: #000;
+  --cover: #000;
   --bg: #000;
-  --insert: hsl(0, 0%, 85%);
-  --page: hsl(0, 0%, 90%);
+  --insert: #000;
+  --page: #000;
 }
 html { scroll-behavior: auto; }
 body { margin: 0; }
@@ -38,7 +38,7 @@ body { margin: 0; }
   height: 40vmin;
   min-width: 150px;
   min-height: 200px;
-  transform: translate(-50%, -50%) scale(.5);
+  transform: none;
   transform-origin: center;
   transform-style: preserve-3d;
   perspective: 1200px;
@@ -49,7 +49,7 @@ body { margin: 0; }
   right: -1rem;
   width: 94%;
   height: 94%;
-  background: var(--insert);
+  background: #000;
   border-radius: 5% 0 0 5%;
   transform: translateY(-50%);
 }
@@ -126,22 +126,23 @@ body { margin: 0; }
 .book__cover--back .page__half--front { border-left: 1rem solid var(--spine); }
 .book__cover--back .book__insert { left: 0; border-radius: 0 5% 5% 0; }
 .book__page:not(.book__cover) .page__half {
-  background: repeating-linear-gradient(0deg, transparent 0 1rem, var(--underline) 1rem calc(1rem + 1px), transparent calc(1rem + 1px)) 0 1rem / 100% 100% no-repeat, var(--page);
+  background: #000;
 }
 .book-sketch-link {
   position: relative;
   display: block;
   width: 100%;
   height: 100%;
+  overflow: hidden;
 }
 .book-sketch-link img {
   position: absolute;
   z-index: 2;
   top: 50%;
   left: 50%;
-  width: 90%;
-  height: 90%;
-  object-fit: contain;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
   transform: translate(-50%,-50%);
 }
 .book-code {
