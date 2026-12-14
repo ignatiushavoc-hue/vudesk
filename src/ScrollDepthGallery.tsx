@@ -40,9 +40,9 @@ export default function ScrollDepthGallery() {
       })
 
       gsap.set(tunnelFrames, {
-        z: (index) => -1500 + index * 245,
-        scale: (index) => 0.28 + index * 0.115,
-        opacity: (index) => 0.035 + index * 0.012,
+        z: (index) => -1500 + index * 260,
+        scale: (index) => 0.3 + index * 0.105,
+        opacity: (index) => 0.025 + index * 0.018,
         force3D: true,
       })
 
@@ -58,30 +58,39 @@ export default function ScrollDepthGallery() {
         },
       })
 
+      const travel = galleryItems.length * 1.18
+
+      // The corridor itself advances toward the camera as the page scrolls.
+      tunnelFrames.forEach((frame, index) => {
+        sequence.to(frame, {
+          z: 1500 + index * 260,
+          scale: 1.05 + index * 0.105,
+          opacity: 0,
+          duration: travel,
+          ease: 'none',
+        }, 0)
+      })
+
+      // Each image flies out of the distance, crosses the camera, then disappears.
       cards.forEach((card, index) => {
-        const start = index * 1.12
-
-        if (index > 0) {
-          sequence.to(cards[index - 1], {
-            z: -230,
-            scale: 0.82,
-            y: -8,
-            rotationX: -1,
-            opacity: 0.42,
-            duration: 0.72,
-            ease: 'none',
-          }, start)
-        }
-
+        const start = index * 1.18
         sequence.to(card, {
-          z: 190,
+          z: 80,
           scale: 1,
           y: 0,
           rotationX: 0,
           opacity: 1,
-          duration: 1.12,
+          duration: 0.78,
           ease: 'none',
         }, start)
+        sequence.to(card, {
+          z: 1500,
+          scale: 1.9,
+          y: -18,
+          opacity: 0,
+          duration: 0.62,
+          ease: 'none',
+        }, start + 0.78)
       })
     }, root)
 
