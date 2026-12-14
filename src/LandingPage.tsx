@@ -1,4 +1,4 @@
-import { useEffect, useState, type CSSProperties } from 'react'
+import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { ArrowRight, ArrowUpRight, ChevronLeft, ChevronRight, Menu, X } from 'lucide-react'
 
 type Props = {
@@ -29,15 +29,44 @@ const creators = [
 const categories = ['Clothing & Textures', 'Room Design', 'Graphics & Editing', '3D Modelling', 'Animation', 'Other Creative Work']
 
 export default function LandingPage({ onDiscover, onCreators, onHow, onSignUp }: Props) {
-  const [active, setActive] = useState(1)
   const [menuOpen, setMenuOpen] = useState(false)
   const [paused, setPaused] = useState(false)
+  const trackRef = useRef<HTMLDivElement>(null)
   useEffect(() => {
-    if (paused) return
-    const timer = window.setInterval(() => setActive(value => (value + 1) % showcase.length), 4200)
-    return () => window.clearInterval(timer)
+    const track = trackRef.current
+    if (!track) return
+    let frame = 0
+    let previous = 0
+    let position = 0
+    let velocity = 34
+    const targetSpeed = 34
+    let cycleWidth = 0
+    const measure = () => {
+      const first = track.children[0] as HTMLElement | undefined
+      if (!first) return
+      const gap = Number.parseFloat(getComputedStyle(track).columnGap || getComputedStyle(track).gap) || 0
+      cycleWidth = showcase.length * (first.getBoundingClientRect().width + gap)
+    }
+    measure()
+    const resizeObserver = new ResizeObserver(measure)
+    resizeObserver.observe(track)
+    const tick = (now: number) => {
+      const delta = previous ? Math.min((now - previous) / 1000, 0.05) : 0
+      previous = now
+      const desired = paused ? 0 : targetSpeed
+      const response = paused ? 9 : 4
+      velocity += (desired - velocity) * (1 - Math.exp(-response * delta))
+      position += velocity * delta
+      if (cycleWidth > 0 && position >= cycleWidth) position %= cycleWidth
+      track.style.transform = `translate3d(-${position}px,0,0)`
+      frame = requestAnimationFrame(tick)
+    }
+    frame = requestAnimationFrame(tick)
+    return () => {
+      cancelAnimationFrame(frame)
+      resizeObserver.disconnect()
+    }
   }, [paused])
-  const move = (direction: number) => setActive(value => (value + direction + showcase.length) % showcase.length)
   return <div className="landing-page">
     <header className="landing-nav">
       <a className="landing-brand" href="#" onClick={event => event.preventDefault()} aria-label="VUDesk home"><img src="/assets/image logo.png" alt="VUDesk" /></a>
@@ -54,18 +83,15 @@ export default function LandingPage({ onDiscover, onCreators, onHow, onSignUp }:
           <p>Looking for someone to bring your next IMVU idea to life?<br className="landing-desktop-break"/> Or got skills you're ready to put to work? There's a place for both.</p>
           <div className="landing-actions"><button className="landing-primary" onClick={onCreators}>Find Creators <ArrowUpRight size={16}/></button><button className="landing-secondary" onClick={onDiscover}>Explore Jobs</button></div>
         </div>
-        <div className="landing-showcase" aria-label="Featured creative work carousel" onMouseEnter={() => setPaused(true)} onMouseLeave={() => setPaused(false)} onFocus={() => setPaused(true)} onBlur={() => setPaused(false)}>
-          <div className="landing-carousel-window"><div className="landing-carousel-track" style={{ '--active-index': active } as CSSProperties}>
-            {showcase.map((item, index) => {
-              const offset = (index - active + showcase.length) % showcase.length
-              const signedOffset = offset > showcase.length / 2 ? offset - showcase.length : offset
-              return <article className={`landing-art-card ${offset === 0 ? 'is-active' : ''}`} key={item.title} style={{ '--card-offset': signedOffset } as CSSProperties}>
-                <img src={item.image} alt={item.title + ' example by ' + item.creator} loading={index > 2 ? 'lazy' : 'eager'} />
+        <div className="landing-showcase" aria-label="Featured creative work carousel" onMouseEnter={() => setPaused(true)} onMouseLeave={() => setPaused(false)} onFocus={() => setPaused(true)} onBlur={(event) => { if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setPaused(false) }}>
+          <div className="landing-carousel-window"><div className="landing-carousel-track" ref={trackRef}>
+            {[0, 1, 2].flatMap((copy) => showcase.map((item, index) => (
+              <article className="landing-art-card" key={`${copy}-${item.title}`} aria-hidden={copy !== 1}>
+                <img src={item.image} alt={copy === 1 ? item.title + ' example by ' + item.creator : ''} loading={copy === 1 && index < 3 ? 'eager' : 'lazy'} />
                 <div className="landing-art-caption"><strong>{item.title}</strong><span>{item.creator}</span></div>
               </article>
-            })}
+            )))}
           </div></div>
-          <div className="landing-carousel-controls"><button aria-label="Previous featured work" onClick={() => move(-1)}><ChevronLeft/></button><span>Explore creative work from the community</span><button aria-label="Next featured work" onClick={() => move(1)}><ChevronRight/></button></div>
         </div>
         <span className="landing-note">Your next collab could start here.</span>
       </section>
