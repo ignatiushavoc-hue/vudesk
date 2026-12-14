@@ -99,7 +99,7 @@ export default function ScrollDepthGallery() {
     const scene = new THREE.Scene()
     scene.background = new THREE.Color('#050505')
     const camera = new THREE.PerspectiveCamera(34, 1, .01, 100)
-    camera.position.set(0, 0.01, 2.55)
+    camera.position.set(0, 0.01, 3.35)
     const ambient = new THREE.AmbientLight(0xffffff, 1.7)
     scene.add(ambient)
     const key = new THREE.DirectionalLight(0xffffff, 3.2)
@@ -141,7 +141,7 @@ export default function ScrollDepthGallery() {
       if (!renderer) return
       const width = host.clientWidth || 1, height = host.clientHeight || 1
       camera.aspect = width / height
-      camera.position.z = width < 600 ? 2.9 : 2.55
+      camera.position.z = width < 600 ? 3.65 : 3.35
       camera.updateProjectionMatrix()
       renderer.setSize(width, height, false)
     }
@@ -178,8 +178,7 @@ export default function ScrollDepthGallery() {
           scrub: 1,
           invalidateOnRefresh: true,
           onUpdate: self => { animationProgress = self.progress }
-        },
-        onUpdate: () => { animationProgress = timeline.progress() }
+        }
       })
       timeline.to(phoneGroup.scale, { x: 1, y: 1, z: 1, duration: .28, ease: 'power3.out' }, 0)
         .to(phoneGroup.rotation, { x: 0, y: 0, z: 0, duration: .34, ease: 'power2.out' }, 0)
