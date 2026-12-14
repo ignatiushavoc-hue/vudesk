@@ -83,10 +83,11 @@ The following areas were reviewed after migration 0114: job creation/editing/exp
 
 ### Findings and limitations
 
-- **Signed media URLs expire:** profile avatars, portfolio images, and application work-sample images use one-hour signed URLs. Long-lived tabs can eventually display broken images. A shared refresh-on-focus approach is still needed.
+- **Signed media URLs expire:** profile avatars, portfolio images, and application work-sample images use one-hour signed URLs. The app now refreshes the relevant avatar, portfolio, and application media URLs when a tab becomes visible again. This is a recovery strategy, not a guarantee for images left visible in a continuously open tab beyond the URL lifetime.
 - **Application report context is limited:** moderators receive the application introduction and related metadata, but not the submitted work-sample images or external links. Do not broaden moderator access to private media without explicitly reviewing the privacy model.
 - **Legacy commission surfaces remain:** the commission marketplace and workspace are still present alongside the job board. This is a product-scope decision, not a source-code defect; decide whether they remain, are simplified, or are removed before public launch.
 - **No automated test suite is configured.** Source inspection and a successful Vite build do not prove RLS, storage policies, realtime behavior, cron execution, or multi-account workflows in production.
+- **Message history and moderation reports were capped at 200 records.** The client now supports loading older messages, and the moderator report RPC/UI now paginate in stable 200-report pages. These changes require a fresh build and migration 0116 in the live database.
 - **Account deletion remains multi-step and non-transactional.** It is designed to be retryable, but it still requires a disposable-account end-to-end test covering all personal media buckets and retained shared history.
 - **Moderation and reporting require role-separated testing.** The source includes moderator-only RPC checks and database-side report evidence capture, but the live moderator allowlist and deployed SQL state cannot be verified from repository inspection alone.
 
@@ -98,3 +99,16 @@ The following areas were reviewed after migration 0114: job creation/editing/exp
 - Poster decisions are constrained by the database transition guard. Applicants can withdraw before the discussion is closed.
 - The Sent applications UI previously lacked the withdrawal action even though the database supported it. The new UI action closes that gap.
 
+
+## Follow-up fixes — 2026-12-14
+
+The repository now includes additional source changes after the earlier audit:
+
+- `0115_application_lifecycle_and_history_access.sql`: adds forward-only poster application transitions and an authenticated, narrowly scoped SELECT policy for applicants to view only visible jobs they applied to, including closed/expired listings. The policy excludes hidden jobs and hidden/deleted applicant or poster profiles.
+- `0116_paginate_moderation_report_queue.sql`: replaces the one-page moderator queue RPC with a moderator-only, stable offset-paginated RPC.
+- `ApplicationsDashboard.tsx`: status updates now compare the expected prior status before writing; stale updates trigger a refresh instead of overwriting newer decisions. The Sent list's historical job details use the new policy.
+- `MessagingInbox.tsx`: older messages can be fetched in additional 200-message pages, with a stable timestamp/ID cursor and scroll-position preservation.
+- `ModerationDashboard.tsx`: moderator reports now page through the full queue rather than stopping at 200.
+- `App.tsx`, `PortfolioManager.tsx`, and `ApplicationsDashboard.tsx`: visible-tab refreshes renew private avatar, portfolio, and application-media URLs.
+
+These changes are committed to the default branch, but migrations 0115 and 0116 have not yet been confirmed applied and the Cloudflare build has not yet been confirmed. Do not mark these fixes production-verified until both database migrations succeed and the latest deployment builds.
