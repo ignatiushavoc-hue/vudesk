@@ -210,6 +210,18 @@ export default function ApplicationsDashboard({ userId, selectedApplicationId, o
   }
 
   useEffect(() => { void load(false, 0); void loadSentApplications(false, 0) }, [userId])
+
+  // Private Storage signed URLs expire. Re-sign work samples and avatars when
+  // the user returns to this tab instead of leaving stale images in an open page.
+  useEffect(() => {
+    const refreshVisiblePage = () => {
+      if (document.visibilityState !== 'visible') return
+      void load(true, receivedPage, filter)
+      void loadSentApplications(true, sentPage)
+    }
+    document.addEventListener('visibilitychange', refreshVisiblePage)
+    return () => document.removeEventListener('visibilitychange', refreshVisiblePage)
+  }, [userId, receivedPage, sentPage, filter])
   useEffect(() => {
     if (!selectedApplicationId) return
     setSelectedId(selectedApplicationId)
