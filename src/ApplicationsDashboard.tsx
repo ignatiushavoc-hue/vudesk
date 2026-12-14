@@ -240,18 +240,47 @@ export default function ApplicationsDashboard({ userId, selectedApplicationId, o
 
   async function changeStatus(application: ReviewItem, status: string) {
     if (!supabase || updating) return
+    const allowed = (
+      (application.status === 'submitted' && ['viewed', 'shortlisted', 'awaiting_response', 'declined'].includes(status)) ||
+      (application.status === 'viewed' && ['shortlisted', 'awaiting_response', 'declined'].includes(status)) ||
+      (application.status === 'shortlisted' && ['awaiting_response', 'declined'].includes(status)) ||
+      (application.status === 'awaiting_response' && status === 'declined')
+    )
+    if (!allowed) return
     setUpdating(true); setError('')
-    const { error: updateError } = await supabase.from('job_applications').update({ status }).eq('id', application.id)
-    if (updateError) setError(updateError.message)
-    else setItems(current => current.map(item => item.id === application.id ? { ...item, status } : item))
+    const { data, error: updateError } = await supabase.from('job_applications')
+      .update({ status })
+      .eq('id', application.id)
+      .eq('status', application.status)
+      .select('id,status')
+      .maybeSingle()
+    if (updateError) {
+      setError(updateError.message)
+    } else if (!data) {
+      setError('This application changed elsewhere. The latest status has been refreshed.')
+      void load(true, receivedPage, filter)
+    } else {
+      setItems(current => current.map(item => item.id === application.id ? { ...item, status } : item))
+    }
     setUpdating(false)
   }
 
   async function openApplication(application: ReviewItem) {
     setSelectedId(application.id)
     if (application.status !== 'submitted' || !supabase) return
-    const { error: updateError } = await supabase.from('job_applications').update({ status: 'viewed' }).eq('id', application.id)
-    if (!updateError) setItems(current => current.map(item => item.id === application.id ? { ...item, status: 'viewed' } : item))
+    const { data, error: updateError } = await supabase.from('job_applications')
+      .update({ status: 'viewed' })
+      .eq('id', application.id)
+      .eq('status', 'submitted')
+      .select('id,status')
+      .maybeSingle()
+    if (updateError) {
+      setError(updateError.message)
+    } else if (data) {
+      setItems(current => current.map(item => item.id === application.id ? { ...item, status: 'viewed' } : item))
+    } else {
+      void load(true, receivedPage, filter)
+    }
   }
 
   return <section className="applications-page">
