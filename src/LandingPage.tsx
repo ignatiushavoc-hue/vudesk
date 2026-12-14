@@ -16,7 +16,7 @@ const showcase = [
   { title: 'Textures', creator: '@jaycreates', image: 'https://images.unsplash.com/photo-1550745165-9bc0b252726f?auto=format&fit=crop&w=900&q=85' },
   { title: 'Graphics & Editing', creator: '@niavision', image: 'https://images.unsplash.com/photo-1541701494587-cb58502866ab?auto=format&fit=crop&w=900&q=85' },
   { title: 'Fashion Styling', creator: '@mika', image: 'https://images.unsplash.com/photo-1515886657613-9f3515b0c78f?auto=format&fit=crop&w=900&q=85' },
-  { title: 'Creative Concepts', creator: '@cloudynights', image: 'https://images.unsplash.com/photo-1494438639946-1ebd1d20bf85?auto=format&fit=crop&w=900&q=85' },,
+  { title: 'Creative Concepts', creator: '@cloudynights', image: 'https://images.unsplash.com/photo-1494438639946-1ebd1d20bf85?auto=format&fit=crop&w=900&q=85' },
   { title: "Avatar Styling", creator: "@mika", image: "https://images.unsplash.com/photo-1531058020387-3be344556be6?auto=format&fit=crop&w=900&q=85" },
   { title: "Digital Illustration", creator: "@niavision", image: "https://images.unsplash.com/photo-1549490349-8643362247b5?auto=format&fit=crop&w=900&q=85" },
   { title: "Interior Concepts", creator: "@starryvibes", image: "https://images.unsplash.com/photo-1600607687939-ce8a6c25118c?auto=format&fit=crop&w=900&q=85" },
@@ -120,7 +120,7 @@ export default function LandingPage({ onDiscover, onCreators, onHow, onSignUp }:
           <div className="landing-ring-stage">
             <div className="landing-ring-container">
               <div className="landing-ring" ref={ringRef}>
-                {showcase.map((item, index) => (
+                {showcase.map((item) => (
                   <div
                     className="landing-ring-panel"
                     key={item.title}
