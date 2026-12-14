@@ -514,7 +514,7 @@ export default function App() {
   if (authOpen) return <AuthScreen onAuthenticated={() => { setAuthOpen(false); if (!session) setPage('jobs') }} initialMode={authMode} onBack={() => setAuthOpen(false)} />
   if (!session && page === 'landing') return <LandingPage onDiscover={() => setPage('jobs')} onCreators={() => setPage('talent')} onHow={() => setPage('how')} onSignUp={() => openAuth('signup')} />
 
-  return <div className="site-shell">
+  return <div className={`site-shell${session ? ' workspace-shell' : ''}`}>
     {actionError && <div className="app-action-feedback" role="alert"><span>{actionError}</span><button type="button" onClick={() => setActionError('')}>Dismiss</button></div>}
     {!session ? <>
           <header className="site-header">
