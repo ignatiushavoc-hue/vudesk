@@ -106,9 +106,10 @@ The repository now includes additional source changes after the earlier audit:
 
 - `0115_application_lifecycle_and_history_access.sql`: adds forward-only poster application transitions and an authenticated, narrowly scoped SELECT policy for applicants to view only visible jobs they applied to, including closed/expired listings. The policy excludes hidden jobs and hidden/deleted applicant or poster profiles.
 - `0116_paginate_moderation_report_queue.sql`: replaces the one-page moderator queue RPC with a moderator-only, stable offset-paginated RPC.
+- `0117_renew_expired_listings_on_reopen.sql`: renews a listing for 30 days when it is reopened after its expiry timestamp, even if the five-minute worker has not yet marked a paused/closed listing as expired.
 - `ApplicationsDashboard.tsx`: status updates now compare the expected prior status before writing; stale updates trigger a refresh instead of overwriting newer decisions. The Sent list's historical job details use the new policy.
 - `MessagingInbox.tsx`: older messages can be fetched in additional 200-message pages, with a stable timestamp/ID cursor and scroll-position preservation.
 - `ModerationDashboard.tsx`: moderator reports now page through the full queue rather than stopping at 200.
 - `App.tsx`, `PortfolioManager.tsx`, and `ApplicationsDashboard.tsx`: visible-tab refreshes renew private avatar, portfolio, and application-media URLs.
 
-These changes are committed to the default branch, but migrations 0115 and 0116 have not yet been confirmed applied and the Cloudflare build has not yet been confirmed. Do not mark these fixes production-verified until both database migrations succeed and the latest deployment builds.
+These changes are committed to the default branch, but migrations 0115 through 0117 have not yet been confirmed applied and the Cloudflare build has not yet been confirmed. Do not mark these fixes production-verified until both database migrations succeed and the latest deployment builds.
