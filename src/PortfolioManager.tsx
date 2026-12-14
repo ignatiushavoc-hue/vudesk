@@ -227,8 +227,15 @@ export function CreatorPortfolio({ userId }: { userId: string }) {
       const resolved = await withImageUrls(data as PortfolioItem[])
       if (alive) { setItems(resolved); setLoading(false) }
     }
+    const refreshWhenVisible = () => {
+      if (document.visibilityState === 'visible') void load()
+    }
     void load()
-    return () => { alive = false }
+    document.addEventListener('visibilitychange', refreshWhenVisible)
+    return () => {
+      alive = false
+      document.removeEventListener('visibilitychange', refreshWhenVisible)
+    }
   }, [userId])
   if (loading || !items.length) return null
   return <section className="creator-profile-section creator-portfolio-section">
