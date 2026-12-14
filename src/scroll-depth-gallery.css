@@ -1,22 +1,23 @@
 * { box-sizing: border-box; }
-html, body, #root { width: 100%; height: 100%; margin: 0; overflow: hidden; background: #050505; }
+html, body, #root { width: 100%; min-height: 100%; margin: 0; background: #050505; }
+html { overflow-x: hidden; }
 .phone-reveal {
   position: relative;
   width: 100%;
-  height: 100vh;
-  height: 100svh;
-  min-height: 0;
-  overflow: hidden;
+  height: 650vh;
+  min-height: 4200px;
+  overflow: clip;
   background: radial-gradient(ellipse at 50% 48%, #171717 0%, #090909 38%, #030303 75%);
   color: #fff;
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
 }
 .phone-scene {
-  position: relative;
-  inset: auto;
+  position: sticky;
+  top: 0;
   width: 100%;
   height: 100vh;
-  min-height: 580px;
+  height: 100svh;
+  min-height: 0;
   display: grid;
   place-items: center;
   perspective: 1600px;
@@ -33,10 +34,10 @@ html, body, #root { width: 100%; height: 100%; margin: 0; overflow: hidden; back
 }
 .phone-device {
   position: relative;
-  width: min( min(31vw, 390px), 42vh);
-  height: min( min(66vw, 820px), 84vh);
-  min-width: 230px;
-  min-height: 480px;
+  width: min(31vw, 390px, 36vh);
+  height: auto;
+  aspect-ratio: 0.485;
+  max-height: 84svh;
   transform-style: preserve-3d;
   will-change: transform;
   filter: drop-shadow(0 42px 55px rgba(0,0,0,.7));
@@ -190,8 +191,8 @@ html, body, #root { width: 100%; height: 100%; margin: 0; overflow: hidden; back
 .phone-screen-glass { position: absolute; z-index: 30; inset: 0; border-radius: 49px; pointer-events: none; background: linear-gradient(115deg,rgba(255,255,255,.14),transparent 22%,transparent 72%,rgba(255,255,255,.045)); box-shadow: inset 0 0 0 1px rgba(255,255,255,.16); }
 .phone-scroll-cue { position: absolute; bottom: 30px; left: 0; right: 0; text-align: center; color: #777; font-size: 10px; letter-spacing: .28em; }
 @media (max-width: 600px) {
-  .phone-reveal { height: 100vh; height: 100svh; min-height: 0; }
-  .phone-device { width: min(72vw, 36vh); height: min(151vw, 76vh); min-width: 220px; min-height: 460px; }
+  .phone-reveal { height: 620vh; min-height: 3800px; }
+  .phone-device { width: min(72vw, 34vh); height: auto; aspect-ratio: 0.485; max-height: 78svh; }
   .phone-frame { border-radius: 46px; padding: 6px; }
   .phone-screen, .phone-screen-glass { border-radius: 40px; }
   .phone-lock-hint { top: 88%; }
