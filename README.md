@@ -16,9 +16,9 @@ VUDesk is not affiliated with IMVU. Payments for work are arranged directly betw
 - Public job discovery, search, category filters, job details, and job posting
 - Poster-side job management: edit, pause, resume, close, and reopen listings
 - Creator directory, public profiles, and portfolio management
-- Applications, application review, and mutual contact requests
-- Shared messaging inbox, notifications, blocking, and reporting
-- Creator commission workspace and client invite flow
+- Applications, application review, and poster-side applicant decisions
+- Shared messaging inbox, notifications, blocking, and reporting; users exchange external contact details voluntarily in conversations
+- Legacy creator commission workspace and client invite flow
 - Public commission service listings and client request forms
 - Moderator report review and suspension controls
 - Light, dark, and system appearance preferences
