@@ -20,9 +20,7 @@ html, body, #root {
   overscroll-behavior: none;
   touch-action: none;
   color: var(--tunnel-white);
-  background:
-    radial-gradient(ellipse at 50% 49%, rgba(42, 38, 35, .28) 0, rgba(12, 12, 12, .2) 22%, transparent 54%),
-    #050505;
+  background: #000;
   font-family: Inter, Arial, sans-serif;
 }
 .tunnel-topbar {
@@ -36,6 +34,8 @@ html, body, #root {
   justify-content: space-between;
   padding: clamp(20px, 3vw, 38px) clamp(22px, 4vw, 58px);
   pointer-events: none;
+  opacity: var(--scene-opacity, 0);
+  transition: opacity 80ms linear;
 }
 .tunnel-brand {
   font-size: 17px;
@@ -70,7 +70,8 @@ html, body, #root {
   position: absolute;
   inset: 0;
   transform-style: preserve-3d;
-  will-change: transform;
+  will-change: transform, opacity;
+  opacity: 0;
 }
 .tunnel-card {
   position: absolute;
@@ -107,6 +108,7 @@ html, body, #root {
   border-radius: 50%;
   transform: translate(-50%, -50%);
   pointer-events: none;
+  opacity: var(--scene-opacity, 0);
   background: radial-gradient(circle, rgba(255,255,255,.95) 0, rgba(255,255,255,.42) 1.3%, rgba(255,255,255,.11) 7%, rgba(255,255,255,.025) 22%, transparent 68%);
   filter: blur(5px);
   mix-blend-mode: screen;
@@ -123,6 +125,7 @@ html, body, #root {
   z-index: 4;
   inset: 0;
   pointer-events: none;
+  opacity: var(--scene-opacity, 0);
   background: radial-gradient(ellipse at center, transparent 24%, rgba(0,0,0,.2) 66%, rgba(0,0,0,.82) 125%);
 }
 .tunnel-bottom {
@@ -136,6 +139,7 @@ html, body, #root {
   justify-content: space-between;
   padding: 0 clamp(22px, 4vw, 58px) clamp(24px, 4vw, 46px);
   pointer-events: none;
+  opacity: var(--scene-opacity, 0);
 }
 .tunnel-index > span {
   display: block;
