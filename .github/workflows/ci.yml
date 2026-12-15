@@ -50,3 +50,17 @@ jobs:
           path: playwright-report/
           if-no-files-found: ignore
           retention-days: 7
+
+  live-site-availability:
+    name: Check deployed VUDesk availability
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check the production homepage responds
+        env:
+          VUDESK_URL: https://vudesk.pages.dev
+        run: |
+          set -euo pipefail
+          html="$(curl --fail --silent --show-error --location --max-time 30 "$VUDESK_URL")"
+          printf '%s' "$html" | grep -qi '<title>VUDesk'
