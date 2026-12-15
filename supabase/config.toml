@@ -1,0 +1,4 @@
+# The function performs its own Supabase Auth getUser(token) verification.
+# The browser never receives or supplies a service-role key or deletion secret.
+[functions.process-account-deletion]
+verify_jwt = false

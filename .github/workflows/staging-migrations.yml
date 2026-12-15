@@ -1,0 +1,72 @@
+name: Staging database migrations
+
+on:
+  workflow_dispatch:
+    inputs:
+      operation:
+        description: "Preview migrations first. Choose apply only after reviewing a successful preview."
+        type: choice
+        required: true
+        default: preview
+        options:
+          - preview
+          - apply
+      confirm_apply:
+        description: 'To authorize an apply, type exactly: APPLY STAGING MIGRATIONS'
+        type: string
+        required: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: vudesk-staging-migrations
+  cancel-in-progress: false
+
+jobs:
+  migrate-staging:
+    name: Preview / apply staging migrations
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment: staging
+    env:
+      SUPABASE_STAGING_PROJECT_REF: hlynmdrdvwtybeuhkpvb
+      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+      SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+    steps:
+      - name: Check out main
+        uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: Validate required secrets
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -n "$SUPABASE_ACCESS_TOKEN" || { echo "::error::Missing GitHub secret SUPABASE_ACCESS_TOKEN"; exit 1; }
+          test -n "$SUPABASE_DB_PASSWORD" || { echo "::error::Missing GitHub secret SUPABASE_DB_PASSWORD"; exit 1; }
+          test "$SUPABASE_STAGING_PROJECT_REF" = "hlynmdrdvwtybeuhkpvb" || { echo "::error::Unexpected staging project reference"; exit 1; }
+
+      - name: Install Supabase CLI
+        uses: supabase/setup-cli@v1
+        with:
+          version: latest
+
+      - name: Link only the staging project
+        run: supabase link --project-ref "$SUPABASE_STAGING_PROJECT_REF" --password "$SUPABASE_DB_PASSWORD"
+
+      - name: Show remote migration history
+        run: supabase migration list --remote
+
+      - name: Preview pending migrations (no database changes)
+        run: supabase db push --remote --dry-run
+
+      - name: Apply migrations to staging
+        if: inputs.operation == 'apply' && inputs.confirm_apply == 'APPLY STAGING MIGRATIONS'
+        run: supabase db push --remote --yes
+
+      - name: Require explicit confirmation for apply mode
+        if: inputs.operation == 'apply' && inputs.confirm_apply != 'APPLY STAGING MIGRATIONS'
+        run: |
+          echo "::error::Apply was not authorized. Re-run and type the exact confirmation phrase."
+          exit 1
