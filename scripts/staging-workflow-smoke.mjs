@@ -1,0 +1,301 @@
+import { createClient } from '@supabase/supabase-js'
+
+const projectUrl = process.env.VITE_SUPABASE_URL
+const publishableKey = process.env.VITE_SUPABASE_PUBLISHABLE_KEY
+const expectedHost = 'hlynmdrdvwtybeuhkpvb.supabase.co'
+
+if (!projectUrl || !publishableKey) {
+  throw new Error('Missing staging Supabase URL or publishable key.')
+}
+const parsedUrl = new URL(projectUrl)
+if (parsedUrl.protocol !== 'https:' || parsedUrl.hostname !== expectedHost) {
+  throw new Error(`Refusing to test a non-staging Supabase project: ${parsedUrl.hostname}`)
+}
+
+function required(name) {
+  const value = process.env[name]
+  if (!value) throw new Error(`Missing GitHub staging environment secret: ${name}`)
+  return value
+}
+
+function assert(condition, message) {
+  if (!condition) throw new Error(message)
+}
+
+async function signIn(label, emailName, passwordName) {
+  const client = createClient(projectUrl, publishableKey, {
+    auth: { persistSession: false, autoRefreshToken: false },
+  })
+  const { data, error } = await client.auth.signInWithPassword({
+    email: required(emailName),
+    password: required(passwordName),
+  })
+  if (error || !data.user) throw new Error(`${label} staging sign-in failed: ${error?.message ?? 'no user returned'}`)
+  const { data: verified, error: verifyError } = await client.auth.getUser()
+  if (verifyError || !verified.user || verified.user.id !== data.user.id) {
+    throw new Error(`${label} staging session verification failed.`)
+  }
+  console.log(`PASS ${label}: authenticated staging identity verified.`)
+  return { client, user: data.user }
+}
+
+async function assertHiddenProfileIsPrivate(owner, viewer, label) {
+  const { data: original, error: readError } = await owner.client
+    .from('profiles')
+    .select('profile_visibility')
+    .eq('id', owner.user.id)
+    .single()
+  if (readError || !original) throw new Error(`${label}: owner cannot read their own profile: ${readError?.message ?? 'missing profile'}`)
+
+  let changed = false
+  let failure
+  try {
+    const { data: updated, error: updateError } = await owner.client
+      .from('profiles')
+      .update({ profile_visibility: 'hidden' })
+      .eq('id', owner.user.id)
+      .select('id')
+      .single()
+    if (updateError || !updated) throw new Error(`${label}: could not temporarily hide own profile: ${updateError?.message ?? 'no row updated'}`)
+    changed = true
+
+    const { data: ownHidden, error: ownHiddenError } = await owner.client
+      .from('profiles')
+      .select('id')
+      .eq('id', owner.user.id)
+      .maybeSingle()
+    if (ownHiddenError || !ownHidden) throw new Error(`${label}: owner lost access to their hidden profile.`)
+
+    const { data: peerView, error: peerError } = await viewer.client
+      .from('profiles')
+      .select('id')
+      .eq('id', owner.user.id)
+      .maybeSingle()
+    if (peerError) throw new Error(`${label}: peer profile query errored: ${peerError.message}`)
+    if (peerView) throw new Error(`${label}: another authenticated user can read a hidden profile.`)
+
+    console.log(`PASS ${label}: owner retains access; unrelated user cannot read hidden profile.`)
+  } catch (error) {
+    failure = error
+  } finally {
+    if (changed) {
+      const { error: restoreError } = await owner.client
+        .from('profiles')
+        .update({ profile_visibility: original.profile_visibility })
+        .eq('id', owner.user.id)
+      if (restoreError) {
+        throw new Error(`${label}: FAILED TO RESTORE profile visibility. Manually restore it in staging. ${restoreError.message}`)
+      }
+    }
+  }
+  if (failure) throw failure
+}
+
+async function clearTestPairBlock(userA, userB) {
+  const [aResult, bResult] = await Promise.all([
+    userA.client.from('user_blocks').delete().eq('blocker_id', userA.user.id).eq('blocked_id', userB.user.id),
+    userB.client.from('user_blocks').delete().eq('blocker_id', userB.user.id).eq('blocked_id', userA.user.id),
+  ])
+  if (aResult.error || bResult.error) {
+    throw new Error(`Could not clear an old test-account block: ${aResult.error?.message ?? bResult.error?.message}`)
+  }
+}
+
+async function assertJobAndApplicationWorkflow(userA, userB) {
+  let jobId
+  try {
+    const { data: job, error: jobError } = await userA.client
+      .from('jobs')
+      .insert({
+        poster_id: userA.user.id,
+        title: `[AUTOMATED STAGING TEST] Workflow ${new Date().toISOString()}`,
+        category: 'graphics_branding',
+        description: 'Automated staging integration test listing. This disposable record verifies job creation, applications, decisions and messaging permissions.',
+        status: 'open',
+      })
+      .select('id, title')
+      .single()
+    if (jobError || !job) throw new Error(`Job creation failed: ${jobError?.message ?? 'no row returned'}`)
+    jobId = job.id
+    console.log('PASS job creation: poster can publish an open staging listing.')
+
+    const { data: applicantJob, error: applicantJobError } = await userB.client
+      .from('jobs')
+      .select('id')
+      .eq('id', jobId)
+      .maybeSingle()
+    if (applicantJobError || !applicantJob) {
+      throw new Error(`Open job is not visible to another signed-in user: ${applicantJobError?.message ?? 'no row returned'}`)
+    }
+    console.log('PASS job visibility: another signed-in user can discover the open listing.')
+
+    const { data: forbiddenEdit, error: editError } = await userB.client
+      .from('jobs')
+      .update({ title: 'Unauthorized edit attempt' })
+      .eq('id', jobId)
+      .select('id')
+      .maybeSingle()
+    if (editError) throw new Error(`Non-owner job edit returned an unexpected error: ${editError.message}`)
+    assert(!forbiddenEdit, 'A non-owner was able to update another user’s job.')
+    console.log('PASS job ownership: a non-owner cannot edit the listing.')
+
+    const { error: selfApplyError } = await userA.client
+      .from('job_applications')
+      .insert({
+        job_id: jobId,
+        applicant_id: userA.user.id,
+        introduction: 'This application is intentionally invalid and must be rejected because the poster is applying to their own listing.',
+      })
+    assert(!!selfApplyError, 'The job poster was incorrectly allowed to apply to their own listing.')
+    console.log('PASS application guard: the poster cannot apply to their own job.')
+
+    const { data: application, error: applicationError } = await userB.client
+      .from('job_applications')
+      .insert({
+        job_id: jobId,
+        applicant_id: userB.user.id,
+        introduction: 'This is an automated staging application used to verify applicant ownership, poster review permissions, application decisions, and the linked conversation workflow.',
+      })
+      .select('id, status')
+      .single()
+    if (applicationError || !application) {
+      throw new Error(`Application submission failed: ${applicationError?.message ?? 'no row returned'}`)
+    }
+    assert(application.status === 'submitted', 'A new application did not start in submitted status.')
+    console.log('PASS application submission: applicant can apply and the initial status is submitted.')
+
+    const { data: applicantCopy, error: applicantReadError } = await userB.client
+      .from('job_applications')
+      .select('id')
+      .eq('id', application.id)
+      .maybeSingle()
+    const { data: posterCopy, error: posterReadError } = await userA.client
+      .from('job_applications')
+      .select('id')
+      .eq('id', application.id)
+      .maybeSingle()
+    if (applicantReadError || posterReadError || !applicantCopy || !posterCopy) {
+      throw new Error('The applicant and job poster must both be able to read the application.')
+    }
+    console.log('PASS application privacy: applicant and related poster can read the application.')
+
+    const { error: applicantDecisionError } = await userB.client
+      .from('job_applications')
+      .update({ status: 'declined' })
+      .eq('id', application.id)
+    assert(!!applicantDecisionError, 'The applicant was incorrectly allowed to decline their own application.')
+    console.log('PASS application decisions: applicant cannot make the poster’s decision.')
+
+    const { data: decision, error: decisionError } = await userA.client
+      .from('job_applications')
+      .update({ status: 'shortlisted' })
+      .eq('id', application.id)
+      .select('status')
+      .single()
+    if (decisionError || decision?.status !== 'shortlisted') {
+      throw new Error(`Poster could not shortlist the application: ${decisionError?.message ?? decision?.status ?? 'no row returned'}`)
+    }
+    console.log('PASS application decisions: poster can shortlist an applicant.')
+
+    const { data: conversationId, error: conversationError } = await userB.client
+      .rpc('start_application_conversation', { p_application_id: application.id })
+    if (conversationError || !conversationId) {
+      throw new Error(`Application conversation could not be started: ${conversationError?.message ?? 'no conversation id'}`)
+    }
+    console.log('PASS conversation access: applicant can start the linked conversation.')
+
+    const { data: firstMessage, error: firstMessageError } = await userA.client
+      .from('conversation_messages')
+      .insert({
+        conversation_id: conversationId,
+        sender_id: userA.user.id,
+        body: 'Automated staging test message from the job poster.',
+      })
+      .select('id')
+      .single()
+    if (firstMessageError || !firstMessage) {
+      throw new Error(`Poster could not send a conversation message: ${firstMessageError?.message ?? 'no message returned'}`)
+    }
+
+    const { data: secondMessage, error: secondMessageError } = await userB.client
+      .from('conversation_messages')
+      .insert({
+        conversation_id: conversationId,
+        sender_id: userB.user.id,
+        body: 'Automated staging test reply from the applicant.',
+      })
+      .select('id')
+      .single()
+    if (secondMessageError || !secondMessage) {
+      throw new Error(`Applicant could not reply in the conversation: ${secondMessageError?.message ?? 'no message returned'}`)
+    }
+    console.log('PASS messaging: both conversation participants can send messages.')
+
+    await clearTestPairBlock(userA, userB)
+    const { error: blockError } = await userA.client
+      .from('user_blocks')
+      .insert({ blocker_id: userA.user.id, blocked_id: userB.user.id })
+    if (blockError) throw new Error(`Could not create temporary test block: ${blockError.message}`)
+
+    try {
+      const { data: blockedHistory, error: historyError } = await userB.client
+        .from('conversation_messages')
+        .select('id')
+        .eq('id', firstMessage.id)
+        .maybeSingle()
+      if (historyError || !blockedHistory) {
+        throw new Error('Blocking unexpectedly hid existing conversation history.')
+      }
+
+      const { error: blockedSendError } = await userB.client
+        .from('conversation_messages')
+        .insert({
+          conversation_id: conversationId,
+          sender_id: userB.user.id,
+          body: 'This blocked message must be rejected by the database.',
+        })
+      assert(!!blockedSendError, 'A blocked user was able to send a new message.')
+      console.log('PASS blocking: existing history remains readable, but new messages are rejected.')
+    } finally {
+      const { error: unblockError } = await userA.client
+        .from('user_blocks')
+        .delete()
+        .eq('blocker_id', userA.user.id)
+        .eq('blocked_id', userB.user.id)
+      if (unblockError) {
+        throw new Error(`FAILED TO REMOVE TEMPORARY TEST BLOCK. Manually unblock the two staging test accounts. ${unblockError.message}`)
+      }
+    }
+  } finally {
+    if (jobId) {
+      const { error: closeError } = await userA.client
+        .from('jobs')
+        .update({ status: 'closed' })
+        .eq('id', jobId)
+      if (closeError) {
+        throw new Error(`Could not close automated staging listing ${jobId}: ${closeError.message}`)
+      }
+      console.log(`CLEANUP job ${jobId}: listing closed; application and conversation history retained for audit.`)
+    }
+  }
+}
+
+const [userA, userB] = await Promise.all([
+  signIn('User A', 'STAGING_USER_A_EMAIL', 'STAGING_USER_A_PASSWORD'),
+  signIn('User B', 'STAGING_USER_B_EMAIL', 'STAGING_USER_B_PASSWORD'),
+])
+
+assert(userA.user.id !== userB.user.id, 'The two staging test identities must be different accounts.')
+
+try {
+  await assertHiddenProfileIsPrivate(userA, userB, 'User A profile isolation')
+  await assertHiddenProfileIsPrivate(userB, userA, 'User B profile isolation')
+  await assertJobAndApplicationWorkflow(userA, userB)
+} finally {
+  await Promise.all([
+    userA.client.auth.signOut(),
+    userB.client.auth.signOut(),
+  ])
+}
+
+console.log('Authenticated staging identity, profile privacy, job, application, messaging and blocking checks passed.')
