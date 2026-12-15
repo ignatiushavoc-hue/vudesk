@@ -24,10 +24,10 @@ jobs:
       STAGING_USER_B_EMAIL: ${{ secrets.STAGING_USER_B_EMAIL }}
       STAGING_USER_B_PASSWORD: ${{ secrets.STAGING_USER_B_PASSWORD }}
     steps:
-      - name: Check out main
+      - name: Check out staging
         uses: actions/checkout@v4
         with:
-          ref: main
+          ref: staging
 
       - name: Validate staging configuration and test identities
         shell: bash
