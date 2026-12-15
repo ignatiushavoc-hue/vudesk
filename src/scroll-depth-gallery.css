@@ -34,8 +34,6 @@ html, body, #root {
   justify-content: space-between;
   padding: clamp(20px, 3vw, 38px) clamp(22px, 4vw, 58px);
   pointer-events: none;
-  opacity: var(--scene-opacity, 0);
-  transition: opacity 80ms linear;
 }
 .tunnel-brand {
   font-size: 17px;
@@ -75,7 +73,7 @@ html, body, #root {
 }
 .tunnel-card {
   position: absolute;
-  width: clamp(150px, 20vw, 285px);
+  width: clamp(145px, 17vw, 245px);
   margin: 0;
   overflow: hidden;
   border: 1px solid rgba(255,255,255,.22);
@@ -90,14 +88,14 @@ html, body, #root {
   display: block;
   width: 100%;
   height: auto;
-  max-height: 310px;
+  max-height: 290px;
   object-fit: cover;
   user-select: none;
   pointer-events: none;
 }
-.tunnel-card-1 { width: clamp(130px, 16vw, 225px); }
-.tunnel-card-2 { width: clamp(115px, 14vw, 195px); }
-.tunnel-card-3 { width: clamp(165px, 22vw, 300px); }
+.tunnel-card-1 { width: clamp(132px, 15vw, 215px); }
+.tunnel-card-2 { width: clamp(122px, 14vw, 200px); }
+.tunnel-card-3 { width: clamp(150px, 18vw, 255px); }
 .tunnel-center-glow {
   position: absolute;
   z-index: 3;
@@ -139,7 +137,6 @@ html, body, #root {
   justify-content: space-between;
   padding: 0 clamp(22px, 4vw, 58px) clamp(24px, 4vw, 46px);
   pointer-events: none;
-  opacity: var(--scene-opacity, 0);
 }
 .tunnel-index > span {
   display: block;
@@ -189,10 +186,10 @@ html, body, #root {
 @media (max-width: 640px) {
   .tunnel-topbar { padding: 20px 20px; }
   .tunnel-top-note { font-size: 8px; }
-  .tunnel-card { width: clamp(130px, 42vw, 205px); }
-  .tunnel-card-1 { width: clamp(115px, 34vw, 175px); }
-  .tunnel-card-2 { width: clamp(105px, 30vw, 160px); }
-  .tunnel-card-3 { width: clamp(140px, 45vw, 220px); }
+  .tunnel-card { width: clamp(112px, 31vw, 165px); }
+  .tunnel-card-1 { width: clamp(105px, 28vw, 150px); }
+  .tunnel-card-2 { width: clamp(98px, 26vw, 140px); }
+  .tunnel-card-3 { width: clamp(118px, 33vw, 175px); }
   .tunnel-center-glow { width: 62vw; }
   .tunnel-bottom { padding: 0 20px 24px; }
   .tunnel-index h1 { font-size: clamp(46px, 13vw, 68px); }
