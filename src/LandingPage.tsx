@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { ArrowDown, ArrowRight, ArrowUpRight, ChevronLeft, ChevronRight, Menu, X, Search, Sparkles, BriefcaseBusiness, MessageCircle, UserRound, Layers3, Shirt, Box, Image as ImageIcon, WandSparkles, Shapes } from 'lucide-react'
+import { ArrowDown, ArrowRight, ArrowUpRight, ChevronLeft, ChevronRight, Menu, X, Sparkles, BriefcaseBusiness, Layers3, Shirt, Box, Image as ImageIcon, WandSparkles, Shapes } from 'lucide-react'
 
 const creators = [
   { name: 'El Cielo', handle: '@elcielo', role: '3D artist · Clothing', image: 'https://images.unsplash.com/photo-1531058020387-3be344556be6?w=900&q=85', work: '01 / 06' },
