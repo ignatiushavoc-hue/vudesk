@@ -1,4 +1,5 @@
-import { useLayoutEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import * as THREE from 'three'
 import './scroll-depth-gallery.css'
 
 const images = [
@@ -16,172 +17,222 @@ const images = [
   'd1a22a7d91c6abf9bbcdf9484a59236d.jpg',
 ]
 
-// Golden-angle spiral: distant cards sit close to the vanishing point;
-// each successive card steps outward while remaining evenly separated.
-const GOLDEN_ANGLE = Math.PI * (3 - Math.sqrt(5))
-
-const placements = images.map((_, index) => {
-  const angle = index * GOLDEN_ANGLE - Math.PI / 2
-  const radius = 7 + Math.sqrt(index) * 7.5
-  const depth = -(images.length - index) * 560 - 420
-
-  return {
-    x: 50 + Math.cos(angle) * radius,
-    y: 50 + Math.sin(angle) * radius * 0.78,
-    z: depth,
-    r: (angle * 180 / Math.PI) * 0.18,
-    ry: Math.cos(angle) * 7,
-    s: 0.92 + (index % 3) * 0.07,
-  }
-})
+type Display = { mesh: THREE.Mesh; index: number; image: string }
 
 export default function ScrollDepthGallery() {
-  const sectionRef = useRef<HTMLElement>(null)
-  const cameraRef = useRef<HTMLDivElement>(null)
-  const countRef = useRef<HTMLSpanElement>(null)
-  const progressRef = useRef<HTMLDivElement>(null)
+  const hostRef = useRef<HTMLDivElement>(null)
+  const sceneRef = useRef<{ move: (amount: number) => void; reset: () => void } | null>(null)
+  const [progress, setProgress] = useState(0)
+  const [selected, setSelected] = useState<number | null>(null)
+  const [loaded, setLoaded] = useState(false)
 
-  useLayoutEffect(() => {
-    const section = sectionRef.current
-    const camera = cameraRef.current
-    if (!section || !camera) return
+  useEffect(() => {
+    const host = hostRef.current
+    if (!host) return
 
-    let progress = 0
-    let lastTouchY: number | null = null
-    let raf = 0
+    const scene = new THREE.Scene()
+    scene.background = new THREE.Color(0x030405)
+    scene.fog = new THREE.FogExp2(0x030405, 0.012)
+    const camera = new THREE.PerspectiveCamera(67, 1, 0.1, 180)
+    camera.position.set(0, 0, 3)
+    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false, powerPreference: 'high-performance' })
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.6))
+    renderer.outputColorSpace = THREE.SRGBColorSpace
+    renderer.setClearColor(0x030405, 1)
+    renderer.domElement.className = 'room-canvas'
+    renderer.domElement.setAttribute('aria-label', 'Interactive 3D gallery room. Scroll to move through the space and click an artwork to inspect it.')
+    host.appendChild(renderer.domElement)
 
-    const paint = () => {
-      raf = 0
-      const travel = progress * 7600
-      const fadeIn = Math.min(1, progress / 0.11)
-      const fadeOut = Math.min(1, (1 - progress) / 0.11)
-      const sceneOpacity = Math.max(0, Math.min(fadeIn, fadeOut))
-      camera.style.transform = `translate3d(0, 0, ${travel}px)`
-      camera.style.opacity = String(sceneOpacity)
-      section.style.setProperty('--scene-opacity', String(sceneOpacity))
-      if (countRef.current) {
-        const current = Math.min(images.length, Math.floor(progress * (images.length - 1)) + 1)
-        countRef.current.textContent = `${String(current).padStart(2, '0')} / ${images.length}`
-      }
-      if (progressRef.current) progressRef.current.style.transform = `scaleX(${progress})`
+    const room = new THREE.Group()
+    scene.add(room)
+    const white = new THREE.LineBasicMaterial({ color: 0xdce5e9, transparent: true, opacity: 0.38 })
+    const bright = new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.7 })
+    const sections = 48
+    const around = 32
+    const ringPoints: THREE.Vector3[][] = []
+    const shapePoint = (u: number, z: number) => {
+      const a = u * Math.PI * 2
+      const wave = 1 + 0.045 * Math.sin(z * 0.105) + 0.025 * Math.cos(z * 0.19)
+      const c = Math.cos(a), s = Math.sin(a)
+      const x = Math.sign(c) * Math.pow(Math.abs(c), 0.72) * 8.6 * wave
+      const y = Math.sign(s) * Math.pow(Math.abs(s), 0.72) * 5.25 * wave
+      return new THREE.Vector3(x, y, z)
     }
 
-    const setProgress = (value: number) => {
-      progress = Math.max(0, Math.min(1, value))
-      if (!raf) raf = requestAnimationFrame(paint)
+    for (let j = 0; j <= sections; j++) {
+      const z = 9 - j * 2.35
+      const points: THREE.Vector3[] = []
+      for (let i = 0; i < around; i++) points.push(shapePoint(i / around, z))
+      ringPoints.push(points)
+      const ring = new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(points), j % 4 === 0 ? bright : white)
+      room.add(ring)
     }
+    for (let i = 0; i < around; i++) {
+      const points = ringPoints.map(ring => ring[i])
+      room.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(points), i % 4 === 0 ? bright : white))
+    }
+
+    const glow = new THREE.PointLight(0x8eb5c4, 13, 48)
+    glow.position.set(0, 0, -32)
+    room.add(glow)
+    const frontGlow = new THREE.PointLight(0xffffff, 4, 22)
+    frontGlow.position.set(0, 0, -8)
+    room.add(frontGlow)
+
+    const loader = new THREE.TextureLoader()
+    const displays: Display[] = []
+    const hitTargets: THREE.Mesh[] = []
+    images.forEach((image, index) => {
+      const side = index % 2 === 0 ? -1 : 1
+      const z = -9 - index * 6.2
+      const width = index % 3 === 0 ? 5.4 : 4.25
+      const height = index % 3 === 0 ? 3.55 : 4.8
+      const geometry = new THREE.PlaneGeometry(width, height)
+      const material = new THREE.MeshBasicMaterial({ color: 0xffffff, side: THREE.DoubleSide, transparent: true, opacity: 0 })
+      const mesh = new THREE.Mesh(geometry, material)
+      mesh.position.set(side * (index % 4 === 0 ? 6.15 : 6.9), (index % 3 - 1) * 1.45, z)
+      mesh.rotation.y = side === -1 ? 0.48 : -0.48
+      mesh.rotation.z = (index % 3 - 1) * 0.035
+      mesh.userData.index = index
+      room.add(mesh)
+      displays.push({ mesh, index, image })
+      hitTargets.push(mesh)
+
+      const frame = new THREE.LineSegments(new THREE.EdgesGeometry(geometry), new THREE.LineBasicMaterial({ color: 0xe6edf0, transparent: true, opacity: 0.45 }))
+      frame.position.copy(mesh.position)
+      frame.rotation.copy(mesh.rotation)
+      room.add(frame)
+
+      loader.load('/images/gallery/' + image, texture => {
+        texture.colorSpace = THREE.SRGBColorSpace
+        texture.minFilter = THREE.LinearMipmapLinearFilter
+        material.map = texture
+        material.needsUpdate = true
+        material.opacity = 1
+      })
+    })
+
+    const raycaster = new THREE.Raycaster()
+    const pointer = new THREE.Vector2()
+    let targetX = 0, targetY = 0
+    let currentX = 0, currentY = 0
+    let travel = 0
+    let frame = 0
+    let active = true
+
+    const resize = () => {
+      const width = host.clientWidth || window.innerWidth
+      const height = host.clientHeight || window.innerHeight
+      camera.aspect = width / height
+      camera.updateProjectionMatrix()
+      renderer.setSize(width, height, false)
+    }
+    const move = (amount: number) => {
+      travel = THREE.MathUtils.clamp(travel + amount, 0, 78)
+      setProgress(travel / 78)
+    }
+    const reset = () => { travel = 0; setProgress(0); setSelected(null) }
+    sceneRef.current = { move, reset }
 
     const onWheel = (event: WheelEvent) => {
       event.preventDefault()
-      const delta = event.deltaMode === 1 ? event.deltaY * 16 :
-        event.deltaMode === 2 ? event.deltaY * window.innerHeight : event.deltaY
-      setProgress(progress + delta / 3100)
+      const scale = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? window.innerHeight : 1
+      move(event.deltaY * scale * 0.022)
     }
-    const onTouchStart = (event: TouchEvent) => {
-      lastTouchY = event.touches[0]?.clientY ?? null
+    const onPointerMove = (event: PointerEvent) => {
+      const rect = renderer.domElement.getBoundingClientRect()
+      targetX = ((event.clientX - rect.left) / rect.width - 0.5) * 0.12
+      targetY = ((event.clientY - rect.top) / rect.height - 0.5) * 0.075
     }
-    const onTouchMove = (event: TouchEvent) => {
-      if (lastTouchY === null || !event.touches[0]) return
-      event.preventDefault()
-      const y = event.touches[0].clientY
-      setProgress(progress + (lastTouchY - y) / 1900)
-      lastTouchY = y
+    const onClick = (event: MouseEvent) => {
+      const rect = renderer.domElement.getBoundingClientRect()
+      pointer.x = ((event.clientX - rect.left) / rect.width) * 2 - 1
+      pointer.y = -((event.clientY - rect.top) / rect.height) * 2 + 1
+      raycaster.setFromCamera(pointer, camera)
+      const found = raycaster.intersectObjects(hitTargets, false)[0]
+      if (found) setSelected(found.object.userData.index as number)
     }
-    const clearTouch = () => { lastTouchY = null }
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (['ArrowDown', 'PageDown', ' '].includes(event.key)) {
-        event.preventDefault()
-        setProgress(progress + .075)
-      } else if (['ArrowUp', 'PageUp'].includes(event.key)) {
-        event.preventDefault()
-        setProgress(progress - .075)
-      } else if (event.key === 'Home') {
-        event.preventDefault()
-        setProgress(0)
-      } else if (event.key === 'End') {
-        event.preventDefault()
-        setProgress(1)
-      }
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'ArrowDown' || event.key === 'PageDown') { event.preventDefault(); move(3.4) }
+      if (event.key === 'ArrowUp' || event.key === 'PageUp') { event.preventDefault(); move(-3.4) }
+      if (event.key === 'Home') reset()
+      if (event.key === 'End') move(78)
+      if (event.key === 'Escape') setSelected(null)
     }
 
-    const html = document.documentElement
-    const body = document.body
-    const previous = {
-      htmlOverflow: html.style.overflow,
-      bodyOverflow: body.style.overflow,
-      htmlOverscroll: html.style.overscrollBehavior,
-      bodyOverscroll: body.style.overscrollBehavior,
-    }
-    html.style.overflow = 'hidden'
-    body.style.overflow = 'hidden'
-    html.style.overscrollBehavior = 'none'
-    body.style.overscrollBehavior = 'none'
+    renderer.domElement.addEventListener('wheel', onWheel, { passive: false })
+    renderer.domElement.addEventListener('pointermove', onPointerMove)
+    renderer.domElement.addEventListener('click', onClick)
+    window.addEventListener('keydown', onKey)
+    window.addEventListener('resize', resize)
+    resize()
+    setLoaded(true)
 
-    section.addEventListener('wheel', onWheel, { passive: false })
-    section.addEventListener('touchstart', onTouchStart, { passive: true })
-    section.addEventListener('touchmove', onTouchMove, { passive: false })
-    section.addEventListener('touchend', clearTouch)
-    section.addEventListener('touchcancel', clearTouch)
-    window.addEventListener('keydown', onKeyDown)
-    paint()
+    const tick = () => {
+      if (!active) return
+      frame = requestAnimationFrame(tick)
+      currentX += (targetX - currentX) * 0.035
+      currentY += (targetY - currentY) * 0.035
+      camera.position.set(currentX * 2.2, -currentY * 2.2, 3 - travel)
+      camera.rotation.set(currentY, currentX, 0)
+      displays.forEach(({ mesh }) => {
+        const distance = Math.abs(mesh.position.z - camera.position.z)
+        const material = mesh.material as THREE.MeshBasicMaterial
+        const fade = THREE.MathUtils.smoothstep(distance, 1.5, 5.5)
+        material.opacity = fade
+      })
+      renderer.render(scene, camera)
+    }
+    tick()
 
     return () => {
-      cancelAnimationFrame(raf)
-      section.removeEventListener('wheel', onWheel)
-      section.removeEventListener('touchstart', onTouchStart)
-      section.removeEventListener('touchmove', onTouchMove)
-      section.removeEventListener('touchend', clearTouch)
-      section.removeEventListener('touchcancel', clearTouch)
-      window.removeEventListener('keydown', onKeyDown)
-      html.style.overflow = previous.htmlOverflow
-      body.style.overflow = previous.bodyOverflow
-      html.style.overscrollBehavior = previous.htmlOverscroll
-      body.style.overscrollBehavior = previous.bodyOverscroll
+      active = false
+      cancelAnimationFrame(frame)
+      renderer.domElement.removeEventListener('wheel', onWheel)
+      renderer.domElement.removeEventListener('pointermove', onPointerMove)
+      renderer.domElement.removeEventListener('click', onClick)
+      window.removeEventListener('keydown', onKey)
+      window.removeEventListener('resize', resize)
+      scene.traverse(object => {
+        const item = object as THREE.Mesh
+        item.geometry?.dispose?.()
+        if (Array.isArray(item.material)) item.material.forEach(material => material.dispose())
+        else item.material?.dispose?.()
+      })
+      renderer.dispose()
+      renderer.domElement.remove()
+      sceneRef.current = null
     }
   }, [])
 
+  const activeImage = selected === null ? null : images[selected]
+
   return (
-    <main className="tunnel-gallery" ref={sectionRef}>
-      <div className="tunnel-topbar">
-        <div className="tunnel-brand">VUDesk<span>CREATIVE INDEX</span></div>
-        <div className="tunnel-top-note">A collection of visual work</div>
-      </div>
-
-      <div className="tunnel-viewport" aria-label="3D image tunnel. Scroll or swipe to move through the gallery.">
-        <div className="tunnel-camera" ref={cameraRef}>
-          {images.map((image, index) => {
-            const item = placements[index]
-            return (
-              <figure
-                className={`tunnel-card tunnel-card-${index % 4}`}
-                key={image}
-                style={{
-                  left: `${item.x}%`,
-                  top: `${item.y}%`,
-                  transform: `translate(-50%, -50%) translateZ(${item.z}px) rotateZ(${item.r}deg) rotateY(${item.ry}deg) scale(${item.s})`,
-                }}
-              >
-                <img src={`/images/gallery/${image}`} alt={`Gallery artwork ${index + 1}`} draggable="false" />
-              </figure>
-            )
-          })}
-        </div>
-      </div>
-
-      <div className="tunnel-center-glow" aria-hidden="true" />
-      <div className="tunnel-vignette" aria-hidden="true" />
-
-      <div className="tunnel-bottom">
-        <div className="tunnel-index">
-          <span ref={countRef}>01 / {images.length}</span>
-          <h1>Visual<br />Archive<span className="tunnel-period">.</span></h1>
-          <p>Selected imagery · An exploration in depth</p>
-        </div>
-        <div className="tunnel-progress-wrap">
-          <span>SCROLL TO EXPLORE</span>
-          <div className="tunnel-progress-track"><div ref={progressRef} className="tunnel-progress-fill" /></div>
-        </div>
-      </div>
+    <main className="tunnel-gallery">
+      <div className="room-stage" ref={hostRef} />
+      <div className="room-grain" aria-hidden="true" />
+      <header className="room-header">
+        <div className="room-brand"><strong>VU<span>DESK</span></strong><small>CREATIVE INDEX · 001</small></div>
+        <div className="room-header-right"><span>INTERACTIVE ARCHIVE</span><i /> <span>PORTFOLIO / 2026</span></div>
+      </header>
+      <div className="room-side-label">ROOM 01 <span>—</span> VISUAL CULTURE</div>
+      <section className="room-title">
+        <div className="room-kicker"><span /> DIGITAL EXHIBITION · SCROLL TO MOVE</div>
+        <h1>Cloud<br/>Room<span>.</span></h1>
+        <p>A space for things worth looking at.</p>
+      </section>
+      <footer className="room-footer">
+        <div className="room-counter"><strong>{String(Math.min(images.length, Math.floor(progress * images.length) + 1)).padStart(2, '0')}</strong><span> / {String(images.length).padStart(2, '0')}</span></div>
+        <div className="room-progress"><div style={{ transform: 'scaleX(' + progress + ')' }} /></div>
+        <div className="room-controls"><button type="button" onClick={() => sceneRef.current?.move(-5)} aria-label="Move backward">←</button><button type="button" onClick={() => sceneRef.current?.move(5)} aria-label="Move forward">→</button><button type="button" onClick={() => sceneRef.current?.reset()}>RESTART ↺</button></div>
+        <span className="room-hint">SCROLL / SWIPE TO EXPLORE</span>
+      </footer>
+      {loaded && <div className="room-live" aria-hidden="true">MOVE THROUGH THE SPACE <span>↘</span></div>}
+      {activeImage && <div className="room-lightbox" role="dialog" aria-modal="true" aria-label={'Artwork ' + (selected! + 1)} onClick={() => setSelected(null)}>
+        <button type="button" className="room-lightbox-close" onClick={() => setSelected(null)}>CLOSE ×</button>
+        <img src={'/images/gallery/' + activeImage} alt={'Selected artwork ' + (selected! + 1)} onClick={event => event.stopPropagation()} />
+        <div className="room-lightbox-caption">VUDesk ARCHIVE <span>—</span> {String(selected! + 1).padStart(2, '0')} / {String(images.length).padStart(2, '0')}</div>
+      </div>}
     </main>
   )
 }
