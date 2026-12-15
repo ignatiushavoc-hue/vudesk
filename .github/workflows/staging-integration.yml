@@ -62,7 +62,10 @@ jobs:
         run: npm run test:staging
 
       - name: Verify authenticated identities and profile RLS
-        run: node scripts/staging-auth-smoke.mjs
+        run: npm run test:staging-auth
+
+      - name: Verify job, application, messaging and blocking workflows
+        run: npm run test:staging-workflows
 
       - name: Upload Playwright report when tests fail
         if: failure()
