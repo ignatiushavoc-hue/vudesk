@@ -1,65 +1,45 @@
 * { box-sizing: border-box; }
-html, body, #root { width: 100%; height: 100%; min-height: 0; margin: 0; background: #050505; }
-html, body { overflow: hidden; overscroll-behavior: none; }
+html, body, #root {
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  margin: 0;
+  overflow: hidden;
+  overscroll-behavior: none;
+  background: #000;
+}
 .phone-reveal {
   position: relative;
   width: 100%;
   height: 100vh;
   height: 100svh;
   min-height: 0;
+  overflow: hidden;
   overscroll-behavior: none;
   touch-action: none;
-  overflow: hidden;
-  background: radial-gradient(ellipse at 50% 48%, #171717 0%, #090909 38%, #030303 75%);
-  color: #fff;
-  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  background: #000;
 }
-.phone-scene {
-  position: sticky;
-  top: 0;
-  width: 100%;
-  height: 100vh;
-  height: 100svh;
-  min-height: 0;
+.phone-video-stage {
+  position: absolute;
+  inset: 0;
   display: grid;
   place-items: center;
-  perspective: 1600px;
   overflow: hidden;
+  background: #000;
 }
-.phone-glow {
-  position: absolute;
-  width: min(72vw, 760px);
-  aspect-ratio: 1;
-  border-radius: 50%;
-  background: radial-gradient(circle, rgba(255,255,255,.12), rgba(255,255,255,.025) 42%, transparent 70%);
-  filter: blur(28px);
-  pointer-events: none;
-}
-.phone-3d-host {
-  position: relative;
-  z-index: 1;
+.phone-scroll-video {
+  display: block;
   width: 100%;
   height: 100%;
-  min-height: 0;
-}
-.phone-3d-host canvas { display:block; width:100%; height:100%; }
-.phone-3d-error { display:grid; place-items:center; padding:24px; color:#ddd; text-align:center; }
-.phone-scroll-cue {
-  position: absolute;
-  z-index: 2;
-  bottom: max(24px, env(safe-area-inset-bottom));
-  left: 0;
-  right: 0;
-  text-align: center;
-  color: #777;
-  font-size: 10px;
-  letter-spacing: .28em;
+  object-fit: contain;
+  object-position: center;
+  background: #000;
   pointer-events: none;
 }
-@media (max-width: 600px) {
-  .phone-reveal { height: 100vh; height: 100svh; min-height: 0; }
-  .phone-scroll-cue { font-size: 8px; letter-spacing: .18em; }
-}
-@media (prefers-reduced-motion: reduce) {
-  .phone-scroll-cue { display:none; }
+@media (max-aspect-ratio: 3/4) {
+  .phone-scroll-video {
+    width: 100%;
+    height: auto;
+    max-height: 100%;
+  }
 }
