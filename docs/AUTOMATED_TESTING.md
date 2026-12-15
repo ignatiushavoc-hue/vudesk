@@ -22,6 +22,7 @@ The browser suite currently checks:
 - The page title and visible VUDesk branding are present.
 - No uncaught browser JavaScript errors occur during initial render.
 - The mobile viewport does not have horizontal document overflow.
+- A direct `/#portfolio` link restores the portfolio route and gives signed-out visitors a sign-in prompt instead of silently sending them to job discovery.
 
 These are smoke tests, not complete product acceptance tests. They do not currently create accounts, post jobs, apply, send messages, report users, moderate content, upload portfolio images, or delete accounts.
 
