@@ -23,3 +23,10 @@ test('the page does not overflow horizontally on a phone-sized viewport', async 
   }))
   expect(dimensions.content).toBeLessThanOrEqual(dimensions.viewport + 1)
 })
+
+
+test('a direct portfolio link restores the page and prompts signed-out visitors to sign in', async ({ page }) => {
+  await page.goto('/#portfolio')
+  await expect(page.getByRole('heading', { name: 'Sign in to manage your portfolio' })).toBeVisible()
+  await expect(page).toHaveURL(/#portfolio$/)
+})
