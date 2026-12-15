@@ -117,6 +117,7 @@ export default function ScrollDepthGallery() {
     let targetX = 0, targetY = 0
     let currentX = 0, currentY = 0
     let travel = 0
+    let touchY: number | null = null
     let frame = 0
     let active = true
 
@@ -139,7 +140,15 @@ export default function ScrollDepthGallery() {
       const scale = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? window.innerHeight : 1
       move(event.deltaY * scale * 0.022)
     }
+    const onPointerDown = (event: PointerEvent) => {
+      if (event.pointerType === 'touch') touchY = event.clientY
+    }
+    const onPointerUp = () => { touchY = null }
     const onPointerMove = (event: PointerEvent) => {
+      if (event.pointerType === 'touch' && touchY !== null) {
+        move((touchY - event.clientY) * 0.055)
+        touchY = event.clientY
+      }
       const rect = renderer.domElement.getBoundingClientRect()
       targetX = ((event.clientX - rect.left) / rect.width - 0.5) * 0.12
       targetY = ((event.clientY - rect.top) / rect.height - 0.5) * 0.075
@@ -161,6 +170,9 @@ export default function ScrollDepthGallery() {
     }
 
     renderer.domElement.addEventListener('wheel', onWheel, { passive: false })
+    renderer.domElement.addEventListener('pointerdown', onPointerDown)
+    renderer.domElement.addEventListener('pointerup', onPointerUp)
+    renderer.domElement.addEventListener('pointercancel', onPointerUp)
     renderer.domElement.addEventListener('pointermove', onPointerMove)
     renderer.domElement.addEventListener('click', onClick)
     window.addEventListener('keydown', onKey)
@@ -189,6 +201,9 @@ export default function ScrollDepthGallery() {
       active = false
       cancelAnimationFrame(frame)
       renderer.domElement.removeEventListener('wheel', onWheel)
+      renderer.domElement.removeEventListener('pointerdown', onPointerDown)
+      renderer.domElement.removeEventListener('pointerup', onPointerUp)
+      renderer.domElement.removeEventListener('pointercancel', onPointerUp)
       renderer.domElement.removeEventListener('pointermove', onPointerMove)
       renderer.domElement.removeEventListener('click', onClick)
       window.removeEventListener('keydown', onKey)
