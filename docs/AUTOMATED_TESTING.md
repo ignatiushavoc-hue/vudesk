@@ -10,20 +10,24 @@ The standard CI pipeline installs dependencies, type-checks and builds the app, 
 
 The separate `.github/workflows/staging-integration.yml` workflow is manual-only and is locked to the staging Supabase project reference `hlynmdrdvwtybeuhkpvb`.
 
-Add these GitHub repository secrets before running it:
+Configure these secrets in the GitHub Actions environment named `staging`:
 
 - `VITE_SUPABASE_URL`: the staging project's Project URL.
 - `VITE_SUPABASE_PUBLISHABLE_KEY`: the staging project's publishable key (or legacy anon key).
+- `STAGING_USER_A_EMAIL` and `STAGING_USER_A_PASSWORD`: first ordinary staging test account.
+- `STAGING_USER_B_EMAIL` and `STAGING_USER_B_PASSWORD`: second, separate ordinary staging test account.
 
-Do not use a service-role key. Do not use production credentials. The test script rejects any Supabase URL other than the exact staging project host.
+Create the two test accounts in the staging Supabase project only. Confirm their emails so password sign-in works. They must be different accounts and must not be production accounts. Do not use a service-role key or database password. The workflow rejects any Supabase URL other than the exact staging project host.
 
 The staging workflow:
 1. Builds VUDesk with staging Supabase settings embedded.
 2. Runs the existing desktop/mobile browser smoke tests against that build.
 3. Makes anonymous, read-only queries for open jobs and public creator profiles.
-4. Fails if either public query returns a Supabase error.
+4. Signs in as both test identities and verifies their sessions.
+5. Temporarily hides each test user's own profile, checks that the owner can still read it and the other user cannot, then restores the original visibility.
+6. Fails if a check fails or a profile visibility value cannot be restored.
 
-These checks do not create, edit, or delete records. They verify that the frontend can connect to the intended staging project and that the two public discovery queries are available. An empty result is allowed because staging may not contain sample listings yet.
+The authenticated test changes only the two test profiles' `profile_visibility` values temporarily. Use dedicated staging test accounts, not real user accounts. If a run is interrupted during a restore failure, inspect those two profiles in staging and restore their previous visibility manually.
 
 ## Current coverage and limitations
 
@@ -35,18 +39,9 @@ The browser suite checks:
 - A direct `/#portfolio` link restores the portfolio route and gives signed-out visitors a sign-in prompt.
 - Signed-out visitors receive sign-in prompts on Applications and Messages.
 
-The staging integration suite additionally checks anonymous public reads for jobs and creator profiles.
+The staging integration suite additionally checks anonymous public reads for jobs and creator profiles, authenticated password sign-in, and hidden-profile row-level security between two unrelated accounts.
 
-This is still not full product acceptance testing. It does not yet create accounts, post jobs, apply, send messages, report users, moderate content, upload portfolio images, or delete accounts.
-
-## Next authenticated test phase
-
-Before adding write-path tests, provision dedicated disposable staging identities for:
-- An ordinary user who posts jobs.
-- A second ordinary user who applies and messages.
-- A moderator identity with moderator privileges.
-
-Use only staging accounts and staging data. Do not expose a service-role key or database password to Playwright. Make test data deterministic and ensure cleanup removes only records created by the test run. Account deletion tests must use a separate disposable identity and must never run against production.
+This is not full product acceptance testing. It does not yet create jobs, apply, send messages, report users, moderate content, upload portfolio images, or delete accounts. Those need separate, deterministic tests and isolated test data. Moderator testing also requires a separately provisioned moderator identity; it is not included in this phase.
 
 ## Reviewing results
 
