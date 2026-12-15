@@ -48,8 +48,13 @@ export default function ScrollDepthGallery() {
 
     const paint = () => {
       raf = 0
-      const travel = progress * 3450
+      const travel = progress * 4700
+      const fadeIn = Math.min(1, progress / 0.14)
+      const fadeOut = Math.min(1, (1 - progress) / 0.14)
+      const sceneOpacity = Math.max(0, Math.min(fadeIn, fadeOut))
       camera.style.transform = `translate3d(0, 0, ${travel}px)`
+      camera.style.opacity = String(sceneOpacity)
+      section.style.setProperty('--scene-opacity', String(sceneOpacity))
       if (countRef.current) {
         const current = Math.min(images.length, Math.floor(progress * (images.length - 1)) + 1)
         countRef.current.textContent = `${String(current).padStart(2, '0')} / ${images.length}`
