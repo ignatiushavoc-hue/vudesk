@@ -1,0 +1,63 @@
+name: Staging integration smoke tests
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: vudesk-staging-integration
+  cancel-in-progress: false
+
+jobs:
+  staging-smoke:
+    name: Build and test against isolated staging
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment: staging
+    env:
+      VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
+      VITE_SUPABASE_PUBLISHABLE_KEY: ${{ secrets.VITE_SUPABASE_PUBLISHABLE_KEY }}
+    steps:
+      - name: Check out main
+        uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: Validate staging configuration
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -n "$VITE_SUPABASE_URL" || { echo "::error::Missing GitHub secret VITE_SUPABASE_URL"; exit 1; }
+          test -n "$VITE_SUPABASE_PUBLISHABLE_KEY" || { echo "::error::Missing GitHub secret VITE_SUPABASE_PUBLISHABLE_KEY"; exit 1; }
+          node -e "const u = new URL(process.env.VITE_SUPABASE_URL); if (u.hostname !== 'hlynmdrdvwtybeuhkpvb.supabase.co' || u.protocol !== 'https:') process.exit(1)"
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install dependencies
+        run: npm install --no-audit --no-fund
+
+      - name: Build VUDesk with staging-only configuration
+        run: npm run build
+
+      - name: Install Chromium for Playwright
+        run: npx playwright install --with-deps chromium
+
+      - name: Run desktop and mobile browser smoke tests
+        run: npm run test:e2e
+
+      - name: Verify anonymous staging database reads
+        run: npm run test:staging
+
+      - name: Upload Playwright report when tests fail
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: staging-playwright-report
+          path: playwright-report/
+          if-no-files-found: ignore
+          retention-days: 7

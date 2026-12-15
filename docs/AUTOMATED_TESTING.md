@@ -4,59 +4,50 @@
 
 The GitHub Actions workflow in `.github/workflows/ci.yml` runs on pushes to `main`, pull requests targeting `main`, a daily schedule, and manual dispatch.
 
-The current CI pipeline:
+The standard CI pipeline installs dependencies, type-checks and builds the app, runs Playwright smoke tests in desktop and mobile Chromium, and uploads a report if tests fail. The scheduled/manual availability job checks that the production homepage responds and serves the VUDesk title.
 
-1. Installs dependencies.
-2. Runs `npm run build` (TypeScript project checks and Vite production build).
-3. Installs Chromium.
-4. Runs Playwright smoke tests against the built production bundle in desktop and mobile Chromium contexts.
-5. Uploads the HTML Playwright report when a test fails.
+## Staging integration smoke tests
 
-The scheduled/manual availability job checks that `https://vudesk.pages.dev` responds and serves the VUDesk page title.
+The separate `.github/workflows/staging-integration.yml` workflow is manual-only and is locked to the staging Supabase project reference `hlynmdrdvwtybeuhkpvb`.
+
+Add these GitHub repository secrets before running it:
+
+- `VITE_SUPABASE_URL`: the staging project's Project URL.
+- `VITE_SUPABASE_PUBLISHABLE_KEY`: the staging project's publishable key (or legacy anon key).
+
+Do not use a service-role key. Do not use production credentials. The test script rejects any Supabase URL other than the exact staging project host.
+
+The staging workflow:
+1. Builds VUDesk with staging Supabase settings embedded.
+2. Runs the existing desktop/mobile browser smoke tests against that build.
+3. Makes anonymous, read-only queries for open jobs and public creator profiles.
+4. Fails if either public query returns a Supabase error.
+
+These checks do not create, edit, or delete records. They verify that the frontend can connect to the intended staging project and that the two public discovery queries are available. An empty result is allowed because staging may not contain sample listings yet.
 
 ## Current coverage and limitations
 
-The browser suite currently checks:
-
+The browser suite checks:
 - The app responds and renders a non-empty root.
 - The page title and visible VUDesk branding are present.
 - No uncaught browser JavaScript errors occur during initial render.
 - The mobile viewport does not have horizontal document overflow.
-- A direct `/#portfolio` link restores the portfolio route and gives signed-out visitors a sign-in prompt instead of silently sending them to job discovery.
+- A direct `/#portfolio` link restores the portfolio route and gives signed-out visitors a sign-in prompt.
+- Signed-out visitors receive sign-in prompts on Applications and Messages.
 
-These are smoke tests, not complete product acceptance tests. They do not currently create accounts, post jobs, apply, send messages, report users, moderate content, upload portfolio images, or delete accounts.
+The staging integration suite additionally checks anonymous public reads for jobs and creator profiles.
 
-## Supabase integration testing — required setup
+This is still not full product acceptance testing. It does not yet create accounts, post jobs, apply, send messages, report users, moderate content, upload portfolio images, or delete accounts.
 
-Do not point destructive tests at the production Supabase project. Create a separate Supabase staging/test project and apply the repository migrations to it first.
+## Next authenticated test phase
 
-When the isolated project is ready, add GitHub Actions repository secrets for:
+Before adding write-path tests, provision dedicated disposable staging identities for:
+- An ordinary user who posts jobs.
+- A second ordinary user who applies and messages.
+- A moderator identity with moderator privileges.
 
-- `VITE_SUPABASE_URL`: staging project URL.
-- `VITE_SUPABASE_PUBLISHABLE_KEY`: staging publishable/anon key only.
-- `E2E_TEST_USER_EMAIL`: dedicated disposable test user.
-- `E2E_TEST_USER_PASSWORD`: password for that disposable user.
-
-Never add a service-role key, database password, account-deletion secret, or production credential to browser-test environment variables. Do not expose secrets with `VITE_` except the staging URL and publishable key; Vite variables are embedded into browser assets.
-
-The staging project should contain no real user data. Use dedicated disposable identities for at least:
-- an ordinary user who posts jobs,
-- a second ordinary user who applies and messages,
-- a moderator identity with moderator privileges.
-
-Before enabling write-path E2E tests, make test data deterministic and ensure cleanup removes only records created by the test run. Account deletion tests must use a separate disposable identity and must not run against production.
-
-## Next coverage to add
-
-1. Public job discovery and public creator profile visibility.
-2. Authentication: signup, login, logout, password recovery.
-3. Job lifecycle: create, edit, close, reopen.
-4. Application lifecycle: submit, shortlist, accept/connect, decline, withdraw, duplicate prevention.
-5. Messaging: send, receive, edit/delete, report, block, blocked-user send denial.
-6. Moderation: report queue visibility, moderator-only actions, suspension enforcement.
-7. Portfolio upload validation and access control.
-8. Account deletion using a disposable account.
+Use only staging accounts and staging data. Do not expose a service-role key or database password to Playwright. Make test data deterministic and ensure cleanup removes only records created by the test run. Account deletion tests must use a separate disposable identity and must never run against production.
 
 ## Reviewing results
 
-Open the repository's Actions tab and select the latest `VUDesk CI` run. Failed Playwright runs upload an HTML report and traces as workflow artifacts. A passing build alone does not certify authenticated workflows or database security.
+Open the repository's Actions tab and select the latest `Staging integration smoke tests` run. Failed Playwright runs upload an HTML report and traces as workflow artifacts.
