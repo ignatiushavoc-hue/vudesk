@@ -56,14 +56,14 @@ jobs:
         run: supabase link --project-ref "$SUPABASE_STAGING_PROJECT_REF" --password "$SUPABASE_DB_PASSWORD"
 
       - name: Show remote migration history
-        run: supabase migration list --linked
+        run: supabase migration list --remote
 
       - name: Preview pending migrations (no database changes)
-        run: supabase db push --linked --dry-run
+        run: supabase db push --remote --dry-run
 
       - name: Apply migrations to staging
         if: inputs.operation == 'apply' && inputs.confirm_apply == 'APPLY STAGING MIGRATIONS'
-        run: supabase db push --linked --yes
+        run: supabase db push --remote --yes
 
       - name: Require explicit confirmation for apply mode
         if: inputs.operation == 'apply' && inputs.confirm_apply != 'APPLY STAGING MIGRATIONS'
