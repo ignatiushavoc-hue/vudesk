@@ -190,7 +190,7 @@ export default function ScrollDepthGallery() {
     const move = (amount: number) => {
       const destination = THREE.MathUtils.clamp(motion.travel + amount, 0, MAX_TRAVEL)
       scrollTween?.kill()
-      scrollTween = gsap.to(motion, { travel: destination, duration: .48, ease: 'power2.out', onUpdate: paintProgress })
+      scrollTween = gsap.to(motion, { travel: destination, duration: .2, ease: 'power1.out', onUpdate: paintProgress })
     }
     const reset = () => {
       scrollTween?.kill()
@@ -202,7 +202,7 @@ export default function ScrollDepthGallery() {
     const onWheel = (event: WheelEvent) => {
       event.preventDefault()
       const unit = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? window.innerHeight : 1
-      move(event.deltaY * unit * .014)
+      move(event.deltaY * unit * .055)
     }
     const onPointerDown = (event: PointerEvent) => {
       if (event.pointerType === 'touch') touchY = event.clientY
@@ -210,7 +210,7 @@ export default function ScrollDepthGallery() {
     const onPointerUp = () => { touchY = null }
     const onPointerMove = (event: PointerEvent) => {
       if (event.pointerType === 'touch' && touchY !== null) {
-        move((touchY - event.clientY) * .045)
+        move((touchY - event.clientY) * .10)
         touchY = event.clientY
       } else if (event.pointerType !== 'touch') {
         const rect = renderer.domElement.getBoundingClientRect()
@@ -288,22 +288,16 @@ export default function ScrollDepthGallery() {
       <div className="room-stage" ref={hostRef} />
       <div className="room-grain" aria-hidden="true" />
       <header className="room-header">
-        <div className="room-brand"><strong>VU<span>DESK</span></strong><small>CREATIVE INDEX · 001</small></div>
-        <div className="room-header-right"><span>INTERACTIVE ARCHIVE</span><i /><span>PORTFOLIO / 2026</span></div>
+        <div className="room-brand"><strong>VU<span>DESK</span></strong></div>
       </header>
-      <div className="room-side-label">ROOM 01 <span>—</span> VISUAL CULTURE</div>
       <section className="room-title">
-        <div className="room-kicker"><span /> DIGITAL EXHIBITION · SCROLL TO MOVE</div>
         <h1>Cloud<br/>Room<span>.</span></h1>
-        <p>A space for things worth looking at.</p>
       </section>
       <footer className="room-footer">
         <div className="room-counter"><strong>{String(active + 1).padStart(2, '0')}</strong><span> / {String(images.length).padStart(2, '0')}</span></div>
         <div className="room-progress"><div style={{ transform: 'scaleX(' + progress + ')' }} /></div>
-        <div className="room-controls"><button type="button" onClick={() => sceneRef.current?.move(-5)} aria-label="Move backward">←</button><button type="button" onClick={() => sceneRef.current?.move(5)} aria-label="Move forward">→</button><button type="button" onClick={() => sceneRef.current?.reset()}>RESTART ↺</button></div>
-        <span className="room-hint">SCROLL / SWIPE TO EXPLORE</span>
+        <div className="room-controls"><button type="button" onClick={() => sceneRef.current?.move(-8)} aria-label="Move backward">←</button><button type="button" onClick={() => sceneRef.current?.move(8)} aria-label="Move forward">→</button><button type="button" onClick={() => sceneRef.current?.reset()} aria-label="Restart gallery">↺</button></div>
       </footer>
-      {loaded && <div className="room-live" aria-hidden="true">MOVE THROUGH THE SPACE <span>↘</span></div>}
       {activeImage && <div className="room-lightbox" role="dialog" aria-modal="true" aria-label={'Artwork ' + (selected! + 1)} onClick={() => setSelected(null)}>
         <button type="button" className="room-lightbox-close" onClick={() => setSelected(null)}>CLOSE ×</button>
         <img src={'/images/gallery/' + activeImage} alt={'Selected artwork ' + (selected! + 1)} onClick={event => event.stopPropagation()} />
