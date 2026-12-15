@@ -19,18 +19,26 @@ jobs:
     env:
       VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
       VITE_SUPABASE_PUBLISHABLE_KEY: ${{ secrets.VITE_SUPABASE_PUBLISHABLE_KEY }}
+      STAGING_USER_A_EMAIL: ${{ secrets.STAGING_USER_A_EMAIL }}
+      STAGING_USER_A_PASSWORD: ${{ secrets.STAGING_USER_A_PASSWORD }}
+      STAGING_USER_B_EMAIL: ${{ secrets.STAGING_USER_B_EMAIL }}
+      STAGING_USER_B_PASSWORD: ${{ secrets.STAGING_USER_B_PASSWORD }}
     steps:
       - name: Check out main
         uses: actions/checkout@v4
         with:
           ref: main
 
-      - name: Validate staging configuration
+      - name: Validate staging configuration and test identities
         shell: bash
         run: |
           set -euo pipefail
-          test -n "$VITE_SUPABASE_URL" || { echo "::error::Missing GitHub secret VITE_SUPABASE_URL"; exit 1; }
-          test -n "$VITE_SUPABASE_PUBLISHABLE_KEY" || { echo "::error::Missing GitHub secret VITE_SUPABASE_PUBLISHABLE_KEY"; exit 1; }
+          test -n "$VITE_SUPABASE_URL" || { echo "::error::Missing VITE_SUPABASE_URL"; exit 1; }
+          test -n "$VITE_SUPABASE_PUBLISHABLE_KEY" || { echo "::error::Missing VITE_SUPABASE_PUBLISHABLE_KEY"; exit 1; }
+          test -n "$STAGING_USER_A_EMAIL" || { echo "::error::Missing STAGING_USER_A_EMAIL"; exit 1; }
+          test -n "$STAGING_USER_A_PASSWORD" || { echo "::error::Missing STAGING_USER_A_PASSWORD"; exit 1; }
+          test -n "$STAGING_USER_B_EMAIL" || { echo "::error::Missing STAGING_USER_B_EMAIL"; exit 1; }
+          test -n "$STAGING_USER_B_PASSWORD" || { echo "::error::Missing STAGING_USER_B_PASSWORD"; exit 1; }
           node -e "const u = new URL(process.env.VITE_SUPABASE_URL); if (u.hostname !== 'hlynmdrdvwtybeuhkpvb.supabase.co' || u.protocol !== 'https:') process.exit(1)"
 
       - name: Set up Node.js
@@ -52,6 +60,9 @@ jobs:
 
       - name: Verify anonymous staging database reads
         run: npm run test:staging
+
+      - name: Verify authenticated identities and profile RLS
+        run: node scripts/staging-auth-smoke.mjs
 
       - name: Upload Playwright report when tests fail
         if: failure()
