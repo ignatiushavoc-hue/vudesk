@@ -16,20 +16,24 @@ const images = [
   'd1a22a7d91c6abf9bbcdf9484a59236d.jpg',
 ]
 
-const placements = [
-  { x: 20, y: 30, z: -420, r: -12, ry: 10, s: 1.12 },
-  { x: 72, y: 25, z: -690, r: 9, ry: -12, s: .78 },
-  { x: 48, y: 18, z: -960, r: -5, ry: 8, s: .66 },
-  { x: 82, y: 56, z: -1210, r: 13, ry: -9, s: 1.02 },
-  { x: 22, y: 72, z: -1480, r: -8, ry: 12, s: 1.18 },
-  { x: 62, y: 82, z: -1740, r: 7, ry: -8, s: .9 },
-  { x: 42, y: 45, z: -2010, r: -14, ry: 10, s: .72 },
-  { x: 78, y: 22, z: -2280, r: 11, ry: -12, s: 1.1 },
-  { x: 17, y: 42, z: -2550, r: -9, ry: 8, s: .86 },
-  { x: 57, y: 67, z: -2820, r: 8, ry: -10, s: 1.12 },
-  { x: 34, y: 20, z: -3090, r: -6, ry: 12, s: .8 },
-  { x: 82, y: 76, z: -3360, r: 12, ry: -8, s: 1.02 },
-]
+// Golden-angle spiral: distant cards sit close to the vanishing point;
+// each successive card steps outward while remaining evenly separated.
+const GOLDEN_ANGLE = Math.PI * (3 - Math.sqrt(5))
+
+const placements = images.map((_, index) => {
+  const angle = index * GOLDEN_ANGLE - Math.PI / 2
+  const radius = 7 + Math.sqrt(index) * 7.5
+  const depth = -(images.length - index) * 560 - 420
+
+  return {
+    x: 50 + Math.cos(angle) * radius,
+    y: 50 + Math.sin(angle) * radius * 0.78,
+    z: depth,
+    r: (angle * 180 / Math.PI) * 0.18,
+    ry: Math.cos(angle) * 7,
+    s: 0.92 + (index % 3) * 0.07,
+  }
+})
 
 export default function ScrollDepthGallery() {
   const sectionRef = useRef<HTMLElement>(null)
@@ -48,9 +52,9 @@ export default function ScrollDepthGallery() {
 
     const paint = () => {
       raf = 0
-      const travel = progress * 4700
-      const fadeIn = Math.min(1, progress / 0.14)
-      const fadeOut = Math.min(1, (1 - progress) / 0.14)
+      const travel = progress * 7600
+      const fadeIn = Math.min(1, progress / 0.11)
+      const fadeOut = Math.min(1, (1 - progress) / 0.11)
       const sceneOpacity = Math.max(0, Math.min(fadeIn, fadeOut))
       camera.style.transform = `translate3d(0, 0, ${travel}px)`
       camera.style.opacity = String(sceneOpacity)
