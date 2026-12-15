@@ -30,10 +30,14 @@ test('a direct portfolio link restores the page and prompts signed-out visitors 
   await expect(page).toHaveURL(/#portfolio$/)
 })
 
-test('signed-out visitors get sign-in prompts for private application and message pages', async ({ page }) => {
+test('signed-out visitors get a sign-in prompt on the applications deep link', async ({ page }) => {
   await page.goto('/#applications')
   await expect(page.getByText('Sign in to view your applications', { exact: true })).toBeVisible()
+})
 
+test('signed-out visitors get a sign-in prompt on the messages deep link', async ({ browser }) => {
+  const page = await browser.newPage()
   await page.goto('/#messages')
   await expect(page.getByText('Sign in to view your messages', { exact: true })).toBeVisible()
+  await page.close()
 })
