@@ -30,3 +30,12 @@ test('a direct portfolio link restores the page and prompts signed-out visitors 
   await expect(page.getByRole('heading', { name: 'Sign in to manage your portfolio' })).toBeVisible()
   await expect(page).toHaveURL(/#portfolio$/)
 })
+
+
+test('signed-out visitors get sign-in prompts for private application and message pages', async ({ page }) => {
+  await page.goto('/#applications')
+  await expect(page.getByRole('heading', { name: 'Sign in to view your applications' })).toBeVisible()
+
+  await page.goto('/#messages')
+  await expect(page.getByRole('heading', { name: 'Sign in to view your messages' })).toBeVisible()
+})
