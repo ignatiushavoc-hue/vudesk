@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import * as THREE from 'three'
+import { gsap } from 'gsap'
 import './scroll-depth-gallery.css'
 
 const images = [
@@ -16,13 +17,15 @@ const images = [
   'b69a5f45d469fa9eeddc030f18403758.jpg',
   'd1a22a7d91c6abf9bbcdf9484a59236d.jpg',
 ]
-
-type Display = { mesh: THREE.Mesh; index: number; image: string }
+const SURFACES = ['left', 'right', 'floor', 'ceil'] as const
+type Surface = typeof SURFACES[number]
+type Display = { group: THREE.Group; mesh: THREE.Mesh; index: number; depth: number }
 
 export default function ScrollDepthGallery() {
   const hostRef = useRef<HTMLDivElement>(null)
   const sceneRef = useRef<{ move: (amount: number) => void; reset: () => void } | null>(null)
   const [progress, setProgress] = useState(0)
+  const [active, setActive] = useState(0)
   const [selected, setSelected] = useState<number | null>(null)
   const [loaded, setLoaded] = useState(false)
 
@@ -30,96 +33,134 @@ export default function ScrollDepthGallery() {
     const host = hostRef.current
     if (!host) return
 
+    const W = 10, H = 7, LENGTH = 88, START = 9, GAP = 6.4
+    const MAX_TRAVEL = START + (images.length - 1) * GAP + 5
     const scene = new THREE.Scene()
-    scene.background = new THREE.Color(0x030405)
-    scene.fog = new THREE.FogExp2(0x030405, 0.012)
-    const camera = new THREE.PerspectiveCamera(67, 1, 0.1, 180)
+    scene.background = new THREE.Color(0x050505)
+    scene.fog = new THREE.Fog(0x050505, 25, 105)
+
+    const camera = new THREE.PerspectiveCamera(66, 1, 0.1, 140)
     camera.position.set(0, 0, 3)
     const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false, powerPreference: 'high-performance' })
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.6))
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5))
     renderer.outputColorSpace = THREE.SRGBColorSpace
-    renderer.setClearColor(0x030405, 1)
     renderer.domElement.className = 'room-canvas'
-    renderer.domElement.setAttribute('aria-label', 'Interactive 3D gallery room. Scroll to move through the space and click an artwork to inspect it.')
+    renderer.domElement.setAttribute('aria-label', 'Interactive four-sided 3D image tunnel. Scroll or swipe to move through the gallery. Click an artwork to open it.')
     host.appendChild(renderer.domElement)
 
-    const room = new THREE.Group()
-    scene.add(room)
-    const white = new THREE.LineBasicMaterial({ color: 0xdce5e9, transparent: true, opacity: 0.38 })
-    const bright = new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.7 })
-    const sections = 48
-    const around = 32
-    const ringPoints: THREE.Vector3[][] = []
-    const shapePoint = (u: number, z: number) => {
-      const a = u * Math.PI * 2
-      const wave = 1 + 0.045 * Math.sin(z * 0.105) + 0.025 * Math.cos(z * 0.19)
-      const c = Math.cos(a), s = Math.sin(a)
-      const x = Math.sign(c) * Math.pow(Math.abs(c), 0.72) * 8.6 * wave
-      const y = Math.sign(s) * Math.pow(Math.abs(s), 0.72) * 5.25 * wave
-      return new THREE.Vector3(x, y, z)
-    }
+    const rig = new THREE.Group()
+    scene.add(rig)
 
-    for (let j = 0; j <= sections; j++) {
-      const z = 9 - j * 2.35
-      const points: THREE.Vector3[] = []
-      for (let i = 0; i < around; i++) points.push(shapePoint(i / around, z))
-      ringPoints.push(points)
-      const ring = new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(points), j % 4 === 0 ? bright : white)
-      room.add(ring)
+    // Build the four continuous tunnel surfaces as real perspective grid geometry.
+    const gridVertices: number[] = []
+    const addLine = (a: THREE.Vector3, b: THREE.Vector3) => {
+      gridVertices.push(a.x, a.y, a.z, b.x, b.y, b.z)
     }
-    for (let i = 0; i < around; i++) {
-      const points = ringPoints.map(ring => ring[i])
-      room.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(points), i % 4 === 0 ? bright : white))
+    const front = 5, back = -LENGTH
+    const step = 1
+    for (let y = -H / 2; y <= H / 2 + .001; y += step) {
+      addLine(new THREE.Vector3(-W / 2, y, front), new THREE.Vector3(-W / 2, y, back))
+      addLine(new THREE.Vector3(W / 2, y, front), new THREE.Vector3(W / 2, y, back))
     }
+    for (let x = -W / 2; x <= W / 2 + .001; x += step) {
+      addLine(new THREE.Vector3(x, -H / 2, front), new THREE.Vector3(x, -H / 2, back))
+      addLine(new THREE.Vector3(x, H / 2, front), new THREE.Vector3(x, H / 2, back))
+    }
+    for (let z = front; z >= back; z -= step) {
+      addLine(new THREE.Vector3(-W / 2, -H / 2, z), new THREE.Vector3(-W / 2, H / 2, z))
+      addLine(new THREE.Vector3(W / 2, -H / 2, z), new THREE.Vector3(W / 2, H / 2, z))
+      addLine(new THREE.Vector3(-W / 2, -H / 2, z), new THREE.Vector3(W / 2, -H / 2, z))
+      addLine(new THREE.Vector3(-W / 2, H / 2, z), new THREE.Vector3(W / 2, H / 2, z))
+    }
+    const gridGeometry = new THREE.BufferGeometry()
+    gridGeometry.setAttribute('position', new THREE.Float32BufferAttribute(gridVertices, 3))
+    const gridMaterial = new THREE.LineBasicMaterial({ color: 0xcbd2d6, transparent: true, opacity: .34 })
+    rig.add(new THREE.LineSegments(gridGeometry, gridMaterial))
 
-    const glow = new THREE.PointLight(0x8eb5c4, 13, 48)
-    glow.position.set(0, 0, -32)
-    room.add(glow)
-    const frontGlow = new THREE.PointLight(0xffffff, 4, 22)
-    frontGlow.position.set(0, 0, -8)
-    room.add(frontGlow)
+    // Subtle brighter structural ribs make the depth readable without clutter.
+    const ribPoints: THREE.Vector3[] = []
+    for (let z = front; z >= back; z -= 8) {
+      ribPoints.push(
+        new THREE.Vector3(-W / 2, -H / 2, z), new THREE.Vector3(-W / 2, H / 2, z),
+        new THREE.Vector3(W / 2, -H / 2, z), new THREE.Vector3(W / 2, H / 2, z),
+        new THREE.Vector3(-W / 2, -H / 2, z), new THREE.Vector3(W / 2, -H / 2, z),
+        new THREE.Vector3(-W / 2, H / 2, z), new THREE.Vector3(W / 2, H / 2, z),
+      )
+    }
+    const ribGeometry = new THREE.BufferGeometry().setFromPoints(ribPoints)
+    const ribMaterial = new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: .22 })
+    rig.add(new THREE.LineSegments(ribGeometry, ribMaterial))
+
+    const endGlow = new THREE.PointLight(0xffffff, 8, 42)
+    endGlow.position.set(0, 0, -LENGTH + 5)
+    rig.add(endGlow)
 
     const loader = new THREE.TextureLoader()
     const displays: Display[] = []
     const hitTargets: THREE.Mesh[] = []
+    const frames: THREE.LineSegments[] = []
+
+    const placeOnSurface = (mesh: THREE.Mesh, surface: Surface, depth: number, offset: number) => {
+      if (surface === 'left') {
+        mesh.position.set(-W / 2 + .035, offset, -depth)
+        mesh.rotation.y = Math.PI / 2
+      } else if (surface === 'right') {
+        mesh.position.set(W / 2 - .035, offset, -depth)
+        mesh.rotation.y = -Math.PI / 2
+      } else if (surface === 'floor') {
+        mesh.position.set(offset, -H / 2 + .035, -depth)
+        mesh.rotation.x = -Math.PI / 2
+      } else {
+        mesh.position.set(offset, H / 2 - .035, -depth)
+        mesh.rotation.x = Math.PI / 2
+      }
+    }
+
     images.forEach((image, index) => {
-      const side = index % 2 === 0 ? -1 : 1
-      const z = -9 - index * 6.2
-      const width = index % 3 === 0 ? 5.4 : 4.25
-      const height = index % 3 === 0 ? 3.55 : 4.8
+      const surface = SURFACES[index % SURFACES.length]
+      const depth = START + index * GAP
+      const portrait = index % 3 === 1
+      const width = portrait ? 2.75 : 3.35
+      const height = portrait ? 3.45 : 2.8
+      const offset = [-.48, .35, .15, -.22][index % 4]
       const geometry = new THREE.PlaneGeometry(width, height)
       const material = new THREE.MeshBasicMaterial({ color: 0xffffff, side: THREE.DoubleSide, transparent: true, opacity: 0 })
       const mesh = new THREE.Mesh(geometry, material)
-      mesh.position.set(side * (index % 4 === 0 ? 6.15 : 6.9), (index % 3 - 1) * 1.45, z)
-      mesh.rotation.y = side === -1 ? 0.48 : -0.48
-      mesh.rotation.z = (index % 3 - 1) * 0.035
       mesh.userData.index = index
-      room.add(mesh)
-      displays.push({ mesh, index, image })
-      hitTargets.push(mesh)
+      placeOnSurface(mesh, surface, depth, offset)
 
-      const frame = new THREE.LineSegments(new THREE.EdgesGeometry(geometry), new THREE.LineBasicMaterial({ color: 0xe6edf0, transparent: true, opacity: 0.45 }))
+      const group = new THREE.Group()
+      group.add(mesh)
+      const frameGeometry = new THREE.EdgesGeometry(geometry)
+      const frameMaterial = new THREE.LineBasicMaterial({ color: 0xe8edf0, transparent: true, opacity: .55 })
+      const frame = new THREE.LineSegments(frameGeometry, frameMaterial)
       frame.position.copy(mesh.position)
       frame.rotation.copy(mesh.rotation)
-      room.add(frame)
+      group.add(frame)
+      rig.add(group)
+      displays.push({ group, mesh, index, depth })
+      hitTargets.push(mesh)
+      frames.push(frame)
 
       loader.load('/images/gallery/' + image, texture => {
         texture.colorSpace = THREE.SRGBColorSpace
-        texture.minFilter = THREE.LinearMipmapLinearFilter
+        texture.anisotropy = renderer.capabilities.getMaxAnisotropy()
         material.map = texture
         material.needsUpdate = true
-        material.opacity = 1
+      }, undefined, () => {
+        material.color.set(0x242424)
       })
     })
 
     const raycaster = new THREE.Raycaster()
     const pointer = new THREE.Vector2()
+    const motion = { x: 0, y: 0, travel: 0 }
     let targetX = 0, targetY = 0
-    let currentX = 0, currentY = 0
-    let travel = 0
     let touchY: number | null = null
-    let frame = 0
-    let active = true
+    let raf = 0
+    let activeScene = true
+    let lastActive = -1
+    let scrollTween: gsap.core.Tween | null = null
 
     const resize = () => {
       const width = host.clientWidth || window.innerWidth
@@ -128,17 +169,40 @@ export default function ScrollDepthGallery() {
       camera.updateProjectionMatrix()
       renderer.setSize(width, height, false)
     }
-    const move = (amount: number) => {
-      travel = THREE.MathUtils.clamp(travel + amount, 0, 78)
-      setProgress(travel / 78)
+    const paintProgress = () => {
+      const p = THREE.MathUtils.clamp(motion.travel / MAX_TRAVEL, 0, 1)
+      setProgress(p)
+      let best = 0, bestScore = Infinity
+      displays.forEach((display, index) => {
+        const distance = display.depth - motion.travel
+        const opacity = THREE.MathUtils.clamp(1 - (distance - 19) / 26, 0, 1) *
+          THREE.MathUtils.clamp((distance + 1.1) / 3.2, 0, 1)
+        ;(display.mesh.material as THREE.MeshBasicMaterial).opacity = opacity
+        frames[index].material.opacity = opacity * .62
+        const score = Math.abs(distance - 4.5)
+        if (score < bestScore) { bestScore = score; best = index }
+      })
+      if (best !== lastActive) {
+        lastActive = best
+        setActive(best)
+      }
     }
-    const reset = () => { travel = 0; setProgress(0); setSelected(null) }
+    const move = (amount: number) => {
+      const destination = THREE.MathUtils.clamp(motion.travel + amount, 0, MAX_TRAVEL)
+      scrollTween?.kill()
+      scrollTween = gsap.to(motion, { travel: destination, duration: .48, ease: 'power2.out', onUpdate: paintProgress })
+    }
+    const reset = () => {
+      scrollTween?.kill()
+      scrollTween = gsap.to(motion, { travel: 0, duration: .85, ease: 'power3.inOut', onUpdate: paintProgress })
+      setSelected(null)
+    }
     sceneRef.current = { move, reset }
 
     const onWheel = (event: WheelEvent) => {
       event.preventDefault()
-      const scale = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? window.innerHeight : 1
-      move(event.deltaY * scale * 0.022)
+      const unit = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? window.innerHeight : 1
+      move(event.deltaY * unit * .014)
     }
     const onPointerDown = (event: PointerEvent) => {
       if (event.pointerType === 'touch') touchY = event.clientY
@@ -146,12 +210,13 @@ export default function ScrollDepthGallery() {
     const onPointerUp = () => { touchY = null }
     const onPointerMove = (event: PointerEvent) => {
       if (event.pointerType === 'touch' && touchY !== null) {
-        move((touchY - event.clientY) * 0.055)
+        move((touchY - event.clientY) * .045)
         touchY = event.clientY
+      } else if (event.pointerType !== 'touch') {
+        const rect = renderer.domElement.getBoundingClientRect()
+        targetX = ((event.clientX - rect.left) / rect.width - .5) * 5
+        targetY = ((event.clientY - rect.top) / rect.height - .5) * 3
       }
-      const rect = renderer.domElement.getBoundingClientRect()
-      targetX = ((event.clientX - rect.left) / rect.width - 0.5) * 0.12
-      targetY = ((event.clientY - rect.top) / rect.height - 0.5) * 0.075
     }
     const onClick = (event: MouseEvent) => {
       const rect = renderer.domElement.getBoundingClientRect()
@@ -162,10 +227,10 @@ export default function ScrollDepthGallery() {
       if (found) setSelected(found.object.userData.index as number)
     }
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'ArrowDown' || event.key === 'PageDown') { event.preventDefault(); move(3.4) }
-      if (event.key === 'ArrowUp' || event.key === 'PageUp') { event.preventDefault(); move(-3.4) }
-      if (event.key === 'Home') reset()
-      if (event.key === 'End') move(78)
+      if (event.key === 'ArrowDown' || event.key === 'PageDown' || event.key === ' ') { event.preventDefault(); move(4.5) }
+      if (event.key === 'ArrowUp' || event.key === 'PageUp') { event.preventDefault(); move(-4.5) }
+      if (event.key === 'Home') { event.preventDefault(); reset() }
+      if (event.key === 'End') { event.preventDefault(); move(MAX_TRAVEL) }
       if (event.key === 'Escape') setSelected(null)
     }
 
@@ -178,28 +243,24 @@ export default function ScrollDepthGallery() {
     window.addEventListener('keydown', onKey)
     window.addEventListener('resize', resize)
     resize()
+    paintProgress()
     setLoaded(true)
 
     const tick = () => {
-      if (!active) return
-      frame = requestAnimationFrame(tick)
-      currentX += (targetX - currentX) * 0.035
-      currentY += (targetY - currentY) * 0.035
-      camera.position.set(currentX * 2.2, -currentY * 2.2, 3 - travel)
-      camera.rotation.set(currentY, currentX, 0)
-      displays.forEach(({ mesh }) => {
-        const distance = Math.abs(mesh.position.z - camera.position.z)
-        const material = mesh.material as THREE.MeshBasicMaterial
-        const fade = THREE.MathUtils.smoothstep(distance, 1.5, 5.5)
-        material.opacity = fade
-      })
+      if (!activeScene) return
+      raf = requestAnimationFrame(tick)
+      motion.x += (targetX - motion.x) * .035
+      motion.y += (targetY - motion.y) * .035
+      camera.position.set(motion.x * .16, -motion.y * .16, 3 - motion.travel)
+      camera.rotation.set(motion.y * .003, motion.x * .003, 0)
       renderer.render(scene, camera)
     }
     tick()
 
     return () => {
-      active = false
-      cancelAnimationFrame(frame)
+      activeScene = false
+      cancelAnimationFrame(raf)
+      scrollTween?.kill()
       renderer.domElement.removeEventListener('wheel', onWheel)
       renderer.domElement.removeEventListener('pointerdown', onPointerDown)
       renderer.domElement.removeEventListener('pointerup', onPointerUp)
@@ -228,7 +289,7 @@ export default function ScrollDepthGallery() {
       <div className="room-grain" aria-hidden="true" />
       <header className="room-header">
         <div className="room-brand"><strong>VU<span>DESK</span></strong><small>CREATIVE INDEX · 001</small></div>
-        <div className="room-header-right"><span>INTERACTIVE ARCHIVE</span><i /> <span>PORTFOLIO / 2026</span></div>
+        <div className="room-header-right"><span>INTERACTIVE ARCHIVE</span><i /><span>PORTFOLIO / 2026</span></div>
       </header>
       <div className="room-side-label">ROOM 01 <span>—</span> VISUAL CULTURE</div>
       <section className="room-title">
@@ -237,7 +298,7 @@ export default function ScrollDepthGallery() {
         <p>A space for things worth looking at.</p>
       </section>
       <footer className="room-footer">
-        <div className="room-counter"><strong>{String(Math.min(images.length, Math.floor(progress * images.length) + 1)).padStart(2, '0')}</strong><span> / {String(images.length).padStart(2, '0')}</span></div>
+        <div className="room-counter"><strong>{String(active + 1).padStart(2, '0')}</strong><span> / {String(images.length).padStart(2, '0')}</span></div>
         <div className="room-progress"><div style={{ transform: 'scaleX(' + progress + ')' }} /></div>
         <div className="room-controls"><button type="button" onClick={() => sceneRef.current?.move(-5)} aria-label="Move backward">←</button><button type="button" onClick={() => sceneRef.current?.move(5)} aria-label="Move forward">→</button><button type="button" onClick={() => sceneRef.current?.reset()}>RESTART ↺</button></div>
         <span className="room-hint">SCROLL / SWIPE TO EXPLORE</span>
