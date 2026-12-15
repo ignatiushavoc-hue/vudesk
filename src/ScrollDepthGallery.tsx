@@ -178,7 +178,7 @@ export default function ScrollDepthGallery() {
         const opacity = THREE.MathUtils.clamp(1 - (distance - 19) / 26, 0, 1) *
           THREE.MathUtils.clamp((distance + 1.1) / 3.2, 0, 1)
         ;(display.mesh.material as THREE.MeshBasicMaterial).opacity = opacity
-        (frames[index].material as THREE.LineBasicMaterial).opacity = opacity * .62
+        ;(frames[index].material as THREE.LineBasicMaterial).opacity = opacity * .62
         const score = Math.abs(distance - 4.5)
         if (score < bestScore) { bestScore = score; best = index }
       })
