@@ -115,3 +115,37 @@ The repository now includes additional source changes after the earlier audit:
 - `App.tsx`, `PortfolioManager.tsx`, and `ApplicationsDashboard.tsx`: visible-tab refreshes renew private avatar, portfolio, and application-media URLs.
 
 These changes are committed to the default branch, but migrations 0115 through 0117 have not yet been confirmed applied and the Cloudflare build has not yet been confirmed. Do not mark these fixes production-verified until both database migrations succeed and the latest deployment builds.
+
+## Follow-up audit — 2026-12-15
+
+### Repository state reviewed
+
+- Reviewed the default branch `main` at commit `0e07f359325358dc342406f08b7ef6100e856042` before documentation updates.
+- The repository contains migrations `0001` through `0120`.
+- The source tree contains the React application, job/application dashboards, messaging, creator portfolio, moderation, commission surfaces, Supabase migrations, and the account-deletion Edge Function.
+- No GitHub Actions workflow or configured automated test script was present in the inspected repository. The package scripts expose `build`, `dev`, and `preview` only.
+- Repository inspection does not establish that the live Supabase database has applied the newest migrations, that the Edge Function and its secrets are deployed, or that Cloudflare has successfully built the latest commit.
+
+### Changes since the previous audit
+
+- `0118_retire_empty_message_media_bucket.sql`: removes obsolete storage policies for message-image attachments. It intentionally does not delete Supabase storage metadata directly.
+- `0119_retire_message_attachments.sql`: replaces the message-content trigger with text-only validation and removes the retired attachment RPC/table.
+- `0120_remove_retired_block_contact_cleanup.sql`: removes the old user-block trigger/function that referenced contact-sharing tables retired in migration 0114.
+- The README feature list was corrected: mutual contact requests are retired; users voluntarily share external contact details inside existing conversations.
+
+### Release blockers that cannot be proven from repository access
+
+1. **Database migration parity:** migrations 0115–0120 must be confirmed applied in order in the production Supabase project. Repository files are not evidence of live schema state. Do not edit already-applied migrations; add forward-only migrations for future schema changes.
+2. **Latest production build:** the previously documented successful Cloudflare build predates the latest source/migration changes. A new deployment build must pass before release.
+3. **End-to-end workflows:** authentication, job posting/editing/reopening, applications and withdrawal/decisions, messaging, blocking, reports, moderator actions, private media access, and account deletion require separate ordinary-user and moderator accounts to test properly.
+4. **Account deletion:** use a disposable account containing profile media, portfolio media, application work samples, active jobs/applications, commission records, messages, and reports. Verify both the deleted account's cleanup and the surviving participant's retained history. The Edge Function is multi-step and not transactionally rolled back if a later operation fails.
+5. **Security and privacy:** verify RLS and Storage policies against the live database with anonymous, unrelated authenticated, participant, owner, and moderator identities. Source inspection cannot substitute for these tests.
+6. **Mobile verification:** test the complete user journeys in a real mobile browser, including uploads, modal scrolling, navigation, messaging, and signed-media URL refresh.
+
+### Product-scope note
+
+The job board is the primary product direction. Legacy commission workspace and commission marketplace/request code still exists in the application and database. It has not been silently deleted during this audit because removal would affect existing data and user-facing routes. Before public launch, decide whether these legacy surfaces remain available or are formally retired. Do not reintroduce client/creator payment tracking; VUDesk does not process work payments.
+
+### Current conclusion
+
+The source repository is feature-rich, but it is **not possible to certify production readiness from GitHub source access alone**. The next release gate is to confirm migrations 0115–0120 in Supabase, obtain a successful fresh Cloudflare build, and complete role-separated end-to-end tests. Do not label these checks complete until their actual results are recorded.
