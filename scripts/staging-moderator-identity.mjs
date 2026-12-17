@@ -28,11 +28,11 @@ if (verifyError || !verified.user || verified.user.id !== data.user.id) {
 
 const { data: isModerator, error: moderatorError } = await client.rpc('is_vudesk_moderator')
 if (moderatorError) throw new Error(`Could not verify moderator allowlist status: ${moderatorError.message}`)
-if (isModerator !== false) {
-  throw new Error('The new test identity already has moderator privileges; stop and inspect staging before proceeding.')
+if (isModerator !== true) {
+  throw new Error('The approved staging moderator identity is not present in the moderator allowlist.')
 }
 
 console.log('PASS: third staging identity authenticated successfully.')
-console.log('PASS: third staging identity currently has NO moderator privileges.')
+console.log('PASS: approved third staging identity has moderator privileges.')
 console.log(`STAGING_MODERATOR_TEST_USER_ID=${data.user.id}`)
 await client.auth.signOut()
