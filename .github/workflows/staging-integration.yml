@@ -25,6 +25,8 @@ jobs:
       STAGING_USER_A_PASSWORD: ${{ secrets.STAGING_USER_A_PASSWORD }}
       STAGING_USER_B_EMAIL: ${{ secrets.STAGING_USER_B_EMAIL }}
       STAGING_USER_B_PASSWORD: ${{ secrets.STAGING_USER_B_PASSWORD }}
+      STAGING_USER_C_EMAIL: ${{ secrets.STAGING_MODERATOR_EMAIL }}
+      STAGING_USER_C_PASSWORD: ${{ secrets.STAGING_MODERATOR_PASSWORD }}
       STAGING_RUN_REPORT_TESTS: 'false'
     steps:
       - name: Check out staging
@@ -42,6 +44,8 @@ jobs:
           test -n "$STAGING_USER_A_PASSWORD" || { echo "::error::Missing STAGING_USER_A_PASSWORD"; exit 1; }
           test -n "$STAGING_USER_B_EMAIL" || { echo "::error::Missing STAGING_USER_B_EMAIL"; exit 1; }
           test -n "$STAGING_USER_B_PASSWORD" || { echo "::error::Missing STAGING_USER_B_PASSWORD"; exit 1; }
+          test -n "$STAGING_USER_C_EMAIL" || { echo "::error::Missing third unrelated staging test identity email"; exit 1; }
+          test -n "$STAGING_USER_C_PASSWORD" || { echo "::error::Missing third unrelated staging test identity password"; exit 1; }
           node -e "const u = new URL(process.env.VITE_SUPABASE_URL); if (u.hostname !== 'hlynmdrdvwtybeuhkpvb.supabase.co' || u.protocol !== 'https:') process.exit(1)"
 
       - name: Set up Node.js
