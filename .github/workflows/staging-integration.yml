@@ -4,6 +4,8 @@ on:
   push:
     branches:
       - staging
+  schedule:
+    - cron: '0 8 * * *'
   workflow_dispatch:
 
 permissions:
@@ -28,6 +30,7 @@ jobs:
       STAGING_USER_B_PASSWORD: ${{ secrets.STAGING_USER_B_PASSWORD }}
       STAGING_MODERATOR_EMAIL: ${{ secrets.STAGING_MODERATOR_EMAIL }}
       STAGING_MODERATOR_PASSWORD: ${{ secrets.STAGING_MODERATOR_PASSWORD }}
+      STAGING_RUN_REPORT_TESTS: ${{ github.event_name != 'push' }}
     steps:
       - name: Check out staging
         uses: actions/checkout@v4
@@ -78,6 +81,7 @@ jobs:
         run: npm run test:staging-workflows
 
       - name: Verify moderator report review and account actions
+        if: github.event_name != 'push'
         run: npm run test:staging-moderation
 
       - name: Upload Playwright report when tests fail
