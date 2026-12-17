@@ -140,7 +140,7 @@ async function clearTestPairBlock(userA, userB) {
   }
 }
 
-async function assertJobAndApplicationWorkflow(userA, userB) {
+async function assertJobAndApplicationWorkflow(userA, userB, userC) {
   let jobId
   try {
     const { data: job, error: jobError } = await userA.client
@@ -274,6 +274,18 @@ async function assertJobAndApplicationWorkflow(userA, userB) {
     }
     console.log('PASS application privacy: applicant and related poster can read the application.')
 
+    const privateApplicationChecks = [
+      ['application row', () => userC.client.from('job_applications').select('id').eq('id', application.id).maybeSingle()],
+      ['application links', () => userC.client.from('job_application_links').select('id').eq('application_id', application.id)],
+      ['application status history', () => userC.client.from('job_application_status_events').select('id').eq('application_id', application.id)],
+    ]
+    for (const [label, query] of privateApplicationChecks) {
+      const { data, error } = await query()
+      if (error) throw new Error(`Unrelated user application privacy query failed for ${label}: ${error.message}`)
+      assert(Array.isArray(data) ? data.length === 0 : data === null, `Unrelated user can read private ${label}.`)
+      console.log(`PASS application privacy: unrelated account cannot read ${label}.`)
+    }
+
     const { error: applicantDecisionError } = await userB.client
       .from('job_applications')
       .update({ status: 'declined' })
@@ -298,6 +310,29 @@ async function assertJobAndApplicationWorkflow(userA, userB) {
       throw new Error(`Application conversation could not be started: ${conversationError?.message ?? 'no conversation id'}`)
     }
     console.log('PASS conversation access: applicant can start the linked conversation.')
+
+    const { data: outsiderConversation, error: outsiderConversationError } = await userC.client
+      .from('conversations')
+      .select('id')
+      .eq('id', conversationId)
+      .maybeSingle()
+    if (outsiderConversationError) throw new Error(`Unrelated conversation lookup failed: ${outsiderConversationError.message}`)
+    assert(!outsiderConversation, 'An unrelated user was able to read a private conversation.')
+
+    const { data: outsiderMessages, error: outsiderMessagesError } = await userC.client
+      .from('conversation_messages')
+      .select('id')
+      .eq('conversation_id', conversationId)
+    if (outsiderMessagesError) throw new Error(`Unrelated message lookup failed: ${outsiderMessagesError.message}`)
+    assert(!outsiderMessages || outsiderMessages.length === 0, 'An unrelated user was able to read private conversation messages.')
+
+    const { data: outsiderConversationLinks, error: outsiderLinksError } = await userC.client
+      .from('conversation_applications')
+      .select('conversation_id')
+      .eq('conversation_id', conversationId)
+    if (outsiderLinksError) throw new Error(`Unrelated conversation-link lookup failed: ${outsiderLinksError.message}`)
+    assert(!outsiderConversationLinks || outsiderConversationLinks.length === 0, 'An unrelated user was able to read a private conversation/application link.')
+    console.log('PASS conversation privacy: unrelated account cannot read the conversation, messages or application link.')
 
     const { data: firstMessage, error: firstMessageError } = await userA.client
       .from('conversation_messages')
@@ -375,24 +410,27 @@ async function assertJobAndApplicationWorkflow(userA, userB) {
   }
 }
 
-const [userA, userB] = await Promise.all([
+const [userA, userB, userC] = await Promise.all([
   signIn('User A', 'STAGING_USER_A_EMAIL', 'STAGING_USER_A_PASSWORD'),
   signIn('User B', 'STAGING_USER_B_EMAIL', 'STAGING_USER_B_PASSWORD'),
+  signIn('User C (unrelated account)', 'STAGING_USER_C_EMAIL', 'STAGING_USER_C_PASSWORD'),
 ])
 
-assert(userA.user.id !== userB.user.id, 'The two staging test identities must be different accounts.')
+assert(new Set([userA.user.id, userB.user.id, userC.user.id]).size === 3, 'All three staging test identities must be different accounts.')
 
 try {
   await assertOrdinaryUserCannotModerate(userA, 'User A moderation boundary')
   await assertOrdinaryUserCannotModerate(userB, 'User B moderation boundary')
-  await assertHiddenProfileIsPrivate(userA, userB, 'User A profile isolation')
-  await assertHiddenProfileIsPrivate(userB, userA, 'User B profile isolation')
-  await assertJobAndApplicationWorkflow(userA, userB)
+  await assertOrdinaryUserCannotModerate(userC, 'User C moderation boundary')
+  await assertHiddenProfileIsPrivate(userA, userC, 'User A profile isolation')
+  await assertHiddenProfileIsPrivate(userB, userC, 'User B profile isolation')
+  await assertJobAndApplicationWorkflow(userA, userB, userC)
 } finally {
   await Promise.all([
     userA.client.auth.signOut(),
     userB.client.auth.signOut(),
+    userC.client.auth.signOut(),
   ])
 }
 
-console.log('Authenticated staging identity, profile privacy, job, application, messaging and blocking checks passed.')
+console.log('Authenticated staging identity, profile privacy, private application/conversation isolation, job, application, messaging and blocking checks passed.')
