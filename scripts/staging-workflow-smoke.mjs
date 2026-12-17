@@ -39,6 +39,45 @@ async function signIn(label, emailName, passwordName) {
   return { client, user: data.user }
 }
 
+async function assertOrdinaryUserCannotModerate(account, label) {
+  const { data: moderator, error: moderatorError } = await account.client.rpc('is_vudesk_moderator')
+  if (moderatorError) throw new Error(`${label}: moderator check failed: ${moderatorError.message}`)
+  assert(moderator === false, `${label}: ordinary staging test account unexpectedly has moderator privileges.`)
+
+  const deniedCalls = [
+    ['report queue', () => account.client.rpc('get_vudesk_moderation_reports', { p_limit: 1, p_offset: 0 })],
+    ['active suspensions', () => account.client.rpc('get_vudesk_active_suspensions')],
+    ['report context', () => account.client.rpc('get_vudesk_report_context', { p_report_id: '00000000-0000-0000-0000-000000000000' })],
+    ['report resolution', () => account.client.rpc('resolve_vudesk_report', {
+      p_report_id: '00000000-0000-0000-0000-000000000000',
+      p_status: 'dismissed',
+      p_moderator_notes: null,
+      p_action: 'none',
+      p_suspend_days: null,
+    })],
+    ['account reinstatement', () => account.client.rpc('reinstate_vudesk_user', {
+      p_suspension_id: '00000000-0000-0000-0000-000000000000',
+      p_moderator_notes: null,
+    })],
+  ]
+
+  for (const [name, invoke] of deniedCalls) {
+    const { error } = await invoke()
+    assert(!!error, `${label}: ordinary user was allowed to access moderator-only ${name}.`)
+    console.log(`PASS ${label}: moderator-only ${name} is denied.`)
+  }
+
+  for (const table of ['moderators', 'moderation_actions']) {
+    const { error } = await account.client.from(table).select('*').limit(1)
+    assert(!!error, `${label}: ordinary user was able to read the restricted ${table} table.`)
+    console.log(`PASS ${label}: direct read of restricted ${table} is denied.`)
+  }
+
+  const { error: reportReadError } = await account.client.from('reports').select('*').limit(1)
+  assert(!!reportReadError, `${label}: ordinary user was able to read the private reports table directly.`)
+  console.log(`PASS ${label}: direct report-table reads are denied.`)
+}
+
 async function assertHiddenProfileIsPrivate(owner, viewer, label) {
   const { data: original, error: readError } = await owner.client
     .from('profiles')
@@ -288,6 +327,8 @@ const [userA, userB] = await Promise.all([
 assert(userA.user.id !== userB.user.id, 'The two staging test identities must be different accounts.')
 
 try {
+  await assertOrdinaryUserCannotModerate(userA, 'User A moderation boundary')
+  await assertOrdinaryUserCannotModerate(userB, 'User B moderation boundary')
   await assertHiddenProfileIsPrivate(userA, userB, 'User A profile isolation')
   await assertHiddenProfileIsPrivate(userB, userA, 'User B profile isolation')
   await assertJobAndApplicationWorkflow(userA, userB)
