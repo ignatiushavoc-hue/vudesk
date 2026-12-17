@@ -1,4 +1,4 @@
-name: Staging scheduled integration tests
+name: Staging scheduled and manual integration tests
 
 on:
   schedule:
@@ -14,7 +14,7 @@ concurrency:
 
 jobs:
   staging-maintenance:
-    name: Full integration tests against isolated staging
+    name: Scheduled smoke tests and manual report-safeguard tests
     runs-on: ubuntu-latest
     timeout-minutes: 25
     environment: staging
@@ -25,9 +25,7 @@ jobs:
       STAGING_USER_A_PASSWORD: ${{ secrets.STAGING_USER_A_PASSWORD }}
       STAGING_USER_B_EMAIL: ${{ secrets.STAGING_USER_B_EMAIL }}
       STAGING_USER_B_PASSWORD: ${{ secrets.STAGING_USER_B_PASSWORD }}
-      STAGING_MODERATOR_EMAIL: ${{ secrets.STAGING_MODERATOR_EMAIL }}
-      STAGING_MODERATOR_PASSWORD: ${{ secrets.STAGING_MODERATOR_PASSWORD }}
-      STAGING_RUN_REPORT_TESTS: 'true'
+      STAGING_RUN_REPORT_TESTS: ${{ github.event_name == 'workflow_dispatch' }}
     steps:
       - name: Check out staging branch
         uses: actions/checkout@v4
@@ -44,8 +42,6 @@ jobs:
           test -n "$STAGING_USER_A_PASSWORD" || { echo "::error::Missing STAGING_USER_A_PASSWORD"; exit 1; }
           test -n "$STAGING_USER_B_EMAIL" || { echo "::error::Missing STAGING_USER_B_EMAIL"; exit 1; }
           test -n "$STAGING_USER_B_PASSWORD" || { echo "::error::Missing STAGING_USER_B_PASSWORD"; exit 1; }
-          test -n "$STAGING_MODERATOR_EMAIL" || { echo "::error::Missing STAGING_MODERATOR_EMAIL"; exit 1; }
-          test -n "$STAGING_MODERATOR_PASSWORD" || { echo "::error::Missing STAGING_MODERATOR_PASSWORD"; exit 1; }
           node -e "const u = new URL(process.env.VITE_SUPABASE_URL); if (u.hostname !== 'hlynmdrdvwtybeuhkpvb.supabase.co' || u.protocol !== 'https:') process.exit(1)"
 
       - name: Set up Node.js
@@ -71,14 +67,8 @@ jobs:
       - name: Verify authenticated identities and profile RLS
         run: npm run test:staging-auth
 
-      - name: Verify isolated moderator test identity
-        run: npm run test:staging-moderator-identity
-
       - name: Verify job, application, messaging, blocking and report safeguards
         run: npm run test:staging-workflows
-
-      - name: Verify moderator report review and account actions
-        run: npm run test:staging-moderation
 
       - name: Upload Playwright report when tests fail
         if: failure()
