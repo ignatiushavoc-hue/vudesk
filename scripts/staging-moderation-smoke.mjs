@@ -33,11 +33,15 @@ async function signIn(label, emailName, passwordName) {
   return { db, user: data.user }
 }
 
-const [moderator, reporter, target] = await Promise.all([
+const [moderator, target] = await Promise.all([
   signIn('Moderator', 'STAGING_MODERATOR_EMAIL', 'STAGING_MODERATOR_PASSWORD'),
-  signIn('Reporter', 'STAGING_USER_B_EMAIL', 'STAGING_USER_B_PASSWORD'),
   signIn('Target', 'STAGING_USER_A_EMAIL', 'STAGING_USER_A_PASSWORD'),
 ])
+// Use the isolated moderator test identity as the moderation-fixture reporter.
+// The ordinary-user workflow suite separately verifies report submission and
+// its safeguards. This prevents repeated moderator test runs from exhausting
+// the ordinary test user's five-reports-per-24-hours allowance.
+const reporter = moderator
 
 let testJobId
 let reportIds = []
