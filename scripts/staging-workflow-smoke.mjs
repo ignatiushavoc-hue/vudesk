@@ -158,6 +158,58 @@ async function assertJobAndApplicationWorkflow(userA, userB) {
     jobId = job.id
     console.log('PASS job creation: poster can publish an open staging listing.')
 
+    const reportDetails = `[AUTOMATED STAGING REPORT TEST] Reporter-side validation for job ${jobId}. Do not action; retained as an audit fixture.`
+    const { error: reportError } = await userB.client
+      .from('reports')
+      .insert({
+        reporter_id: userB.user.id,
+        target_type: 'job',
+        target_id: jobId,
+        reason: 'other',
+        details: reportDetails,
+        status: 'dismissed',
+        moderator_notes: 'CLIENT MUST NOT SET THIS',
+        target_user_id: userB.user.id,
+      })
+    if (reportError) throw new Error(`A valid report submission failed: ${reportError.message}`)
+    console.log('PASS report submission: another user can submit a report against a valid job; database trigger controls report state and target identity.')
+
+    const { error: duplicateReportError } = await userB.client
+      .from('reports')
+      .insert({
+        reporter_id: userB.user.id,
+        target_type: 'job',
+        target_id: jobId,
+        reason: 'spam',
+        details: 'Duplicate report must be rejected.',
+      })
+    assert(!!duplicateReportError, 'The same user was able to report the same target twice within 24 hours.')
+    console.log('PASS duplicate protection: repeat reports against the same target are rejected.')
+
+    const { error: forgedReporterError } = await userB.client
+      .from('reports')
+      .insert({
+        reporter_id: userA.user.id,
+        target_type: 'job',
+        target_id: jobId,
+        reason: 'other',
+        details: 'Forged reporter identity must be rejected.',
+      })
+    assert(!!forgedReporterError, 'A user was able to submit a report under another account identity.')
+    console.log('PASS report identity: users cannot submit reports as another account.')
+
+    const { error: selfReportError } = await userA.client
+      .from('reports')
+      .insert({
+        reporter_id: userA.user.id,
+        target_type: 'job',
+        target_id: jobId,
+        reason: 'other',
+        details: 'Self-report must be rejected.',
+      })
+    assert(!!selfReportError, 'A user was able to report their own job.')
+    console.log('PASS report ownership: users cannot report their own content.')
+
     const { data: applicantJob, error: applicantJobError } = await userB.client
       .from('jobs')
       .select('id')
