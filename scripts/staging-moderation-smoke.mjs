@@ -67,16 +67,34 @@ try {
   console.log('PASS: disposable moderation test listing created.')
 
   async function submitReport(targetType, targetId, details) {
-    const { data, error } = await reporter.db.from('reports').insert({
+    // The reports table intentionally denies direct SELECT, including after INSERT.
+    // Submit without requesting a returned row, then resolve its ID through the
+    // moderator-only queue using the unique details value for this test fixture.
+    const { error } = await reporter.db.from('reports').insert({
       reporter_id: reporter.user.id,
       target_type: targetType,
       target_id: targetId,
       reason: 'other',
       details,
-    }).select('id').single()
-    if (error || !data) throw new Error(`Could not submit staging ${targetType} report: ${error?.message ?? 'no row returned'}`)
-    reportIds.push(data.id)
-    return data.id
+    })
+    if (error) throw new Error(`Could not submit staging ${targetType} report: ${error.message}`)
+
+    const { data: reports, error: queueError } = await moderator.db.rpc('get_vudesk_moderation_reports', {
+      p_limit: 200,
+      p_offset: 0,
+    })
+    if (queueError) throw new Error(`Could not locate submitted staging report in moderator queue: ${queueError.message}`)
+    const submitted = reports?.find(report =>
+      report.reporter_id === reporter.user.id &&
+      report.target_type === targetType &&
+      report.target_id === targetId &&
+      report.details === details
+    )
+    if (!submitted?.id) {
+      throw new Error(`Submitted staging ${targetType} report was not found in the first moderator queue page.`)
+    }
+    reportIds.push(submitted.id)
+    return submitted.id
   }
 
   const jobReportId = await submitReport('job', testJobId, 'Automated staging fixture: test moderator review and dismissal.')
