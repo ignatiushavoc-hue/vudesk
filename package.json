@@ -11,7 +11,8 @@
     "test:staging": "node scripts/staging-smoke.mjs",
     "test:staging-auth": "node scripts/staging-auth-smoke.mjs",
     "test:staging-workflows": "node scripts/staging-workflow-smoke.mjs",
-    "test:staging-moderator-identity": "node scripts/staging-moderator-identity.mjs"
+    "test:staging-moderator-identity": "node scripts/staging-moderator-identity.mjs",
+    "test:staging-moderation": "node scripts/staging-moderation-smoke.mjs"
   },
   "dependencies": {
     "@vitejs/plugin-react": "^4.3.4",
