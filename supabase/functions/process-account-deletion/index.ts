@@ -12,8 +12,28 @@ const allowedOrigins = new Set([
 
 function corsHeaders(req: Request) {
   const origin = req.headers.get("Origin") ?? "";
+  let allowedOrigin = allowedOrigins.has(origin) ? origin : "https://vudesk.pages.dev";
+
+  // Cloudflare Pages preview deployments use one subdomain under
+  // vudesk.pages.dev (for example, <commit>.vudesk.pages.dev). Allow those
+  // previews so the isolated staging app can exercise account deletion.
+  // Do not allow arbitrary origins or nested subdomains.
+  if (!allowedOrigins.has(origin)) {
+    try {
+      const parsed = new URL(origin);
+      if (
+        parsed.protocol === "https:" &&
+        /^[a-z0-9-]+\\.vudesk\\.pages\\.dev$/i.test(parsed.hostname)
+      ) {
+        allowedOrigin = origin;
+      }
+    } catch {
+      // Keep the production fallback for malformed or untrusted origins.
+    }
+  }
+
   return {
-    "Access-Control-Allow-Origin": allowedOrigins.has(origin) ? origin : "https://vudesk.pages.dev",
+    "Access-Control-Allow-Origin": allowedOrigin,
     "Access-Control-Allow-Headers": "authorization, apikey, content-type, x-client-info",
     "Access-Control-Allow-Methods": "POST, OPTIONS",
     "Vary": "Origin",
