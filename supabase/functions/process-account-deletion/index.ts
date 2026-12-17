@@ -23,7 +23,7 @@ function corsHeaders(req: Request) {
       const parsed = new URL(origin);
       if (
         parsed.protocol === "https:" &&
-        /^[a-z0-9-]+\\.vudesk\\.pages\\.dev$/i.test(parsed.hostname)
+        /^[a-z0-9-]+\.vudesk\.pages\.dev$/i.test(parsed.hostname)
       ) {
         allowedOrigin = origin;
       }
