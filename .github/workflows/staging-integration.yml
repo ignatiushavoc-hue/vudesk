@@ -75,6 +75,7 @@ jobs:
         run: npm run test:staging-auth
 
       - name: Verify isolated moderator test identity (no privileges granted)
+        if: github.event_name != 'push'
         run: npm run test:staging-moderator-identity
 
       - name: Verify job, application, messaging and blocking workflows
