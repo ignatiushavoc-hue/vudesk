@@ -1,0 +1,90 @@
+name: Staging scheduled integration tests
+
+on:
+  schedule:
+    - cron: '0 8 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: vudesk-staging-maintenance
+  cancel-in-progress: false
+
+jobs:
+  staging-maintenance:
+    name: Full integration tests against isolated staging
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    environment: staging
+    env:
+      VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
+      VITE_SUPABASE_PUBLISHABLE_KEY: ${{ secrets.VITE_SUPABASE_PUBLISHABLE_KEY }}
+      STAGING_USER_A_EMAIL: ${{ secrets.STAGING_USER_A_EMAIL }}
+      STAGING_USER_A_PASSWORD: ${{ secrets.STAGING_USER_A_PASSWORD }}
+      STAGING_USER_B_EMAIL: ${{ secrets.STAGING_USER_B_EMAIL }}
+      STAGING_USER_B_PASSWORD: ${{ secrets.STAGING_USER_B_PASSWORD }}
+      STAGING_MODERATOR_EMAIL: ${{ secrets.STAGING_MODERATOR_EMAIL }}
+      STAGING_MODERATOR_PASSWORD: ${{ secrets.STAGING_MODERATOR_PASSWORD }}
+      STAGING_RUN_REPORT_TESTS: 'true'
+    steps:
+      - name: Check out staging branch
+        uses: actions/checkout@v4
+        with:
+          ref: staging
+
+      - name: Validate staging configuration and test identities
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -n "$VITE_SUPABASE_URL" || { echo "::error::Missing VITE_SUPABASE_URL"; exit 1; }
+          test -n "$VITE_SUPABASE_PUBLISHABLE_KEY" || { echo "::error::Missing VITE_SUPABASE_PUBLISHABLE_KEY"; exit 1; }
+          test -n "$STAGING_USER_A_EMAIL" || { echo "::error::Missing STAGING_USER_A_EMAIL"; exit 1; }
+          test -n "$STAGING_USER_A_PASSWORD" || { echo "::error::Missing STAGING_USER_A_PASSWORD"; exit 1; }
+          test -n "$STAGING_USER_B_EMAIL" || { echo "::error::Missing STAGING_USER_B_EMAIL"; exit 1; }
+          test -n "$STAGING_USER_B_PASSWORD" || { echo "::error::Missing STAGING_USER_B_PASSWORD"; exit 1; }
+          test -n "$STAGING_MODERATOR_EMAIL" || { echo "::error::Missing STAGING_MODERATOR_EMAIL"; exit 1; }
+          test -n "$STAGING_MODERATOR_PASSWORD" || { echo "::error::Missing STAGING_MODERATOR_PASSWORD"; exit 1; }
+          node -e "const u = new URL(process.env.VITE_SUPABASE_URL); if (u.hostname !== 'hlynmdrdvwtybeuhkpvb.supabase.co' || u.protocol !== 'https:') process.exit(1)"
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install dependencies
+        run: npm install --no-audit --no-fund
+
+      - name: Build VUDesk with staging-only configuration
+        run: npm run build
+
+      - name: Install Chromium for Playwright
+        run: npx playwright install --with-deps chromium
+
+      - name: Run desktop and mobile browser smoke tests
+        run: npm run test:e2e
+
+      - name: Verify anonymous staging database reads
+        run: npm run test:staging
+
+      - name: Verify authenticated identities and profile RLS
+        run: npm run test:staging-auth
+
+      - name: Verify isolated moderator test identity
+        run: npm run test:staging-moderator-identity
+
+      - name: Verify job, application, messaging, blocking and report safeguards
+        run: npm run test:staging-workflows
+
+      - name: Verify moderator report review and account actions
+        run: npm run test:staging-moderation
+
+      - name: Upload Playwright report when tests fail
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: staging-playwright-report
+          path: playwright-report/
+          if-no-files-found: ignore
+          retention-days: 7
