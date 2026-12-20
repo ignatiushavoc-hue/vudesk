@@ -22,7 +22,7 @@ function Privacy() {
     <h2>1. Who operates VUDesk</h2>
     <p>VUDesk is an independent platform for the IMVU creative community. It helps adults discover creative job opportunities, present portfolios, apply for listings and communicate with other members. VUDesk is not affiliated with or endorsed by IMVU.</p>
     <p><strong>Data controller/operator:</strong> [INSERT THE FULL LEGAL NAME OF THE PERSON OR ENTITY OPERATING VUDESK].</p>
-    <p><strong>Privacy contact:</strong> [INSERT A MONITORED PRIVACY EMAIL ADDRESS AND, WHERE REQUIRED, A BUSINESS/POSTAL ADDRESS]. These details must be completed before launch.</p>
+    <p><strong>Privacy contact:</strong> vudesk.contact@gmail.com (privacy contact). The operator's business/postal address, where required, must still be added before launch. These details must be completed before launch.</p>
     <h2>2. Information we handle</h2>
     <ul>
       <li><strong>Account information:</strong> email address, display name, IMVU username, authentication identifiers and account settings.</li>
@@ -79,7 +79,7 @@ function Terms() {
     <h2>10. Suspension and termination</h2>
     <p>You may stop using VUDesk and request account deletion through the available account controls. We may suspend or terminate access for serious or repeated violations, security risks or legal requirements. Certain records may be retained where legally permitted or required.</p>
     <h2>11. Changes and contact</h2>
-    <p>We may update these Terms as the platform changes. Continued use after an updated effective date may constitute acceptance only where permitted by applicable law and after any required notice or consent. Operator: [INSERT LEGAL NAME]. Contact: [INSERT WORKING SUPPORT/LEGAL CONTACT]. Governing law and dispute venue: [COMPLETE AFTER LEGAL REVIEW].</p>
+    <p>We may update these Terms as the platform changes. Continued use after an updated effective date may constitute acceptance only where permitted by applicable law and after any required notice or consent. Operator: [INSERT LEGAL NAME]. Contact: vudesk.contact@gmail.com. Governing law and dispute venue: [COMPLETE AFTER LEGAL REVIEW].</p>
   </>
 }
 
@@ -98,7 +98,7 @@ function Copyright() {
     <p>Reports are sent to the moderation team for review. A report is not an automatic finding of infringement and does not guarantee removal.</p>
     <h2>3. Formal copyright notices</h2>
     <p>A formal notice should identify the copyrighted work, identify the exact VUDesk material and its location, provide the reporting person's contact information, explain their ownership or authority to act, include a good-faith statement and a statement that the notice is accurate and authorized, and include the signature required by applicable law.</p>
-    <p>Send formal notices to: [INSERT A MONITORED COPYRIGHT/LEGAL EMAIL ADDRESS]. The operator must verify this address and publish a postal address and any designated-agent information required for the jurisdictions in which it operates. Until then, this draft does not provide a complete formal-notice channel.</p>
+    <p>Send formal notices to: vudesk.contact@gmail.com. The operator must verify this address and publish a postal address and any designated-agent information required for the jurisdictions in which it operates. Until then, this draft does not provide a complete formal-notice channel.</p>
     <h2>4. Review and action</h2>
     <p>VUDesk may request more information, restrict access to disputed material while reviewing a credible notice, notify the uploader where appropriate, restore material if a report is unsupported, and take action against repeat or deliberate infringement. We will follow applicable law and avoid treating an unverified accusation as proof.</p>
     <h2>5. Counter-notices and disputes</h2>
