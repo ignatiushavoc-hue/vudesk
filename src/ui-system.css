@@ -1,0 +1,86 @@
+/* Shared typography and component rules. Manrope leads, DM Sans handles UI. */
+:root {
+  --display-font: 'Manrope', Arial, sans-serif;
+  --body-font: 'DM Sans', Arial, sans-serif;
+  --metadata-font: var(--body-font);
+  --type-body: 400;
+  --type-label: 600;
+  --type-heading: 700;
+  --type-display: 800;
+  --radius-card: 16px;
+  --radius-field: 12px;
+  --radius-control: 12px;
+  --action-radius: var(--radius-control);
+}
+
+:root[data-theme="light"] { --accent-ink: #fff; }
+
+body {
+  font-family: var(--body-font);
+  font-weight: var(--type-body);
+}
+
+.workspace-shell :is(h1, h2, h3) {
+  font-family: var(--display-font);
+  font-weight: var(--type-heading);
+}
+.workspace-shell :is(.hero-copy h1, .discovery-intro h1) {
+  font-weight: var(--type-display);
+}
+
+/* Legacy screens share the same control typography and corner geometry. */
+.workspace-shell :is(button, .workspace-nav-item, .footer-main nav a) {
+  font-family: var(--body-font);
+  font-weight: var(--type-label);
+}
+.workspace-shell :is(.landing-primary, .landing-secondary, .post-button,
+  .auth-submit, .outline-button, .sign-in-button, .messages-send-button,
+  .section-link, .text-link, .workspace-nav-item, .mobile-filter-toggle) {
+  font-size: 14px;
+  font-weight: var(--type-label);
+  line-height: 1.3;
+}
+.workspace-shell :is(.landing-primary, .landing-secondary, .post-button,
+  .auth-submit, .outline-button, .sign-in-button, .messages-send-button,
+  .section-link, .themed-select-trigger) {
+  border-radius: var(--radius-control) !important;
+}
+.workspace-shell :is(.landing-primary, .post-button, .auth-submit, .messages-send-button) {
+  color: var(--accent-ink);
+}
+.workspace-shell :is(.workspace-post, .workspace-nav-item) {
+  border-radius: var(--radius-control) !important;
+}
+.workspace-shell :is(input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
+  textarea, .themed-select-trigger) {
+  border-radius: var(--radius-field);
+  font-family: var(--body-font);
+}
+
+/* One card surface for content that needs a boundary. */
+.workspace-shell :is(.job-row, .talent-row, .commission-card, .application-card,
+  .hero-visual-frame, .empty-results) {
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-card);
+  background-color: var(--bg-surface);
+}
+.workspace-shell :is(.job-list, .talent-grid, .landing-guide) > * {
+  min-width: 0;
+}
+.workspace-shell :is(.job-row, .talent-row) :is(h2, h3, p) {
+  overflow-wrap: anywhere;
+}
+.workspace-shell :is(.hero-kicker, .section-index, .hero-visual-meta) {
+  font-family: var(--body-font);
+  font-weight: var(--type-label);
+  letter-spacing: .04em;
+}
+.screen-loading {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 160px;
+  color: var(--text-muted);
+  font: 600 14px/1.5 var(--body-font);
+}

@@ -1,24 +1,31 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
 import type { Session } from '@supabase/supabase-js'
-import AuthScreen from './AuthScreen'
 import WorkspaceSidebar from './WorkspaceSidebar'
 import SiteFooter from './SiteFooter'
 import { legacyPage, pageFromPath, pagePath } from './routes'
 import LoadingSplash from './LoadingSplash'
-import ApplicationsDashboard from './ApplicationsDashboard'
-import MessagingInbox from './MessagingInbox'
-import CommissionWorkspace from './CommissionWorkspace'
-import CommissionMarketplace from './CommissionMarketplace'
-import ModerationDashboard from './ModerationDashboard'
-import PortfolioManager, { CreatorPortfolio } from './PortfolioManager'
-import ReportDialog from './ReportDialog'
 import ThemedSelect from './ThemedSelect'
 import DiscoveryArtwork from './DiscoveryArtwork'
 import LandingPage, { VUMark } from './LandingPage'
 import { supabase } from './lib/supabase'
 import { profileMediaPath, signProfileAvatar, signProfileAvatars } from './lib/profileMedia'
 import { ArrowUpRight, Search, SlidersHorizontal, BriefcaseBusiness, Plus, X, ChevronLeft, ChevronRight, Clock3, MessageCircle, RefreshCw } from 'lucide-react'
+
+// Load workspace screens only when they are opened.
+const AuthScreen = lazy(() => import('./AuthScreen'))
+const ApplicationsDashboard = lazy(() => import('./ApplicationsDashboard'))
+const MessagingInbox = lazy(() => import('./MessagingInbox'))
+const CommissionWorkspace = lazy(() => import('./CommissionWorkspace'))
+const CommissionMarketplace = lazy(() => import('./CommissionMarketplace'))
+const ModerationDashboard = lazy(() => import('./ModerationDashboard'))
+const PortfolioManager = lazy(() => import('./PortfolioManager'))
+const CreatorPortfolio = lazy(() => import('./PortfolioManager').then(module => ({ default: module.CreatorPortfolio })))
+const ReportDialog = lazy(() => import('./ReportDialog'))
+
+function ScreenLoading() {
+  return <div className="screen-loading" role="status"><span className="button-spinner" aria-hidden="true"/> Loading…</div>
+}
 
 type Job = {
   id: string; poster_id: string; title: string; category: string
@@ -566,6 +573,7 @@ export default function App() {
       </div>
     </div>}
     <main className={`site-main${page === 'messages' ? ' messages-main' : ''}${page === 'home' ? ' home-main' : ''}`}>
+      <Suspense fallback={<ScreenLoading/>}>
       {page === 'home' && <LandingPage creators={profiles} loading={loading} creatorsError={profilesError}
         onRetry={() => setDirectoryAttempt(value => value + 1)} signedIn={Boolean(session)}
         onCreators={() => { setSearch(''); setPage('talent') }}
@@ -629,6 +637,7 @@ export default function App() {
         {!loading && profiles.length < profilesTotal && <div className="pagination"><span>Showing {profiles.length} of {profilesTotal} public profiles</span><button type="button" disabled={profilesLoadingMore} onClick={() => void loadMoreProfiles()}>{profilesLoadingMore ? 'Loading…' : 'Load more creators'}</button></div>}
       </section> : null}
       {page === 'jobs' && talent.length > 0 && <section className="results-section talent-preview-section"><div className="results-heading"><div><h2>Discover creators</h2><span>Discover creators from IMVU</span></div><button className="text-link" onClick={() => setPage('talent')}>View all creators</button></div><div className="talent-list">{talent.slice(0,5).map(person => <article className="talent-row" key={person.id} role="button" tabIndex={0} onClick={() => setSelectedCreator(person)} onKeyDown={event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); setSelectedCreator(person) } }}><div className={`talent-avatar availability-${person.availability || 'available'}`} title={person.availability === 'limited' ? 'Limited availability' : person.availability === 'unavailable' ? 'Unavailable' : 'Available'} aria-label={`Availability: ${person.availability || 'available'}`}>{person.avatar_url ? <img src={person.avatar_url} alt=""/> : (person.display_name || 'U').slice(0,1).toUpperCase()}<span className="availability-indicator" aria-hidden="true"/></div><div className="talent-info"><h3>{person.display_name || 'IMVU member'} <span>@{person.imvu_username || 'username'}</span></h3><p>{person.bio || 'No bio added yet.'}</p><div className="skill-tags">{(person.specialties ?? []).slice(0,4).map(skill => <span key={skill}>{skill}</span>)}</div></div></article>)}</div></section>}
+      </Suspense>
     </main>
     {page !== 'messages' && page !== 'commissions' && <SiteFooter onNavigate={destination => {
       setPage(destination); setPageNumber(1); setSearch('')
