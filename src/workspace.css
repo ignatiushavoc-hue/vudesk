@@ -164,9 +164,16 @@
 }
 .auth-drawer-top { display: flex; justify-content: space-between; align-items: center; }
 .auth-drawer-top .vu-mark { color: var(--accent); width: 48px; }
-.auth-in-drawer.auth-screen { min-height: 0; padding: 0; background: transparent; color: var(--text-primary); }
+.auth-in-drawer.auth-screen,
+:root[data-theme="dark"] .auth-in-drawer.auth-screen,
+:root[data-theme="light"] .auth-in-drawer.auth-screen {
+  min-height: 0;
+  padding: 0;
+  background: transparent;
+  color: var(--text-primary);
+}
 .auth-in-drawer .auth-layout { display: block; width: 100%; margin: 16px 0 0; padding: 0; }
-.auth-in-drawer .auth-panel { padding: 0; background: transparent; border: 0; box-shadow: none; }
+.auth-drawer .auth-in-drawer .auth-panel { padding: 0; background: transparent; border: 0; box-shadow: none; }
 .auth-in-drawer .auth-tabs { gap: 8px; padding: 0; background: transparent; }
 .auth-in-drawer .auth-tabs button { min-height: 48px; border: 1px solid var(--border-subtle); border-radius: 999px; font-size: 14px; }
 .auth-in-drawer .auth-tabs button.active { background: var(--bg-raised); color: var(--text-primary); border-color: var(--accent); }
