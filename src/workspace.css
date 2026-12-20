@@ -120,7 +120,7 @@
 .workspace-notifications .notification-menu { position: static; }
 
 /* Pill actions share the original single-pass metallic highlight. */
-:is(.landing-primary, .post-button, .auth-submit, .messages-send-button, .workspace-post, .creator-welcome-action.is-primary) {
+:is(.landing-primary, .post-button, .auth-submit, .messages-send-button, .workspace-post) {
   position: relative;
   isolation: isolate;
   overflow: hidden;
@@ -128,7 +128,7 @@
 }
 .workspace-sidebar .workspace-post { border-radius: 999px; }
 :is(.outline-button, .sign-in-button, .landing-secondary) { border-radius: 999px; }
-:is(.landing-primary, .post-button, .auth-submit, .messages-send-button, .workspace-post, .creator-welcome-action.is-primary)::after {
+:is(.landing-primary, .post-button, .auth-submit, .messages-send-button, .workspace-post)::after {
   content: "";
   position: absolute;
   inset: -35% auto -35% 0;
@@ -139,7 +139,7 @@
   opacity: 0;
 }
 @media (hover: hover) and (prefers-reduced-motion: no-preference) {
-  :is(.landing-primary, .post-button, .auth-submit, .messages-send-button, .workspace-post, .creator-welcome-action.is-primary):not(:disabled):hover::after {
+  :is(.landing-primary, .post-button, .auth-submit, .messages-send-button, .workspace-post):not(:disabled):hover::after {
     animation: metallic-sweep .65s ease-out forwards;
   }
 }
