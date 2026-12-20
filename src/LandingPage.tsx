@@ -95,6 +95,7 @@ export default function LandingPage({ creators, loading, creatorsError, onRetry,
       <div className="section-heading"><div><h2>Featured <em>creators.</em></h2></div>
         <button className="section-link" onClick={onCreators}>View directory <ArrowUpRight size={16}/></button>
       </div>
+      <p className="hero-swipe-hint">Swipe a card to preview its work.</p>
       {creatorsError ? <div className="inspiration-empty" role="status">Creator profiles couldn’t load. <button onClick={onRetry}>Try again</button></div> :
       <div className={`creator-fan ${featured.length < 3 ? 'creator-fan-few' : ''}`} aria-label="Featured creators">
         {featured.length ? featured.map(person =>

@@ -10,7 +10,7 @@ export default function AccountDrawerPresence({ open, onClose, children }: {
   useEffect(() => {
     if (open) { setPresent(true); return }
     if (!present) return
-    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce), (min-width: 768px)').matches
     const timer = window.setTimeout(() => setPresent(false), reduced ? 0 : 280)
     return () => window.clearTimeout(timer)
   }, [open, present])

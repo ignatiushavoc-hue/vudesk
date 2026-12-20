@@ -98,3 +98,11 @@
     }
   }
 }
+
+/* Allow vertical page scrolling while horizontal swipes turn hero cards. */
+.hero-flip-card { touch-action: pan-y pinch-zoom; }
+@media (pointer: coarse) {
+  .landing .hero-swipe-hint { display: block; color: var(--text-muted); font-size: 13px; margin-top: 8px; }
+}
+.hero-swipe-hint { display: none; }
+@media (pointer: coarse) { .landing .hero-swipe-hint { display: block; } }

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { ArrowUpRight, ImageOff } from 'lucide-react'
 import { supabase } from './lib/supabase'
 
@@ -23,6 +23,9 @@ export function CreatorCard({ creator, images, onOpen, heroFlip = false }: {
     creator.availability === 'unavailable' ? 'Unavailable' : 'Available'
   const [failedAvatar, setFailedAvatar] = useState(false)
   const [previewOpen, setPreviewOpen] = useState(false)
+  const gesture = useRef<{ x: number; y: number } | null>(null)
+  const swiped = useRef(false)
+  const pointerType = useRef('')
   const front = <>
     <span className="creator-card-identity">
       <span className="creator-card-avatar">
@@ -47,8 +50,25 @@ export function CreatorCard({ creator, images, onOpen, heroFlip = false }: {
   return <button type="button" className={`creator-card hero-flip-card${previewOpen ? ' preview-open' : ''}`}
     aria-label={previewOpen ? `View ${name} profile` : `Preview ${name}’s work and view profile`}
     onBlur={() => setPreviewOpen(false)} onKeyDown={event => { if (event.key === 'Escape') setPreviewOpen(false) }}
+    onPointerDown={event => {
+      pointerType.current = event.pointerType
+      swiped.current = false
+      gesture.current = event.pointerType === 'touch' ? { x: event.clientX, y: event.clientY } : null
+    }}
+    onPointerCancel={() => { gesture.current = null }}
+    onPointerUp={event => {
+      const start = gesture.current
+      gesture.current = null
+      if (!start || event.pointerType !== 'touch') return
+      const dx = event.clientX - start.x
+      const dy = event.clientY - start.y
+      if (Math.abs(dx) < 44 || Math.abs(dx) < Math.abs(dy) * 1.3) return
+      swiped.current = true
+      setPreviewOpen(current => !current)
+    }}
     onClick={event => {
-      if (event.detail > 0 && window.matchMedia('(hover: none)').matches && !previewOpen) setPreviewOpen(true)
+      if (event.detail > 0 && swiped.current) { swiped.current = false; return }
+      if (event.detail > 0 && pointerType.current === 'touch' && !previewOpen) setPreviewOpen(true)
       else onOpen()
     }}>
     <span className="hero-flip-inner">

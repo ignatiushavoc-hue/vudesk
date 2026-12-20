@@ -86,7 +86,7 @@
     .workspace-shell .workspace-scrim.is-open { transition-delay: 0s; }
   }
 }
-@media (prefers-reduced-motion: no-preference) {
+@media (max-width: 767px) and (prefers-reduced-motion: no-preference) {
   .workspace-shell .auth-drawer { animation: account-slide-in .28s cubic-bezier(.16, 1, .3, 1); }
 }
 @keyframes account-slide-in {
@@ -94,9 +94,9 @@
   to { transform: translateX(0); }
 }
 
-/* Account drawers enter and leave from the right at every viewport width. */
+/* Mobile account drawers enter and leave from the right. */
 .auth-drawer-backdrop.is-closing { pointer-events: none; }
-@media (prefers-reduced-motion: no-preference) {
+@media (max-width: 767px) and (prefers-reduced-motion: no-preference) {
   .workspace-shell .auth-drawer-backdrop { animation: account-backdrop-in .28s ease both; }
   .workspace-shell .auth-drawer-backdrop.is-closing { animation: account-backdrop-out .28s ease both; }
   .workspace-shell .auth-drawer-backdrop.is-closing .auth-drawer {
@@ -115,10 +115,4 @@
   from { transform: translateX(0); }
   to { transform: translateX(100%); }
 }
-@media (min-width: 768px) and (prefers-reduced-motion: no-preference) {
-  .workspace-shell { transition: padding-left .28s cubic-bezier(.16, 1, .3, 1); }
-  .workspace-shell .workspace-sidebar {
-    overflow: hidden;
-    transition: width .28s cubic-bezier(.16, 1, .3, 1);
-  }
-}
+
