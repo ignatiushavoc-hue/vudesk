@@ -78,6 +78,18 @@ Updated README and public Terms draft to describe VUDesk as a job-discovery and 
 
 Review all remaining landing-page, commission-board, pricing and promotional copy before launch. The legacy commission surfaces still exist and must not imply payment protection, guaranteed work, verified identities or guaranteed outcomes.
 
+## Nigeria-specific privacy compliance checks
+
+The operator appears to be operating from Nigeria, but the actual operator location and business structure must be confirmed. Before launch, obtain Nigerian privacy-law review against the Nigeria Data Protection Act 2023 and current NDPC guidance. In particular:
+- Document the lawful basis for each processing purpose; do not treat a generic signup checkbox as a substitute for a lawful basis or a valid privacy notice.
+- Confirm whether the operator is a data controller or processor of major importance and whether NDPC registration applies. The NDPC's current guidance includes a threshold involving processing personal data of more than 200 data subjects in six months, alongside other designation criteria; assess the actual facts and do not assume the threshold is the only route to designation.
+- Confirm any applicable compliance-audit, DPO, recordkeeping and registration obligations for the operator's actual classification and scale.
+- Maintain an incident-response procedure that can assess and meet the Act's breach-notification duties. Section 40(2) requires a controller to notify the Commission within 72 hours where a breach is likely to result in a risk to individuals' rights and freedoms; the exact notification and data-subject communication steps must be legally assessed for each incident.
+- Document cross-border transfers and processor arrangements for Supabase, Cloudflare and any other provider, including actual regions, subprocessors and safeguards.
+- Publish a working privacy-rights contact and an operational process to receive, verify, track and answer access/correction/deletion/objection requests within applicable deadlines.
+
+Official starting points: Nigeria Data Protection Act 2023 and NDPC's Guidance Notice on registration of data controllers/processors of major importance. This checklist is not a legal classification or legal opinion.
+
 ## Build and dependency status
 
 - CI now runs `npm audit --audit-level=high` after dependency installation.
