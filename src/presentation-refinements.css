@@ -347,3 +347,47 @@
   .creator-card-grid { grid-template-columns: minmax(0, 1fr); }
   .workspace-shell .creator-card { padding: 16px; }
 }
+
+/* Commission board refinements for real listing density and narrow screens. */
+.commission-marketplace .commission-heading-actions {
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+.commission-marketplace .commission-market-card-top > * {
+  min-width: 0;
+}
+.commission-marketplace .commission-market-card-top strong {
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+@media (min-width: 1440px) {
+  .commission-marketplace .commission-market-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+@media (max-width: 767px) {
+  .commission-marketplace .commission-heading {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: start;
+    gap: 12px;
+  }
+  .commission-marketplace .commission-heading > div:first-child {
+    grid-column: 1 / -1;
+    min-width: 0;
+  }
+  .commission-marketplace .commission-heading-actions {
+    grid-column: 2;
+    grid-row: 2;
+    width: auto;
+    justify-self: end;
+  }
+  .commission-marketplace .commission-heading-actions > button {
+    flex: 0 0 auto;
+    width: auto;
+    min-height: 44px;
+  }
+  .commission-marketplace .commission-market-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
