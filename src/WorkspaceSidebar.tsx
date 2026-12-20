@@ -56,7 +56,7 @@ export default function WorkspaceSidebar(props: Props) {
       <div className="workspace-brand">
         <button type="button" className="workspace-logo" onClick={mobileOpen ? onClose : onToggle}
           aria-label={wide ? 'Collapse navigation' : 'Expand navigation'} title={wide ? 'Collapse navigation' : 'Expand navigation'}>
-          <VUMark/><span className="workspace-nav-label">VUDesk</span>
+          <VUMark/>
         </button>
         {wide && <button type="button" className="workspace-collapse" onClick={mobileOpen ? onClose : onToggle} aria-label="Close expanded navigation"><PanelLeftClose size={20}/></button>}
       </div>
