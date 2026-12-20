@@ -2,7 +2,7 @@ import { Bell, BriefcaseBusiness, CircleHelp, Compass, FileText, FolderOpen, Hom
 import { VUMark } from './LandingPage'
 import { pagePath } from './routes'
 
-export type WorkspacePage = 'home' | 'jobs' | 'talent' | 'how' | 'applications' | 'messages' | 'commissions' | 'commission-board' | 'moderation' | 'portfolio' | 'my-jobs'
+export type WorkspacePage = 'home' | 'jobs' | 'talent' | 'how' | 'applications' | 'messages' | 'commissions' | 'commission-board' | 'moderation' | 'portfolio' | 'my-jobs' | 'privacy' | 'terms' | 'copyright'
 
 type Props = {
   page: WorkspacePage
