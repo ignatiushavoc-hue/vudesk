@@ -143,6 +143,16 @@ export default function MessagingInbox({ userId, initialConversationId, onConver
       document.documentElement.style.overflow = previousHtmlOverflow
     }
   }, [reportTarget, messagePendingDelete])
+
+  useEffect(() => {
+    document.documentElement.classList.add('messages-page-active')
+    document.body.classList.add('messages-page-active')
+    return () => {
+      document.documentElement.classList.remove('messages-page-active')
+      document.body.classList.remove('messages-page-active')
+    }
+  }, [])
+
   const selected = conversations.find(item => item.id === selectedId) ?? null
   const otherId = selected ? (selected.participant_one === userId ? selected.participant_two : selected.participant_one) : null
   const other = profiles.find(profile => profile.id === otherId)
