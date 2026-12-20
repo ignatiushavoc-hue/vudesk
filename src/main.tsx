@@ -21,5 +21,5 @@ import './navigation-refinements.css'
 import './scrollbars.css'
 
 ReactDOM.createRoot(document.getElementById('root')!).render(
-  <React.StrictMode><DialogFocusManager/><React.Suspense fallback={<LoadingSplash/>}><App /></React.Suspense></React.StrictMode>,
+  <React.StrictMode><DialogFocusManager/><React.Suspense fallback={null}><App /></React.Suspense></React.StrictMode>,
 )
