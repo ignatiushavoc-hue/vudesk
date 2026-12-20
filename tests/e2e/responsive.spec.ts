@@ -29,7 +29,7 @@ for (const [width, height] of viewports) {
 
 test('category select supports keyboard navigation and Escape', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 })
-  await page.goto('/#jobs')
+  await page.goto('/jobs')
   const trigger = page.getByRole('button', { name: 'All categories' })
   await trigger.focus()
   await page.keyboard.press('ArrowDown')

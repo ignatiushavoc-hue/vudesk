@@ -1,5 +1,6 @@
 import { Bell, BriefcaseBusiness, CircleHelp, Compass, FileText, FolderOpen, Home, LogIn, LogOut, MessageCircle, PanelLeftClose, PanelLeftOpen, Plus, Settings, ShieldCheck, UserRound, UsersRound, Wallet } from 'lucide-react'
 import { VUMark } from './LandingPage'
+import { pagePath } from './routes'
 
 export type WorkspacePage = 'home' | 'jobs' | 'talent' | 'how' | 'applications' | 'messages' | 'commissions' | 'commission-board' | 'moderation' | 'portfolio' | 'my-jobs'
 
@@ -37,12 +38,16 @@ export default function WorkspaceSidebar(props: Props) {
   ] as const
   const navItem = (item: { page: WorkspacePage; label: string; icon: typeof Home; count?: number }) => {
     const Icon = item.icon
-    return <button key={item.page} type="button" className={`workspace-nav-item${page === item.page ? ' active' : ''}`}
+    return <a key={item.page} href={pagePath(item.page)} className={`workspace-nav-item${page === item.page ? ' active' : ''}`}
       aria-label={item.label} aria-current={page === item.page ? 'page' : undefined} title={!wide ? item.label : undefined}
-      onClick={() => onNavigate(item.page)}>
+      onClick={event => {
+        if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+        event.preventDefault()
+        onNavigate(item.page)
+      }}>
       <Icon size={20} strokeWidth={1.8}/><span className="workspace-nav-label">{item.label}</span>
       {!!item.count && <span className="workspace-count">{item.count > 99 ? '99+' : item.count}</span>}
-    </button>
+    </a>
   }
   const action = (label: string, Icon: typeof Home, value: Parameters<Props['onAction']>[0]) =>
     <button type="button" className={`workspace-nav-item${value === 'post' ? ' workspace-post' : ''}`}

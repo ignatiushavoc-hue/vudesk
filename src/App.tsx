@@ -3,6 +3,7 @@ import type { FormEvent } from 'react'
 import type { Session } from '@supabase/supabase-js'
 import AuthScreen from './AuthScreen'
 import WorkspaceSidebar from './WorkspaceSidebar'
+import { legacyPage, pageFromPath, pagePath } from './routes'
 import LoadingSplash from './LoadingSplash'
 import ApplicationsDashboard from './ApplicationsDashboard'
 import MessagingInbox from './MessagingInbox'
@@ -106,9 +107,8 @@ export default function App() {
   const [authOpen, setAuthOpen] = useState(isPasswordRecovery)
   const [authMode, setAuthMode] = useState<'login' | 'signup' | 'recovery'>(isPasswordRecovery ? 'recovery' : 'signup')
   const [page, setPage] = useState<'home' | 'jobs' | 'talent' | 'how' | 'applications' | 'messages' | 'commissions' | 'commission-board' | 'moderation' | 'portfolio' | 'my-jobs'>(() => {
-    const route = window.location.hash.replace(/^#/, '')
     if (new URLSearchParams(window.location.search).has('commission_invite')) return 'commissions'
-    return route === 'jobs' || route === 'talent' || route === 'how' || route === 'applications' || route === 'messages' || route === 'commissions' || route === 'commission-board' || route === 'moderation' || route === 'portfolio' || route === 'my-jobs' ? route : 'home'
+    return legacyPage(window.location.hash) ?? pageFromPath(window.location.pathname) ?? 'home'
   })
   const [jobs, setJobs] = useState<Job[]>([])
   const [profiles, setProfiles] = useState<Profile[]>([])
@@ -194,16 +194,16 @@ export default function App() {
   useEffect(() => {
     const route = page
     if (new URLSearchParams(window.location.hash.replace(/^#/, '')).get('type') === 'recovery') return
-    if (window.location.hash !== `#${route}`) {
-      if (routeInitialized.current) window.history.pushState(null, '', `#${route}`)
-      else window.history.replaceState(null, '', `#${route}`)
+    const path = pagePath(route)
+    if (window.location.pathname !== path || legacyPage(window.location.hash)) {
+      if (routeInitialized.current) window.history.pushState(null, '', path)
+      else window.history.replaceState(null, '', path + window.location.search)
     }
+    if (!checking && window.location.hash) window.history.replaceState(null, '', path + window.location.search)
     routeInitialized.current = true
     const syncPageFromUrl = () => {
-      const nextRoute = window.location.hash.replace(/^#/, '')
-      if (nextRoute === 'home' || nextRoute === 'jobs' || nextRoute === 'talent' || nextRoute === 'how' || nextRoute === 'commission-board' || ((nextRoute === 'my-jobs' || nextRoute === 'portfolio' || nextRoute === 'applications' || nextRoute === 'messages' || nextRoute === 'commissions' || nextRoute === 'commission-board' || nextRoute === 'moderation') && session)) {
-        setPage(current => current === nextRoute ? current : nextRoute)
-      }
+      const nextRoute = legacyPage(window.location.hash) ?? pageFromPath(window.location.pathname) ?? 'home'
+      setPage(current => current === nextRoute ? current : nextRoute)
     }
     window.addEventListener('popstate', syncPageFromUrl)
     window.addEventListener('hashchange', syncPageFromUrl)
@@ -211,7 +211,7 @@ export default function App() {
       window.removeEventListener('popstate', syncPageFromUrl)
       window.removeEventListener('hashchange', syncPageFromUrl)
     }
-  }, [page, session])
+  }, [page, checking])
 
   // Apply the saved appearance preference; System follows the device setting.
   useEffect(() => {
@@ -674,7 +674,10 @@ export default function App() {
         <div className="auth-drawer-top"><VUMark/>
           <button type="button" className="auth-drawer-close" aria-label="Close account drawer" onClick={() => setAuthOpen(false)}><X size={20}/></button>
         </div>
-        <AuthScreen key={authMode} onAuthenticated={() => setAuthOpen(false)} initialMode={authMode} onBack={() => setAuthOpen(false)} drawer/>
+        <AuthScreen key={authMode} onAuthenticated={() => {
+          if (authMode === 'recovery') window.history.replaceState(null, '', pagePath(page))
+          setAuthOpen(false)
+        }} initialMode={authMode} onBack={() => setAuthOpen(false)} drawer/>
       </aside>
     </div>}
   </div>
