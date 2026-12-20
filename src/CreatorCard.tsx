@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { ImageOff } from 'lucide-react'
+import { ArrowUpRight, ImageOff } from 'lucide-react'
 import { supabase } from './lib/supabase'
 
 export type CardCreator = {
@@ -12,16 +12,18 @@ export type CardCreator = {
 }
 type CardWork = { id: string; user_id: string; url?: string }
 
-export function CreatorCard({ creator, images, onOpen }: {
+export function CreatorCard({ creator, images, onOpen, heroFlip = false }: {
   creator: CardCreator
   images: CardWork[]
   onOpen: () => void
+  heroFlip?: boolean
 }) {
   const name = creator.display_name || 'IMVU creator'
   const availability = creator.availability === 'limited' ? 'Limited availability' :
     creator.availability === 'unavailable' ? 'Unavailable' : 'Available'
   const [failedAvatar, setFailedAvatar] = useState(false)
-  return <button type="button" className="creator-card" onClick={onOpen} aria-label={`View ${name} profile`}>
+  const [previewOpen, setPreviewOpen] = useState(false)
+  const front = <>
     <span className="creator-card-identity">
       <span className="creator-card-avatar">
         {creator.avatar_url && !failedAvatar
@@ -39,6 +41,23 @@ export function CreatorCard({ creator, images, onOpen }: {
       {images.length ? images.slice(0, 3).map(image => <span className="creator-card-tile" key={image.id}>
         <CardImage src={image.url}/>
       </span>) : <span className="creator-card-no-work"><ImageOff size={18}/> No public work preview</span>}
+    </span>
+  </>
+  if (!heroFlip) return <button type="button" className="creator-card" onClick={onOpen} aria-label={`View ${name} profile`}>{front}</button>
+  return <button type="button" className={`creator-card hero-flip-card${previewOpen ? ' preview-open' : ''}`}
+    aria-label={previewOpen ? `View ${name} profile` : `Preview ${name}’s work and view profile`}
+    onBlur={() => setPreviewOpen(false)} onKeyDown={event => { if (event.key === 'Escape') setPreviewOpen(false) }}
+    onClick={event => {
+      if (event.detail > 0 && window.matchMedia('(hover: none)').matches && !previewOpen) setPreviewOpen(true)
+      else onOpen()
+    }}>
+    <span className="hero-flip-inner">
+      <span className="hero-flip-front">{front}</span>
+      <span className="hero-flip-back" aria-hidden="true">
+        <span className="hero-flip-label">Portfolio preview</span>
+        <span className="hero-flip-images">{images.length ? images.slice(0, 3).map(image => <span key={image.id}><CardImage src={image.url}/></span>) : <span className="creator-card-no-work"><ImageOff size={18}/> No public work preview</span>}</span>
+        <strong>{name}</strong><span className="hero-flip-link">View profile <ArrowUpRight size={16}/></span>
+      </span>
     </span>
   </button>
 }

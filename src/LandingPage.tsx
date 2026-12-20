@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { ArrowRight, ArrowUpRight, Compass, ImagePlus, MessageSquare, Send, UserPlus, UserRoundCheck } from 'lucide-react'
 import { supabase } from './lib/supabase'
 import { CreatorCard } from './CreatorCard'
+import HeadlineTypewriter from './HeadlineTypewriter'
 
 type Creator = {
   id: string
@@ -70,7 +71,7 @@ export default function LandingPage({ creators, loading, creatorsError, onRetry,
     <section className="landing-hero">
       <div className="hero-copy">
         <p className="hero-kicker"><span/> IMVU creative marketplace</p>
-        <h1>Find IMVU creators.<br/><em>Find creative work.</em></h1>
+        <h1>Find IMVU creators.<br/><HeadlineTypewriter/></h1>
         <p className="hero-description">Browse portfolios and job listings from the IMVU community.</p>
         <div className="landing-actions">
           <button className="landing-primary" onClick={onCreators}>Find creators <ArrowRight size={18}/></button>
@@ -97,14 +98,14 @@ export default function LandingPage({ creators, loading, creatorsError, onRetry,
       {creatorsError ? <div className="inspiration-empty" role="status">Creator profiles couldn’t load. <button onClick={onRetry}>Try again</button></div> :
       <div className={`creator-fan ${featured.length < 3 ? 'creator-fan-few' : ''}`} aria-label="Featured creators">
         {featured.length ? featured.map(person =>
-          <CreatorCard key={person.id} creator={person} images={work.filter(item => item.user_id === person.id)}
+          <CreatorCard heroFlip key={person.id} creator={person} images={work.filter(item => item.user_id === person.id)}
             onOpen={() => onCreator(person)}/>
         ) : <div className="creator-fan-empty"><span>No public creator profiles yet.</span><button className="landing-secondary" onClick={onJobs}>Browse jobs <ArrowRight size={16}/></button></div>}
       </div>}
       {loading && <p className="fan-caption" role="status">Loading creators…</p>}
     </section>
 
-    <section className="landing-section">
+    <section className="landing-section landing-reveal">
       <div className="section-heading"><div><h2>Browse by <em>discipline.</em></h2></div>
         <p>Open a category to see matching jobs.</p></div>
       <div className="discipline-grid">{disciplines.map(([value, label]) => <button key={value} className="discipline-card" onClick={() => onCategory(value)}>
@@ -112,7 +113,7 @@ export default function LandingPage({ creators, loading, creatorsError, onRetry,
       </button>)}</div>
     </section>
 
-    <section className="landing-section landing-inspiration">
+    <section className="landing-section landing-inspiration landing-reveal">
       <div className="section-heading"><div><h2>Creator <em>work.</em></h2></div>
         <p>Recent images from public portfolios.</p></div>
       {creatorsError ? <div className="inspiration-empty" role="status">Portfolio images are unavailable while the creator directory is down.</div> :
@@ -125,7 +126,7 @@ export default function LandingPage({ creators, loading, creatorsError, onRetry,
         <div className="inspiration-empty"><span>No public portfolio images to show yet.</span><button onClick={onCreators}>Browse creators <ArrowRight size={16}/></button></div>}
     </section>
 
-    <section className="landing-section">
+    <section className="landing-section landing-reveal">
       <div className="section-heading"><div><h2>Using <em>VUDesk.</em></h2></div></div>
       <div className="landing-guide">
         <article><span className="guide-label">For clients</span><h3>Find a creator</h3>
