@@ -33,12 +33,29 @@
 }
 
 /* Align the hero's label and actions with the portfolio frame. */
+.workspace-shell :is(.hero-kicker, .discovery-kicker) {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--accent);
+  font: 700 11px/1.4 var(--body-font);
+  letter-spacing: .13em;
+  text-transform: uppercase;
+  margin: 0 0 14px !important;
+}
+.workspace-shell :is(.hero-kicker, .discovery-kicker) > span {
+  flex: 0 0 16px;
+  width: 16px;
+  height: 3px;
+  border-radius: 2px;
+  background: currentColor;
+}
 @media (min-width: 768px) {
   .workspace-shell .landing-hero { align-items: stretch; }
   .workspace-shell .hero-copy {
     display: flex;
     flex-direction: column;
-    padding-block: 16px 12px;
+    padding-block: 0 12px;
   }
   .workspace-shell .hero-copy .landing-actions {
     margin-top: auto !important;
