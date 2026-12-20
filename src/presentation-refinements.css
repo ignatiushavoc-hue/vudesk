@@ -1,0 +1,177 @@
+/* Discovery status has room for its expanding ring. */
+.workspace-shell .discovery-count {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 20px;
+  overflow: visible;
+}
+.workspace-shell .discovery-count > span {
+  position: relative;
+  flex: 0 0 8px;
+  width: 8px;
+  height: 8px;
+  margin: 0 4px;
+  background: var(--accent);
+  box-shadow: none;
+}
+.discovery-count > span::after {
+  content: "";
+  position: absolute;
+  inset: -4px;
+  border: 1px solid var(--accent);
+  border-radius: 50%;
+  opacity: .45;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .discovery-count > span::after {
+    animation: status-ring 2s ease-in-out infinite;
+  }
+}
+@keyframes status-ring {
+  0%, 100% { transform: scale(.75); opacity: .35; }
+  50% { transform: scale(1.25); opacity: .75; }
+}
+
+/* Match the guide card's inset and center its contents vertically. */
+.workspace-shell .discovery-guide {
+  align-items: center;
+  padding: 24px;
+  min-height: 144px;
+}
+.workspace-shell .discovery-guide > div:last-child { min-width: 0; }
+.workspace-shell .discovery-guide button {
+  min-height: 44px;
+  padding: 0 12px;
+  margin-top: 8px;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-control);
+  background: var(--bg-raised);
+}
+
+/* Align the hero's label and actions with the portfolio frame. */
+@media (min-width: 768px) {
+  .workspace-shell .landing-hero { align-items: stretch; }
+  .workspace-shell .hero-copy {
+    display: flex;
+    flex-direction: column;
+    padding-block: 16px 12px;
+  }
+  .workspace-shell .hero-copy .landing-actions {
+    margin-top: auto !important;
+    padding-top: 24px;
+  }
+  .workspace-shell .hero-visual-frame { height: 100%; min-height: 280px; }
+}
+
+/* Discipline and guide links use the same visible card surfaces. */
+.workspace-shell .discipline-grid {
+  gap: 16px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.workspace-shell .discipline-card {
+  min-height: 88px;
+  padding: 24px;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-card);
+  background: var(--bg-surface);
+}
+.workspace-shell .discipline-card svg:last-child { color: var(--accent); flex: none; }
+.workspace-shell .discipline-card:hover {
+  border-color: var(--accent);
+  background: var(--bg-raised);
+}
+.workspace-shell .landing-guide { gap: 16px; align-items: stretch; }
+.workspace-shell .landing-guide article {
+  display: flex;
+  flex-direction: column;
+  padding: 24px;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-card);
+  background: var(--bg-surface);
+}
+.workspace-shell .landing-guide .landing-primary { margin-top: auto; }
+
+/* Search fields have their own boundary, icon and focus state. */
+.workspace-shell .search-input-wrap,
+.commission-search {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  min-height: 48px;
+  padding: 0 16px;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-field);
+  background: var(--bg-surface);
+  color: var(--text-muted);
+}
+.workspace-shell .search-input-wrap:focus-within,
+.commission-search:focus-within {
+  border-color: var(--focus);
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+.workspace-shell .search-input-wrap input,
+.commission-market-filters .commission-search input {
+  width: 100%;
+  min-width: 0;
+  border: 0;
+  outline: none;
+  background: transparent;
+  color: var(--text-primary);
+  font: 400 16px/1.5 var(--body-font);
+}
+.workspace-shell .search-input-wrap input:focus-visible,
+.commission-market-filters .commission-search input:focus-visible { outline: none; }
+
+/* Commission listings and actions. */
+.workspace-shell .commission-marketplace { width: 100%; }
+.commission-market-filters { gap: 16px; margin-bottom: 24px; }
+.commission-market-grid { gap: 16px; align-items: stretch; }
+.commission-market-card, .commission-request-card, .commission-market-list-row {
+  min-width: 0;
+  padding: 24px;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-card);
+  background: var(--bg-surface);
+}
+.commission-market-card { gap: 16px; }
+.commission-market-card h2 { font-size: 22px; line-height: 1.25; overflow-wrap: anywhere; }
+.commission-market-card-foot { flex-wrap: wrap; }
+.commission-marketplace .commission-secondary,
+.commission-marketplace .post-button {
+  min-height: 48px;
+  padding-inline: 16px;
+  border-radius: var(--radius-control);
+  font: 600 14px/1.3 var(--body-font);
+}
+.commission-marketplace .commission-secondary {
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-raised);
+  color: var(--text-primary);
+}
+.commission-marketplace .commission-secondary:hover { border-color: var(--accent); }
+.commission-market-tabs { gap: 8px; padding-bottom: 16px; flex-wrap: wrap; }
+.commission-market-tabs button {
+  min-height: 44px;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-control);
+  background: var(--bg-surface);
+}
+.commission-market-tabs button.active {
+  border-color: var(--accent);
+  background: var(--bg-raised);
+  color: var(--text-primary);
+}
+
+@media (max-width: 960px) {
+  .workspace-shell .discipline-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 767px) {
+  .workspace-shell .discipline-grid, .workspace-shell .landing-guide {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .workspace-shell .discovery-guide { padding: 16px; min-height: 0; }
+  .commission-market-card, .commission-request-card, .commission-market-list-row { padding: 16px; }
+}

@@ -91,7 +91,7 @@ export default function LandingPage({ creators, loading, creatorsError, onRetry,
       </div>
     </section>
     <section className="landing-section landing-featured">
-      <div className="section-heading"><div><span className="section-index">01 / Creators</span><h2>Featured <em>creators.</em></h2></div>
+      <div className="section-heading"><div><h2>Featured <em>creators.</em></h2></div>
         <button className="section-link" onClick={onCreators}>View directory <ArrowUpRight size={16}/></button>
       </div>
       {creatorsError ? <div className="inspiration-empty" role="status">Creator profiles couldn’t load. <button onClick={onRetry}>Try again</button></div> :
@@ -131,7 +131,7 @@ export default function LandingPage({ creators, loading, creatorsError, onRetry,
     </section>
 
     <section className="landing-section">
-      <div className="section-heading"><div><span className="section-index">02 / Jobs</span><h2>Browse by <em>discipline.</em></h2></div>
+      <div className="section-heading"><div><h2>Browse by <em>discipline.</em></h2></div>
         <p>Open a category to see matching jobs.</p></div>
       <div className="discipline-grid">{disciplines.map(([value, label]) => <button key={value} className="discipline-card" onClick={() => onCategory(value)}>
         <VUMark className="discipline-mark"/><span>{label}</span><ArrowUpRight size={20}/>
@@ -139,7 +139,7 @@ export default function LandingPage({ creators, loading, creatorsError, onRetry,
     </section>
 
     <section className="landing-section landing-inspiration">
-      <div className="section-heading"><div><span className="section-index">03 / Portfolio</span><h2>Creator <em>work.</em></h2></div>
+      <div className="section-heading"><div><h2>Creator <em>work.</em></h2></div>
         <p>Recent images from public portfolios.</p></div>
       {creatorsError ? <div className="inspiration-empty" role="status">Portfolio images are unavailable while the creator directory is down.</div> :
       workState === 'loading' ? <div className="inspiration-empty" role="status">Loading portfolio images…</div> :
@@ -152,7 +152,7 @@ export default function LandingPage({ creators, loading, creatorsError, onRetry,
     </section>
 
     <section className="landing-section">
-      <div className="section-heading"><div><span className="section-index">04 / Guide</span><h2>Using <em>VUDesk.</em></h2></div></div>
+      <div className="section-heading"><div><h2>Using <em>VUDesk.</em></h2></div></div>
       <div className="landing-guide">
         <article><span className="guide-label">For clients</span><h3>Find a creator</h3>
           <ul><li><Compass/> Browse creator profiles</li><li><UserRoundCheck/> Review portfolio work</li><li><MessageSquare/> Start a conversation</li></ul>

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import type { FormEvent } from 'react'
-import { ArrowUpRight, Plus, RefreshCw, Send, MessageCircle, X } from 'lucide-react'
+import { ArrowUpRight, Plus, RefreshCw, Search, Send, MessageCircle, X } from 'lucide-react'
 import { supabase } from './lib/supabase'
 import { signProfileAvatars } from './lib/profileMedia'
 import ThemedSelect from './ThemedSelect'
@@ -231,7 +231,10 @@ export default function CommissionMarketplace({ userId, onMessage, onSignIn }: {
     {loading ? <div className="commission-empty">Loading commission listings…</div> : tab === 'browse' ? (
       <>
         <div className="commission-market-filters">
-          <input type="search" value={listingSearch} onChange={event => setListingSearch(event.target.value)} placeholder="Search services…" aria-label="Search commission services"/>
+          <label className="commission-search">
+            <Search size={20} aria-hidden="true"/>
+            <input type="search" value={listingSearch} onChange={event => setListingSearch(event.target.value)} placeholder="Search services…" aria-label="Search commission services"/>
+          </label>
           <ThemedSelect value={categoryFilter} onChange={setCategoryFilter} ariaLabel="Filter by category" options={[{value:'all',label:'All categories'},...categories.map(([value,label]) => ({value,label}))]}/>
         </div>
         {visibleListings.length > 0 ? (
