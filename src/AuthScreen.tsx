@@ -11,6 +11,7 @@ export default function AuthScreen({ onAuthenticated, initialMode = 'signup', on
   const [displayName, setDisplayName] = useState('')
   const [imvuUsername, setImvuUsername] = useState('')
   const [dateOfBirth, setDateOfBirth] = useState('')
+  const [acceptedTerms, setAcceptedTerms] = useState(false)
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [confirmPassword, setConfirmPassword] = useState('')
@@ -32,6 +33,7 @@ export default function AuthScreen({ onAuthenticated, initialMode = 'signup', on
 
     try {
       if (mode === 'signup') {
+        if (!acceptedTerms) throw new Error('Please read and accept the Terms of Service and Privacy Policy to create an account.')
         const birthday = new Date(`${dateOfBirth}T00:00:00`)
         const today = new Date()
         let declaredAge = today.getFullYear() - birthday.getFullYear()
@@ -133,7 +135,8 @@ export default function AuthScreen({ onAuthenticated, initialMode = 'signup', on
           {mode === 'signup' && <>
             <label>Display name<input autoComplete="name" value={displayName} onChange={e => setDisplayName(e.target.value)} placeholder="How should we address you?" required maxLength={60}/></label>
             <label>IMVU username<input autoComplete="off" value={imvuUsername} onChange={e => setImvuUsername(e.target.value)} placeholder="Your IMVU username" required maxLength={30}/></label>
-          <label>Date of birth<input type="date" autoComplete="bday" value={dateOfBirth} onChange={e => setDateOfBirth(e.target.value)} max={new Date().toISOString().slice(0, 10)} min="1900-01-01" required/><small className="auth-age-note">VUDesk is for adults aged 18 and over. Your date of birth is private and is not shown on your profile.</small></label>
+          <label>Date of birth<input type="date" autoComplete="bday" value={dateOfBirth} onChange={e => setDateOfBirth(e.target.value)} max={new Date().toISOString().slice(0, 10)} min="1900-01-01" required/><small className="auth-age-note">VUDesk is an adults-only creative job board. You must be 18 or older to post jobs, apply and use account features. Your date of birth is private and is not shown on your profile; entering it is not independent age verification.</small></label>
+            <label className="auth-legal-consent"><input type="checkbox" checked={acceptedTerms} onChange={event => setAcceptedTerms(event.target.checked)} required/><span>I agree to the <a href="/terms" target="_blank" rel="noreferrer">Terms of Service</a> and acknowledge the <a href="/privacy" target="_blank" rel="noreferrer">Privacy Policy</a>.</span></label>
           </>}
           {mode !== 'recovery' && <label>Email address<input type="email" autoComplete="email" value={email} onChange={e => setEmail(e.target.value)} placeholder="you@example.com" required/></label>}
           <label>{mode === 'recovery' ? 'New password' : 'Password'}<span className="auth-password"><input type={showPassword ? 'text' : 'password'} autoComplete={mode === 'signup' || mode === 'recovery' ? 'new-password' : 'current-password'} value={password} onChange={e => setPassword(e.target.value)} placeholder={mode === 'login' ? 'Your password' : 'At least 8 characters'} minLength={8} required/><button type="button" aria-label={showPassword ? 'Hide password' : 'Show password'} onClick={() => setShowPassword(!showPassword)}>{showPassword ? <EyeOff size={17}/> : <Eye size={17}/>}</button></span></label>
