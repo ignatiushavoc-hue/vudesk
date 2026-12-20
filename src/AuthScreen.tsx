@@ -37,9 +37,10 @@ export default function AuthScreen({ onAuthenticated, initialMode = 'signup', on
     setError('')
 
     try {
+      let dateOfBirth = ''
       if (mode === 'signup') {
         if (!acceptedTerms) throw new Error('Please read and accept the Terms of Service and Privacy Policy to create an account.')
-        const dateOfBirth = birthMonth && birthDay && /^\d{4}$/.test(birthYear)
+        dateOfBirth = birthMonth && birthDay && /^\d{4}$/.test(birthYear)
           ? `${birthYear}-${birthMonth}-${birthDay.padStart(2, '0')}`
           : ''
         const [year, month, day] = dateOfBirth.split('-').map(Number)
