@@ -392,36 +392,6 @@
   }
 }
 
-/* Commission Board tabs use the same outlined shape as the landing secondary CTA. */
-.commission-marketplace .commission-market-tabs {
-  align-items: center;
-  gap: 8px;
-  padding-bottom: 16px;
-  border-bottom: 1px solid var(--border-subtle);
-}
-.commission-marketplace .commission-market-tabs .commission-tab-button {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  min-height: 48px;
-  padding: 0 24px;
-  border: 1px solid var(--border-subtle);
-  border-radius: var(--action-radius);
-  background: transparent;
-  color: var(--accent);
-  font: 700 14px/1.2 var(--body-font);
-  white-space: nowrap;
-}
-.commission-marketplace .commission-market-tabs .commission-tab-button:hover,
 .commission-marketplace .commission-market-tabs .commission-tab-button.active {
-  border-color: var(--accent);
-  background: var(--bg-soft);
-  color: var(--accent);
-}
-.commission-marketplace .commission-market-tabs .commission-tab-button span {
-  min-width: 20px;
-  min-height: 20px;
-  border-radius: var(--action-radius);
-  color: var(--accent-ink);
+  color: #ff79b9;
 }
