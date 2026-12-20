@@ -62,3 +62,39 @@
 @media (max-width: 420px) {
   .hero-flip-front, .hero-flip-back { padding: 16px; }
 }
+
+/* Each rotating face owns its outline so the highlight stays with the card. */
+.workspace-shell .hero-flip-card::before { display: none; }
+.hero-flip-front::after, .hero-flip-back::after {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  padding: 2px;
+  border-radius: inherit;
+  pointer-events: none;
+  background: conic-gradient(from var(--creator-border-angle),
+    transparent 0deg 245deg, var(--accent) 285deg,
+    var(--accent-hover) 300deg, transparent 335deg 360deg);
+  -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  mask-composite: exclude;
+  opacity: 0;
+  transition: opacity .2s ease;
+}
+.hero-flip-card:is(:focus-visible, .preview-open) :is(.hero-flip-front, .hero-flip-back)::after {
+  opacity: 1;
+}
+@media (hover: hover) {
+  .hero-flip-card:hover :is(.hero-flip-front, .hero-flip-back)::after { opacity: 1; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .hero-flip-card:is(:focus-visible, .preview-open) :is(.hero-flip-front, .hero-flip-back)::after {
+    animation: creator-border-travel 2.4s linear infinite;
+  }
+  @media (hover: hover) {
+    .hero-flip-card:hover :is(.hero-flip-front, .hero-flip-back)::after {
+      animation: creator-border-travel 2.4s linear infinite;
+    }
+  }
+}
