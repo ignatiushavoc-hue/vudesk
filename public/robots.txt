@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://vudesk.pages.dev/sitemap.xml

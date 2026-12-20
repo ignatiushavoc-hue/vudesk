@@ -63,7 +63,7 @@ export default function ReportDialog({ reporterId, targetType, targetId, onClose
       {error && <p className="form-error" role="alert">{error}</p>}
       <div className="message-delete-actions">
         <button type="button" className="message-delete-cancel" onClick={onClose} disabled={busy}><X size={14}/> Cancel</button>
-        <button type="submit" className="message-delete-confirm" disabled={busy}>{busy ? 'Submitting…' : 'Submit report'}</button>
+        <button type="submit" className="message-delete-confirm" disabled={busy} aria-busy={busy}>{busy ? <>Sending… <span className="button-spinner" aria-hidden="true"/></> : 'Send report'}</button>
       </div>
     </form>
   </div>

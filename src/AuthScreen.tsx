@@ -111,13 +111,13 @@ export default function AuthScreen({ onAuthenticated, initialMode = 'signup', on
       <div className="auth-brand"><img className="auth-logo auth-logo-dark" src="/assets/image and text colour logo.png" alt="VUDesk" /><img className="auth-logo-light auth-logo-light-asset" src="/assets/image and text light mode logo.png" alt="VUDesk" /></div>
       <div className="auth-header-group">
         <button className="auth-back" type="button" onClick={onBack} disabled={!onBack}>← Back to VUDesk</button>
-        <span className="auth-header-tagline">IMVU creative jobs and talent</span>
+        <span className="auth-header-tagline">IMVU creative jobs</span>
       </div>
     </header>
     <section className="auth-layout">
       <div className="auth-intro">
-        <h1>Find creative work.<br/>Discover talent.</h1>
-        <p>Discover opportunities, meet IMVU creatives and make professional connections.</p>
+        <h1>Find creative work.<br/>Post a job.</h1>
+        <p>Use your account to apply for jobs, post listings and message creators.</p>
         <div className="auth-footnote">An independent platform for the IMVU community. Not affiliated with IMVU.</div>
       </div>
       <section className="auth-panel" aria-labelledby="auth-title">
@@ -141,7 +141,7 @@ export default function AuthScreen({ onAuthenticated, initialMode = 'signup', on
           {mode === 'login' && <button type="button" className="auth-forgot" onClick={resetPassword} disabled={busy}>Forgot password?</button>}
           {error && <p className="auth-alert error" role="alert">{error}</p>}
           {message && <p className="auth-alert success" role="status">{message}</p>}
-          <button className="auth-submit" type="submit" disabled={busy}>{busy ? 'Please wait…' : mode === 'signup' ? 'Create account' : mode === 'recovery' ? 'Update password' : 'Sign in'} {!busy && <ArrowUpRight size={17}/>}</button>
+          <button className="auth-submit" type="submit" disabled={busy} aria-busy={busy}>{busy ? 'Working…' : mode === 'signup' ? 'Create account' : mode === 'recovery' ? 'Update password' : 'Sign in'} {busy ? <span className="button-spinner" aria-hidden="true"/> : <ArrowUpRight size={17}/>}</button>
         </form>
         {mode !== 'recovery' && <p className="auth-switch">{mode === 'signup' ? 'Already have an account?' : 'New to VUDesk?'} <button type="button" onClick={() => { setMode(mode === 'signup' ? 'login' : 'signup'); setError(''); setMessage('') }}>{mode === 'signup' ? 'Sign in' : 'Create an account'}</button></p>}
       </section>
