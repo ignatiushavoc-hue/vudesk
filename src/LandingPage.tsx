@@ -15,12 +15,14 @@ type Creator = {
 type Work = { id: string; user_id: string; title: string; image_path: string; url?: string }
 
 const disciplines = [
-  ['clothing_fashion', 'Clothing & textures'],
-  ['rooms_furniture', 'Room design'],
-  ['graphics_branding', 'Graphics & editing'],
-  ['technical_other', '3D modelling'],
-  ['animation_poses', 'Animation & poses'],
+  ['clothing_fashion', 'Clothing & fashion'],
   ['accessories', 'Accessories'],
+  ['rooms_furniture', 'Rooms & furniture'],
+  ['textures_materials', 'Textures & materials'],
+  ['avatars_appearance', 'Avatars & appearance'],
+  ['graphics_branding', 'Graphics & branding'],
+  ['animation_poses', 'Animation & poses'],
+  ['technical_other', 'Technical & other'],
 ]
 
 export function VUMark({ className = '' }: { className?: string }) {
