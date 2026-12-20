@@ -2,7 +2,7 @@ import { Bell, BriefcaseBusiness, CircleHelp, Compass, FileText, FolderOpen, Hom
 import { VUMark } from './LandingPage'
 import { pagePath } from './routes'
 
-export type WorkspacePage = 'home' | 'jobs' | 'talent' | 'how' | 'applications' | 'messages' | 'commissions' | 'commission-board' | 'moderation' | 'portfolio' | 'my-jobs'
+export type WorkspacePage = 'home' | 'jobs' | 'talent' | 'how' | 'applications' | 'messages' | 'commissions' | 'commission-board' | 'moderation' | 'portfolio' | 'my-jobs' | 'privacy' | 'terms' | 'copyright'
 
 type Props = {
   page: WorkspacePage
@@ -66,7 +66,7 @@ export default function WorkspaceSidebar(props: Props) {
         {wide && <button type="button" className="workspace-collapse" onClick={mobileOpen ? onClose : onToggle} aria-label="Close expanded navigation"><PanelLeftClose size={20}/></button>}
       </div>
       <div className="workspace-scroll">
-        <nav aria-label="Explore">{primary.map(navItem)}</nav>
+        <nav aria-label="Explore workspace">{primary.map(navItem)}</nav>
         {signedIn && <><div className="workspace-section-label">Workspace</div><nav aria-label="Your workspace">{personal.map(navItem)}</nav></>}
         <div className="workspace-section-label">Actions</div>
         {action('Post a job', Plus, 'post')}

@@ -3,6 +3,9 @@ import type { FormEvent } from 'react'
 import { ArrowUpRight, Eye, EyeOff } from 'lucide-react'
 import { supabase } from './lib/supabase'
 
+const LEGAL_TERMS_VERSION = 'v1'
+const LEGAL_PRIVACY_VERSION = 'v1'
+
 type AuthMode = 'login' | 'signup' | 'recovery'
 type AuthScreenProps = { onAuthenticated: () => void; initialMode?: AuthMode; onBack?: () => void; drawer?: boolean }
 
@@ -10,7 +13,10 @@ export default function AuthScreen({ onAuthenticated, initialMode = 'signup', on
   const [mode, setMode] = useState<AuthMode>(initialMode)
   const [displayName, setDisplayName] = useState('')
   const [imvuUsername, setImvuUsername] = useState('')
-  const [dateOfBirth, setDateOfBirth] = useState('')
+  const [birthMonth, setBirthMonth] = useState('')
+  const [birthDay, setBirthDay] = useState('')
+  const [birthYear, setBirthYear] = useState('')
+  const [acceptedTerms, setAcceptedTerms] = useState(false)
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [confirmPassword, setConfirmPassword] = useState('')
@@ -31,15 +37,21 @@ export default function AuthScreen({ onAuthenticated, initialMode = 'signup', on
     setError('')
 
     try {
+      let dateOfBirth = ''
       if (mode === 'signup') {
-        const birthday = new Date(`${dateOfBirth}T00:00:00`)
+        if (!acceptedTerms) throw new Error('Please read and accept the Terms of Service and Privacy Policy to create an account.')
+        dateOfBirth = birthMonth && birthDay && /^\d{4}$/.test(birthYear)
+          ? `${birthYear}-${birthMonth}-${birthDay.padStart(2, '0')}`
+          : ''
+        const [year, month, day] = dateOfBirth.split('-').map(Number)
+        const birthday = new Date(year, month - 1, day)
+        const validDate = Boolean(dateOfBirth) && birthday.getFullYear() === year && birthday.getMonth() === month - 1 && birthday.getDate() === day && year >= 1900 && year <= new Date().getFullYear()
         const today = new Date()
-        let declaredAge = today.getFullYear() - birthday.getFullYear()
-        const birthdayNotReached = today.getMonth() < birthday.getMonth() || (today.getMonth() === birthday.getMonth() && today.getDate() < birthday.getDate())
+        let declaredAge = validDate ? today.getFullYear() - year : 0
+        const birthdayNotReached = validDate && (today.getMonth() < month - 1 || (today.getMonth() === month - 1 && today.getDate() < day))
         if (birthdayNotReached) declaredAge -= 1
-        if (!dateOfBirth || Number.isNaN(birthday.getTime()) || declaredAge < 18) {
-          throw new Error('VUDesk is only available to people aged 18 or older.')
-        }
+        if (!validDate) throw new Error('Enter a valid date of birth.')
+        if (declaredAge < 18) throw new Error('VUDesk is only available to people aged 18 or older.')
       }
 
       if (mode === 'recovery') {
@@ -57,6 +69,8 @@ export default function AuthScreen({ onAuthenticated, initialMode = 'signup', on
               display_name: displayName.trim(),
               imvu_username: imvuUsername.trim(),
               date_of_birth: dateOfBirth,
+              accepted_terms_version: LEGAL_TERMS_VERSION,
+              accepted_privacy_version: LEGAL_PRIVACY_VERSION,
             },
           },
         })
@@ -133,7 +147,8 @@ export default function AuthScreen({ onAuthenticated, initialMode = 'signup', on
           {mode === 'signup' && <>
             <label>Display name<input autoComplete="name" value={displayName} onChange={e => setDisplayName(e.target.value)} placeholder="How should we address you?" required maxLength={60}/></label>
             <label>IMVU username<input autoComplete="off" value={imvuUsername} onChange={e => setImvuUsername(e.target.value)} placeholder="Your IMVU username" required maxLength={30}/></label>
-          <label>Date of birth<input type="date" autoComplete="bday" value={dateOfBirth} onChange={e => setDateOfBirth(e.target.value)} max={new Date().toISOString().slice(0, 10)} min="1900-01-01" required/><small className="auth-age-note">VUDesk is for adults aged 18 and over. Your date of birth is private and is not shown on your profile.</small></label>
+          <fieldset className="auth-birthday-fieldset"><legend>Date of birth</legend><div className="auth-birthday-inputs"><label>Month<select autoComplete="bday-month" value={birthMonth} onChange={e => setBirthMonth(e.target.value)} required><option value="">Month</option>{['January','February','March','April','May','June','July','August','September','October','November','December'].map((month, index) => <option key={month} value={String(index + 1).padStart(2, '0')}>{month}</option>)}</select></label><label>Day<input type="text" inputMode="numeric" autoComplete="bday-day" value={birthDay} onChange={e => setBirthDay(e.target.value.replace(/\D/g, '').slice(0, 2))} placeholder="DD" pattern="[0-9]{1,2}" maxLength={2} required/></label><label>Year<input type="text" inputMode="numeric" autoComplete="bday-year" value={birthYear} onChange={e => setBirthYear(e.target.value.replace(/\D/g, '').slice(0, 4))} placeholder="YYYY" pattern="[0-9]{4}" maxLength={4} required/></label></div><small className="auth-age-note">VUDesk is an adults-only creative job board. You must be 18 or older to post jobs, apply and use account features. Your date of birth is private and is not shown on your profile; entering it is not independent age verification.</small></fieldset>
+            <label className="auth-legal-consent"><input type="checkbox" checked={acceptedTerms} onChange={event => setAcceptedTerms(event.target.checked)} required/><span><strong>I agree to the <a href="/terms" target="_blank" rel="noreferrer">Terms of Service</a> and acknowledge the <a href="/privacy" target="_blank" rel="noreferrer">Privacy Policy</a>.</strong></span></label>
           </>}
           {mode !== 'recovery' && <label>Email address<input type="email" autoComplete="email" value={email} onChange={e => setEmail(e.target.value)} placeholder="you@example.com" required/></label>}
           <label>{mode === 'recovery' ? 'New password' : 'Password'}<span className="auth-password"><input type={showPassword ? 'text' : 'password'} autoComplete={mode === 'signup' || mode === 'recovery' ? 'new-password' : 'current-password'} value={password} onChange={e => setPassword(e.target.value)} placeholder={mode === 'login' ? 'Your password' : 'At least 8 characters'} minLength={8} required/><button type="button" aria-label={showPassword ? 'Hide password' : 'Show password'} onClick={() => setShowPassword(!showPassword)}>{showPassword ? <EyeOff size={17}/> : <Eye size={17}/>}</button></span></label>

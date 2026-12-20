@@ -3,6 +3,7 @@ import type { FormEvent } from 'react'
 import type { Session } from '@supabase/supabase-js'
 import WorkspaceSidebar from './WorkspaceSidebar'
 import SiteFooter from './SiteFooter'
+import LegalPageView from './LegalPages'
 import { legacyPage, pageFromPath, pagePath } from './routes'
 import LoadingSplash from './LoadingSplash'
 import ThemedSelect from './ThemedSelect'
@@ -115,7 +116,7 @@ export default function App() {
   const isPasswordRecovery = new URLSearchParams(window.location.hash.replace(/^#/, '')).get('type') === 'recovery'
   const [authOpen, setAuthOpen] = useState(isPasswordRecovery)
   const [authMode, setAuthMode] = useState<'login' | 'signup' | 'recovery'>(isPasswordRecovery ? 'recovery' : 'signup')
-  const [page, setPage] = useState<'home' | 'jobs' | 'talent' | 'how' | 'applications' | 'messages' | 'commissions' | 'commission-board' | 'moderation' | 'portfolio' | 'my-jobs'>(() => {
+  const [page, setPage] = useState<'home' | 'jobs' | 'talent' | 'how' | 'applications' | 'messages' | 'commissions' | 'commission-board' | 'moderation' | 'portfolio' | 'my-jobs' | 'privacy' | 'terms' | 'copyright'>(() => {
     if (new URLSearchParams(window.location.search).has('commission_invite')) return 'commissions'
     return legacyPage(window.location.hash) ?? pageFromPath(window.location.pathname) ?? 'home'
   })
@@ -575,6 +576,7 @@ export default function App() {
     </div>}
     <main className={`site-main${page === 'messages' ? ' messages-main' : ''}${page === 'home' ? ' home-main' : ''}`}>
       <Suspense fallback={<ScreenLoading/>}>
+      {(page === 'privacy' || page === 'terms' || page === 'copyright') && <LegalPageView page={page} onBack={() => setPage('home')}/>}
       {page === 'home' && <LandingPage creators={profiles} loading={loading} creatorsError={profilesError}
         onRetry={() => setDirectoryAttempt(value => value + 1)} signedIn={Boolean(session)}
         onCreators={() => { setSearch(''); setPage('talent') }}
@@ -602,8 +604,8 @@ export default function App() {
             <SlidersHorizontal size={16}/>{mobileFiltersOpen ? 'Hide filters' : 'Filters'}
           </button>
           <div className={`filter-row${mobileFiltersOpen ? ' mobile-filters-open' : ''}`}>
-            <label><SlidersHorizontal size={15}/><ThemedSelect value={category} onChange={value => { setCategory(value); setPageNumber(1) }} options={categories.map(([value, label]) => ({ value, label }))}/></label>
-            <label><ThemedSelect value={sort} onChange={setSort} options={[{value:"newest",label:"Newest first"},{value:"oldest",label:"Oldest first"}]}/></label>
+            <label><SlidersHorizontal size={15}/><ThemedSelect ariaLabel="Job category" value={category} onChange={value => { setCategory(value); setPageNumber(1) }} options={categories.map(([value, label]) => ({ value, label }))}/></label>
+            <label><ThemedSelect ariaLabel="Sort jobs" value={sort} onChange={setSort} options={[{value:"newest",label:"Newest first"},{value:"oldest",label:"Oldest first"}]}/></label>
           </div>
         </>}
       </section>}

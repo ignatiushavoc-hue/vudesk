@@ -12,6 +12,9 @@ const paths: Record<WorkspacePage, string> = {
   moderation: '/moderation',
   portfolio: '/portfolio',
   'my-jobs': '/my-jobs',
+  privacy: '/privacy',
+  terms: '/terms',
+  copyright: '/copyright',
 }
 
 export const pagePath = (page: WorkspacePage) => paths[page]

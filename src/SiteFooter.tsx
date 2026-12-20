@@ -10,7 +10,7 @@ export default function SiteFooter({ onNavigate }: { onNavigate: (page: Workspac
       { label: 'Find creators', page: 'talent' },
       { label: 'Commission board', page: 'commission-board' },
     ] },
-    { title: 'About', links: [{ label: 'Using VUDesk', page: 'how' }] },
+    { title: 'About', links: [{ label: 'Using VUDesk', page: 'how' }, { label: 'Privacy Policy', page: 'privacy' }, { label: 'Terms of Service', page: 'terms' }, { label: 'Copyright reports', page: 'copyright' }] },
   ]
   function link(page: WorkspacePage, label: string) {
     return <a href={pagePath(page)} onClick={event => {
@@ -37,7 +37,7 @@ export default function SiteFooter({ onNavigate }: { onNavigate: (page: Workspac
       </div>
       <div className="footer-bottom">
         <span>© {new Date().getFullYear()} VUDesk</span>
-        <span>Independent of IMVU.</span>
+        <span>Independent of IMVU. Adults 18+ only.</span>
       </div>
     </div>
   </footer>
