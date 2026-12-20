@@ -1,5 +1,15 @@
 import { expect, test } from '@playwright/test'
 
+test('landing page opens discovery destinations', async ({ page }) => {
+  await page.goto('/')
+  await expect(page.getByRole('heading', { name: /Got a project\? Find your people\./i })).toBeVisible()
+  await page.getByRole('button', { name: 'Find creators', exact: true }).first().click()
+  await expect(page).toHaveURL(/#talent$/)
+  await expect(page.getByRole('heading', { name: 'Find the right creative.' })).toBeVisible()
+  await page.getByRole('button', { name: 'Home', exact: true }).click()
+  await expect(page).toHaveURL(/#home$/)
+})
+
 test('the application renders instead of showing a blank screen', async ({ page }) => {
   const pageErrors: string[] = []
   page.on('pageerror', error => pageErrors.push(error.message))
