@@ -6,7 +6,7 @@ import SiteFooter from './SiteFooter'
 import { legacyPage, pageFromPath, pagePath } from './routes'
 import LoadingSplash from './LoadingSplash'
 import ThemedSelect from './ThemedSelect'
-import DiscoveryArtwork from './DiscoveryArtwork'
+import DiscoveryGuide from './DiscoveryGuide'
 import LandingPage, { VUMark } from './LandingPage'
 import { supabase } from './lib/supabase'
 import { profileMediaPath, signProfileAvatar, signProfileAvatars } from './lib/profileMedia'
@@ -588,7 +588,10 @@ export default function App() {
           <p>{page === 'jobs' ? 'Discover creative opportunities from across the IMVU community.' : 'Discover IMVU creators, explore their work and find the right person for your project.'}</p>
           <div className="discovery-count"><span aria-hidden="true"/>{loading ? 'Loading directory' : `${page === 'jobs' ? filteredJobs.length : talent.length} ${page === 'jobs' ? 'matching opportunities' : 'matching profiles'}`}</div>
         </div>
-        <DiscoveryArtwork creators={page === 'talent'}/>
+        <DiscoveryGuide creators={page === 'talent'} onNavigate={() => {
+          setSearch(''); setCategory('all'); setPageNumber(1)
+          setPage(page === 'talent' ? 'jobs' : 'talent')
+        }}/>
       </section>}
 
       {(page === 'jobs' || page === 'talent') && <section className="search-panel">

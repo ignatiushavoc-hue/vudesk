@@ -84,3 +84,52 @@ body {
   color: var(--text-muted);
   font: 600 14px/1.5 var(--body-font);
 }
+
+.workspace-shell .discovery-intro {
+  grid-template-columns: minmax(0, 1fr) minmax(224px, .42fr);
+  align-items: center;
+  gap: 32px;
+}
+.discovery-guide {
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+  min-width: 0;
+  padding: 24px;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-card);
+  background: var(--bg-surface);
+}
+.discovery-guide-icon {
+  display: grid;
+  place-items: center;
+  flex: 0 0 40px;
+  height: 40px;
+  color: var(--accent);
+  background: var(--bg-raised);
+  border-radius: var(--radius-field);
+}
+.workspace-shell .discovery-guide .discovery-guide-label {
+  margin: 0 0 8px;
+  color: var(--text-muted);
+  font: 600 12px/1.4 var(--body-font);
+}
+.workspace-shell .discovery-guide h2 {
+  margin: 0;
+  font: 700 20px/1.25 var(--display-font);
+}
+.workspace-shell .discovery-guide button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0;
+  color: var(--accent);
+  background: transparent;
+  border: 0;
+}
+.discovery-guide button:hover { text-decoration: underline; }
+@media (max-width: 767px) {
+  .workspace-shell .discovery-intro { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+  .discovery-guide { padding: 16px; }
+}
