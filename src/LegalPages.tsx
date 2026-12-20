@@ -30,6 +30,7 @@ function Privacy() {
       <li><strong>Profile and portfolio information:</strong> biography, specialties, services, avatar/profile images and work samples a member chooses to publish.</li>
       <li><strong>Marketplace activity:</strong> job listings, applications, application materials, decisions and related timestamps.</li>
       <li><strong>Communications and safety records:</strong> messages, blocks, reports, moderation actions and records needed to investigate abuse or enforce platform rules.</li>
+      <li><strong>Legal acceptance records:</strong> the version of the Terms of Service and Privacy Policy acknowledged at signup, and the timestamp recorded by the account system.</li>
       <li><strong>Technical information:</strong> information processed by the hosting, authentication, database, storage and security services used to operate the platform. The exact logs and retention periods must be confirmed with each provider before publication.</li>
     </ul>
     <h2>3. Why information is used</h2>
