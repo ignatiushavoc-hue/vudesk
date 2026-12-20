@@ -3,6 +3,9 @@ import type { FormEvent } from 'react'
 import { ArrowUpRight, Eye, EyeOff } from 'lucide-react'
 import { supabase } from './lib/supabase'
 
+const LEGAL_TERMS_VERSION = 'v1'
+const LEGAL_PRIVACY_VERSION = 'v1'
+
 type AuthMode = 'login' | 'signup' | 'recovery'
 type AuthScreenProps = { onAuthenticated: () => void; initialMode?: AuthMode; onBack?: () => void; drawer?: boolean }
 
@@ -59,6 +62,8 @@ export default function AuthScreen({ onAuthenticated, initialMode = 'signup', on
               display_name: displayName.trim(),
               imvu_username: imvuUsername.trim(),
               date_of_birth: dateOfBirth,
+              accepted_terms_version: LEGAL_TERMS_VERSION,
+              accepted_privacy_version: LEGAL_PRIVACY_VERSION,
             },
           },
         })
