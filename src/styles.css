@@ -1501,8 +1501,8 @@ select,
   display: flex;
   align-items: center;
   justify-content: center;
-  background: #1f1f1f;
-  color: #f5f5f5;
+  background: var(--bg-canvas, #0d0d10);
+  color: var(--text-primary, #fff);
 }
 .loading-splash-mark {
   position: relative;
@@ -1527,17 +1527,17 @@ select,
   animation: splash-outline-travel 2.4s linear infinite;
 }
 .loading-splash-mark::after {
-  inset: 3px;
+  inset: 4px;
   z-index: 1;
-  background: #ff2d91;
+  background: var(--bg-canvas, #0d0d10);
 }
 @keyframes splash-outline-travel {
   to { --splash-angle: 360deg; }
 }
 :root[data-theme="light"] .loading-splash
 {
-background:#FAFAF7;
-    color:#2B2B2B;
+background:var(--bg-canvas, #fff);
+    color:var(--text-primary, #151116);
 }
 
 @media (prefers-reduced-motion: reduce) {
