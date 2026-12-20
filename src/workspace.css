@@ -183,6 +183,9 @@
 .auth-in-drawer .auth-form { gap: 16px; }
 .auth-in-drawer .auth-form > label { gap: 8px; font-size: 14px; color: var(--text-primary); }
 .auth-in-drawer .auth-form input { height: 48px; font-size: 16px; background: var(--bg-surface); color: var(--text-primary); border: 1px solid var(--border-subtle); }
+.workspace-shell .auth-drawer .auth-in-drawer .auth-form input {
+  background: color-mix(in srgb, var(--bg-soft), var(--text-primary) 6%);
+}
 .auth-in-drawer .auth-password button { top: 2px; right: 2px; width: 44px; height: 44px; }
 .auth-in-drawer .auth-submit { min-height: 48px; font-size: 14px; }
 .auth-in-drawer .auth-forgot, .auth-in-drawer .auth-switch button { min-height: 44px; color: var(--accent); font-size: 14px; }
