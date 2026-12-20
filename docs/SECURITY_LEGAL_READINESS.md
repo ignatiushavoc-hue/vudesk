@@ -20,7 +20,7 @@ Implemented on this branch:
 
 Not launch-ready until:
 - Replace the operator legal-name placeholder.
-- Add a monitored privacy contact and any legally required address.
+- A monitored privacy contact has been added: vudesk.contact@gmail.com. Add the operator's legal name and any legally required business/postal address.
 - Confirm the actual Supabase/Cloudflare regions, subprocessors, contracts and transfer safeguards.
 - Set and document retention periods for account data, messages, reports, logs and backups.
 - Inventory deployed analytics, cookies, pixels and third-party scripts.
@@ -35,7 +35,7 @@ Implemented on this branch:
 - Terms explain the 18+ eligibility rule, user responsibilities, independent member-to-member project agreements, no escrow/payment processing, no guarantee of work/payment, moderation and user-content responsibilities.
 
 Not launch-ready until:
-- Replace legal identity and contact placeholders.
+- Replace the legal identity placeholder; the support/legal contact is vudesk.contact@gmail.com.
 - Complete governing law, jurisdiction and dispute provisions after legal review.
 - Confirm any consumer, subscription or paid-feature terms before enabling paid plans.
 - Ensure the product UI and marketing copy match the stated scope.
@@ -48,7 +48,7 @@ Existing implementation:
 - Public draft page at /copyright explains the in-app reporting route and what information a formal notice should contain.
 
 Not launch-ready until:
-- Add a monitored copyright/legal email and required postal/designated-agent details where applicable.
+- A copyright/legal contact has been added: vudesk.contact@gmail.com. Add required postal/designated-agent details where applicable.
 - Establish a documented review queue, response ownership, evidence handling, repeat-infringer process, counter-notice process and legal deadlines.
 - Obtain legal review for the jurisdictions the operator serves.
 - Do not claim DMCA-agent registration unless actually completed.
@@ -94,16 +94,16 @@ Official starting points: Nigeria Data Protection Act 2023 and NDPC's Guidance N
 
 - CI now runs `npm audit --audit-level=high` after dependency installation.
 - A committed package-lock.json is still missing. Do not switch CI to `npm ci` until a real lockfile is generated, reviewed and committed.
-- Secret scanning and Git-history credential review are still outstanding.
+- Gitleaks secret scanning passed for the security branch commit; this is not a guarantee that no secret exists in external systems or unscanned history.
 - A clean CI run is required before merging this branch.
 
 ## Release blockers
 
-1. Legal operator identity and monitored contact channels are missing from the drafts.
+1. Legal operator identity and any legally required postal address are still missing; the monitored contact email is vudesk.contact@gmail.com.
 2. Privacy retention schedule and processor/transfer inventory are unconfirmed.
 3. Formal copyright notice and counter-notice handling is incomplete.
 4. Runtime RLS/storage/Edge Function testing has not yet been completed for this branch.
 5. Browser CI currently has known failures; fix them rather than skipping them.
-6. Dependency lockfile and repository secret scan remain outstanding.
+6. A dependency lockfile is still absent; secret scanning passed for the latest scanned commit.
 
 These drafts are a starting point, not a guarantee against legal claims. A policy does not protect a platform if the product behaves differently from what the policy says.
