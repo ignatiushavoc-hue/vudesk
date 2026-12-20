@@ -132,4 +132,40 @@ body {
 @media (max-width: 767px) {
   .workspace-shell .discovery-intro { grid-template-columns: minmax(0, 1fr); gap: 16px; }
   .discovery-guide { padding: 16px; }
+  .workspace-mobile-header {
+    gap: 16px;
+    padding-inline: max(16px, env(safe-area-inset-left)) max(16px, env(safe-area-inset-right));
+  }
+  .mobile-brand {
+    display: inline-flex;
+    align-items: center;
+    min-width: 48px;
+    min-height: 48px;
+    color: var(--accent);
+  }
+  .mobile-brand .vu-mark { width: 40px; }
+  .mobile-header-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .workspace-mobile-header .mobile-account-action,
+  .workspace-mobile-header .mobile-navigation-toggle {
+    justify-content: center;
+    min-height: 48px;
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-control) !important;
+    background: transparent;
+    color: var(--text-primary);
+  }
+  .workspace-mobile-header .mobile-account-action { padding-inline: 16px; }
+  .workspace-mobile-header .mobile-navigation-toggle {
+    width: 48px;
+    padding: 0;
+    color: var(--text-muted);
+  }
+  .workspace-mobile-header button:hover {
+    background: var(--bg-soft);
+    color: var(--text-primary);
+  }
 }

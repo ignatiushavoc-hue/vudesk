@@ -1,4 +1,4 @@
-import { Bell, BriefcaseBusiness, CircleHelp, Compass, FileText, FolderOpen, Home, LogIn, LogOut, MessageCircle, PanelLeftClose, PanelLeftOpen, Plus, Settings, ShieldCheck, UserRound, UsersRound, Wallet } from 'lucide-react'
+import { Bell, BriefcaseBusiness, CircleHelp, Compass, FileText, FolderOpen, Home, LogIn, LogOut, Menu, MessageCircle, PanelLeftClose, Plus, Settings, ShieldCheck, UserRound, UsersRound, Wallet } from 'lucide-react'
 import { VUMark } from './LandingPage'
 import { pagePath } from './routes'
 
@@ -80,8 +80,15 @@ export default function WorkspaceSidebar(props: Props) {
       </div>
     </aside>
     <header className="workspace-mobile-header">
-      <button type="button" onClick={onToggle} aria-label="Open navigation" aria-expanded={mobileOpen}><PanelLeftOpen size={24}/><VUMark/></button>
-      <button type="button" onClick={() => onAction(signedIn ? 'post' : 'login')}>{signedIn ? 'Post a job' : 'Sign in'}</button>
+      <a className="mobile-brand" href="/" aria-label="VUDesk home" onClick={event => {
+        if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+        event.preventDefault()
+        onNavigate('home')
+      }}><VUMark/></a>
+      <div className="mobile-header-actions">
+        <button type="button" className="mobile-account-action" onClick={() => onAction(signedIn ? 'post' : 'login')}>{signedIn ? 'Post a job' : 'Sign in'}</button>
+        <button type="button" className="mobile-navigation-toggle" onClick={onToggle} aria-label="Open navigation" aria-expanded={mobileOpen}><Menu size={22}/></button>
+      </div>
     </header>
   </>
 }
