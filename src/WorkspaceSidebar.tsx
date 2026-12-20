@@ -1,4 +1,4 @@
-import { Bell, BriefcaseBusiness, CircleHelp, Compass, FileText, FolderOpen, Home, LogIn, LogOut, Menu, MessageCircle, PanelLeftClose, Plus, Settings, ShieldCheck, UserRound, UsersRound, Wallet } from 'lucide-react'
+import { Bell, BriefcaseBusiness, CircleHelp, Compass, FileText, FolderOpen, Home, LogIn, LogOut, Menu, MessageCircle, PanelLeftClose, Plus, Settings, ShieldCheck, UserRound, UsersRound, Wallet, X } from 'lucide-react'
 import { VUMark } from './LandingPage'
 import { pagePath } from './routes'
 
@@ -55,15 +55,15 @@ export default function WorkspaceSidebar(props: Props) {
       <Icon size={20} strokeWidth={1.8}/><span className="workspace-nav-label">{label}</span>
     </button>
   return <>
-    {mobileOpen && <div className="workspace-scrim" onClick={onClose}/>}
+    <div className={`workspace-scrim${mobileOpen ? ' is-open' : ''}`} aria-hidden="true" onClick={onClose}/>
     <aside className={`workspace-sidebar${expanded ? ' expanded' : ''}${mobileOpen ? ' mobile-open' : ''}`}
       role={mobileOpen ? 'dialog' : undefined} aria-modal={mobileOpen ? true : undefined} aria-label="Workspace navigation">
       <div className="workspace-brand">
         <button type="button" className="workspace-logo" onClick={mobileOpen ? onClose : onToggle}
-          aria-label={wide ? 'Collapse navigation' : 'Expand navigation'} title={wide ? 'Collapse navigation' : 'Expand navigation'}>
+          aria-label={mobileOpen ? 'Close navigation' : wide ? 'Collapse navigation' : 'Expand navigation'} title={mobileOpen ? 'Close navigation' : wide ? 'Collapse navigation' : 'Expand navigation'}>
           <VUMark/>
         </button>
-        {wide && <button type="button" className="workspace-collapse" onClick={mobileOpen ? onClose : onToggle} aria-label="Close expanded navigation"><PanelLeftClose size={20}/></button>}
+        {wide && <button type="button" className="workspace-collapse" onClick={mobileOpen ? onClose : onToggle} aria-label="Close expanded navigation">{mobileOpen ? <X size={20}/> : <PanelLeftClose size={20}/>}</button>}
       </div>
       <div className="workspace-scroll">
         <nav aria-label="Explore workspace">{primary.map(navItem)}</nav>

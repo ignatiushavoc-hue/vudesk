@@ -1,0 +1,95 @@
+
+/* Match the mark and top-row alignment across navigation and account access. */
+.workspace-shell :is(.workspace-logo .vu-mark, .mobile-brand .vu-mark, .auth-drawer-top .vu-mark) {
+  width: 40px;
+}
+.workspace-shell .auth-drawer {
+  padding-top: max(16px, env(safe-area-inset-top));
+}
+.workspace-shell .auth-drawer-top { min-height: 48px; }
+.workspace-shell .auth-drawer-top .vu-mark { margin-inline-start: 4px; }
+.workspace-shell .auth-legal-consent { margin: 0; }
+
+/* Keep legal links available in a compact footer. */
+.workspace-shell .minimal-footer { padding: 0 var(--content-inset); }
+.minimal-footer-inner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 24px;
+  min-height: 64px;
+  padding-block: 8px max(8px, env(safe-area-inset-bottom));
+  color: var(--text-muted);
+  font-size: 13px;
+}
+.minimal-footer-brand, .minimal-footer nav {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.minimal-footer-brand .vu-mark { width: 24px; color: var(--accent); }
+.minimal-footer nav { flex-wrap: wrap; gap: 8px 16px; }
+.minimal-footer nav a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--text-muted);
+  text-decoration: none;
+}
+.minimal-footer nav a:hover { color: var(--accent); }
+
+@media (max-width: 767px) {
+  .workspace-shell .workspace-mobile-header {
+    min-height: calc(80px + env(safe-area-inset-top));
+    padding-inline: 16px;
+  }
+  .workspace-shell .mobile-brand {
+    display: grid;
+    place-items: center;
+    width: 48px;
+    height: 48px;
+  }
+  .workspace-shell .workspace-sidebar,
+  .workspace-shell .workspace-sidebar.mobile-open {
+    display: flex;
+    inset: 0 0 0 auto;
+    width: min(320px, calc(100vw - 32px));
+    padding: max(16px, env(safe-area-inset-top)) 16px max(16px, env(safe-area-inset-bottom));
+    z-index: 51;
+    border-right: 0;
+    border-left: 1px solid var(--border-subtle);
+    background: var(--bg-surface);
+  }
+  .workspace-shell .workspace-sidebar {
+    transform: translateX(100%);
+    visibility: hidden;
+    pointer-events: none;
+  }
+  .workspace-shell .workspace-sidebar.mobile-open {
+    transform: translateX(0);
+    visibility: visible;
+    pointer-events: auto;
+  }
+  .workspace-shell .workspace-scrim {
+    display: block;
+    opacity: 0;
+    visibility: hidden;
+  }
+  .workspace-shell .workspace-scrim.is-open { opacity: 1; visibility: visible; }
+  @media (prefers-reduced-motion: no-preference) {
+    .workspace-shell .workspace-sidebar {
+      transition: transform .28s cubic-bezier(.16, 1, .3, 1), visibility 0s linear .28s;
+    }
+    .workspace-shell .workspace-sidebar.mobile-open { transition-delay: 0s; }
+    .workspace-shell .workspace-scrim { transition: opacity .28s ease, visibility 0s linear .28s; }
+    .workspace-shell .workspace-scrim.is-open { transition-delay: 0s; }
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .workspace-shell .auth-drawer { animation: account-slide-in .28s cubic-bezier(.16, 1, .3, 1); }
+}
+@keyframes account-slide-in {
+  from { transform: translateX(100%); }
+  to { transform: translateX(0); }
+}
