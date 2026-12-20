@@ -46,6 +46,19 @@
 }
 .workspace-shell .landing { padding: 0 !important; }
 .workspace-shell .page-intro { padding-top: 0; }
+.workspace-shell :is(
+  .how-page,
+  .commission-marketplace,
+  .commission-workspace,
+  .moderation-page,
+  .portfolio-manager,
+  .my-jobs-page,
+  .legal-page
+) {
+  margin-top: 0;
+  padding-top: 0;
+}
+.workspace-shell .applications-page { padding-top: 0; }
 .workspace-shell .discovery-intro {
   margin-top: 0;
   padding: 0;
