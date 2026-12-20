@@ -62,7 +62,7 @@ export default function LandingPage({ creators, loading, creatorsError, onRetry,
     return () => { active = false }
   }, [creators, loading, attempt])
 
-  const featured = creators.slice(0, 5)
+  const featured = creators.slice(0, 3)
   const gallery = work.slice(0, 10)
   return <div className="landing">
     <section className="landing-hero">
