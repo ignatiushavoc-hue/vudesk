@@ -1,4 +1,4 @@
-/* Shared traveling highlight for outlined surfaces. */
+/* Traveling highlights for selected surfaces. */
 @property --frame-angle {
   syntax: "<angle>";
   inherits: false;
@@ -7,7 +7,9 @@
 
 .workspace-shell :is(.discipline-card, .landing-guide article, .discovery-guide,
   .commission-market-card, .commission-request-card, .commission-market-list-row,
-  .job-row, .application-card, .hero-visual-frame, .commission-marketplace .commission-empty) {
+  .job-row, .application-card, .hero-visual-frame, .commission-marketplace .commission-empty,
+  .section-link, .landing-secondary, .outline-button, .commission-secondary,
+  .themed-select-trigger, .mobile-account-action, .mobile-navigation-toggle) {
   --frame-fill: var(--bg-surface);
   --frame-peak: var(--border-subtle);
   border: 1px solid transparent;
@@ -21,74 +23,46 @@
   --frame-peak: var(--accent);
 }
 
-.workspace-shell :is(.section-link, .landing-secondary, .outline-button,
-  .commission-secondary, .themed-select-trigger, .search-input-wrap,
-  .commission-search, .mobile-account-action, .mobile-navigation-toggle) {
-  --frame-fill: var(--bg-surface);
-  --frame-peak: var(--border-subtle);
-  border: 1px solid transparent;
-  background:
-    linear-gradient(var(--frame-fill), var(--frame-fill)) padding-box,
-    conic-gradient(from var(--frame-angle), var(--border-subtle) 0deg 240deg,
-      var(--frame-peak) 285deg, var(--border-subtle) 335deg 360deg) border-box;
-}
 .workspace-shell :is(.discipline-card, .landing-guide article, .discovery-guide,
   .commission-market-card, .commission-request-card, .commission-market-list-row,
-  .job-row, .application-card, .hero-visual-frame, .commission-marketplace .commission-empty,
-  .section-link, .landing-secondary, .outline-button, .commission-secondary,
-  .themed-select-trigger, .search-input-wrap, .commission-search,
-  .mobile-account-action, .mobile-navigation-toggle):focus-within {
+  .job-row, .application-card, .section-link, .landing-secondary, .outline-button,
+  .commission-secondary, .themed-select-trigger, .mobile-account-action,
+  .mobile-navigation-toggle):focus-within {
   --frame-peak: var(--accent);
-}
-.workspace-shell .workspace-nav-item.active {
-  border: 1px solid transparent;
-  background:
-    linear-gradient(var(--bg-raised), var(--bg-raised)) padding-box,
-    conic-gradient(from var(--frame-angle), var(--border-subtle) 0deg 240deg,
-      var(--accent) 285deg, var(--border-subtle) 335deg 360deg) border-box;
 }
 @media (hover: hover) {
   .workspace-shell :is(.discipline-card, .landing-guide article, .discovery-guide,
     .commission-market-card, .commission-request-card, .commission-market-list-row,
-    .job-row, .application-card, .commission-marketplace .commission-empty,
-    .section-link, .landing-secondary, .outline-button, .commission-secondary,
-    .themed-select-trigger, .search-input-wrap, .commission-search,
-    .mobile-account-action, .mobile-navigation-toggle):hover {
+    .job-row, .application-card, .section-link, .landing-secondary, .outline-button,
+    .commission-secondary, .themed-select-trigger, .mobile-account-action,
+    .mobile-navigation-toggle):hover {
     --frame-peak: var(--accent);
   }
 }
-
 @media (prefers-reduced-motion: no-preference) {
-  .workspace-shell :is(.hero-visual-frame, .workspace-nav-item.active) {
-    animation: frame-travel 2.8s linear infinite;
-  }
+  .workspace-shell .hero-visual-frame { animation: frame-travel 2.8s linear infinite; }
   .workspace-shell :is(.discipline-card, .landing-guide article, .discovery-guide,
     .commission-market-card, .commission-request-card, .commission-market-list-row,
-    .job-row, .application-card, .commission-marketplace .commission-empty,
-    .section-link, .landing-secondary, .outline-button, .commission-secondary,
-    .themed-select-trigger, .search-input-wrap, .commission-search,
-    .mobile-account-action, .mobile-navigation-toggle):focus-within {
+    .job-row, .application-card, .section-link, .landing-secondary, .outline-button,
+    .commission-secondary, .themed-select-trigger, .mobile-account-action,
+    .mobile-navigation-toggle):focus-within {
     animation: frame-travel 2.4s linear infinite;
   }
   @media (hover: hover) {
     .workspace-shell :is(.discipline-card, .landing-guide article, .discovery-guide,
       .commission-market-card, .commission-request-card, .commission-market-list-row,
-      .job-row, .application-card, .commission-marketplace .commission-empty,
-      .section-link, .landing-secondary, .outline-button, .commission-secondary,
-      .themed-select-trigger, .search-input-wrap, .commission-search,
-      .mobile-account-action, .mobile-navigation-toggle):hover {
+      .job-row, .application-card, .section-link, .landing-secondary, .outline-button,
+      .commission-secondary, .themed-select-trigger, .mobile-account-action,
+      .mobile-navigation-toggle):hover {
       animation: frame-travel 2.4s linear infinite;
     }
   }
 }
-
-/* Keep the highlight visible when older component hover rules change backgrounds. */
 .workspace-shell :is(.discipline-card, .landing-guide article, .discovery-guide,
   .commission-market-card, .commission-request-card, .commission-market-list-row,
-  .job-row, .application-card, .commission-marketplace .commission-empty,
-  .section-link, .landing-secondary, .outline-button, .commission-secondary,
-  .themed-select-trigger, .search-input-wrap, .commission-search,
-  .mobile-account-action, .mobile-navigation-toggle):is(:hover, :focus-within) {
+  .job-row, .application-card, .section-link, .landing-secondary, .outline-button,
+  .commission-secondary, .themed-select-trigger, .mobile-account-action,
+  .mobile-navigation-toggle):is(:hover, :focus-within) {
   border-color: transparent;
   background:
     linear-gradient(var(--frame-fill), var(--frame-fill)) padding-box,

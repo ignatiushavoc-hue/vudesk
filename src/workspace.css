@@ -148,7 +148,7 @@
   position: fixed;
   inset: 0;
   z-index: 100;
-  background: transparent;
+  background: rgb(0 0 0 / 60%);
   display: flex;
   justify-content: flex-end;
 }
