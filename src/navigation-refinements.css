@@ -10,6 +10,64 @@
 .workspace-shell .auth-drawer-top .vu-mark { margin-inline-start: 4px; }
 .workspace-shell .auth-legal-consent { margin: 0; }
 
+/* Keep the signup consent checkbox aligned with its first text line at every width. */
+.workspace-shell .auth-form > .auth-legal-consent {
+  display: grid !important;
+  grid-template-columns: 20px minmax(0, 1fr);
+  align-items: start;
+  gap: 12px;
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  box-sizing: border-box;
+  padding: 2px 0;
+  cursor: pointer;
+  font-size: 12px !important;
+  font-weight: 500 !important;
+  line-height: 1.55;
+  color: var(--text-muted) !important;
+}
+.workspace-shell .auth-form > .auth-legal-consent > input[type="checkbox"] {
+  appearance: none;
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 20px !important;
+  height: 20px !important;
+  min-height: 20px !important;
+  margin: 1px 0 0 !important;
+  padding: 0 !important;
+  border: 1px solid var(--border-subtle);
+  border-radius: 5px;
+  background: var(--bg-canvas);
+  cursor: pointer;
+}
+.workspace-shell .auth-form > .auth-legal-consent > input[type="checkbox"]::after {
+  width: 9px;
+  height: 5px;
+  border-bottom: 2px solid var(--accent-ink, #140d11);
+  border-left: 2px solid var(--accent-ink, #140d11);
+  content: "";
+  opacity: 0;
+  transform: translateY(-1px) rotate(-45deg);
+}
+.workspace-shell .auth-form > .auth-legal-consent > input[type="checkbox"]:checked {
+  border-color: var(--accent);
+  background: var(--accent);
+}
+.workspace-shell .auth-form > .auth-legal-consent > input[type="checkbox"]:checked::after { opacity: 1; }
+.workspace-shell .auth-form > .auth-legal-consent > input[type="checkbox"]:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+.workspace-shell .auth-form > .auth-legal-consent > span { min-width: 0; }
+.workspace-shell .auth-form > .auth-legal-consent a {
+  color: var(--text-primary);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+}
+
 /* Center the collapsed rail mark over the navigation icon column. */
 @media (min-width: 768px) {
   .workspace-shell .workspace-sidebar:not(.expanded):not(.mobile-open) .workspace-brand {
