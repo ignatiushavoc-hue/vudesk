@@ -4,7 +4,7 @@ test('the logo expands the rail and account access stays on the current page', a
   await page.setViewportSize({ width: 1440, height: 900 })
   await page.goto('/')
   await page.getByRole('button', { name: 'Expand navigation' }).click()
-  await expect(page.getByRole('navigation', { name: 'Explore' })).toBeVisible()
+  await expect(page.locator('.workspace-sidebar').getByRole('navigation', { name: 'Explore workspace' })).toBeVisible()
   await page.getByRole('button', { name: 'Sign in', exact: true }).click()
   const drawer = page.getByRole('dialog', { name: 'Account access' })
   await expect(drawer).toBeVisible()
