@@ -1062,7 +1062,7 @@ function SettingsModal({ userId, theme, onThemeChange, onVisibilityChanged, onDe
   }
 
   return <div className="detail-backdrop" onMouseDown={event => { if (event.target === event.currentTarget) onClose() }}>
-    <section className="post-modal" role="dialog" aria-modal="true" aria-labelledby="settings-title">
+    <section className="post-modal settings-modal" role="dialog" aria-modal="true" aria-labelledby="settings-title">
       <div className="modal-top"><div><h2 id="settings-title">Settings</h2></div><button className="detail-close" onClick={onClose} aria-label="Close"><X size={18}/></button></div>
       <div className="settings-theme-field"><label>Appearance <span className="optional">Choose how VUDesk looks on this device.</span><ThemedSelect value={theme} onChange={value => onThemeChange(value as 'system' | 'light' | 'dark')} options={[{value:'system',label:'System'},{value:'light',label:'Light'},{value:'dark',label:'Dark'}]}/></label></div>
       {busy ? <p className="profile-editor-note">Loading settings…</p> : <form onSubmit={save}>

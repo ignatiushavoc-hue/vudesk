@@ -17,6 +17,7 @@ import './animated-frames.css'
 import './account-controls.css'
 import './landing-motion.css'
 import './navigation-refinements.css'
+import './workspace-remodel.css'
 import './scrollbars.css'
 
 ReactDOM.createRoot(document.getElementById('root')!).render(

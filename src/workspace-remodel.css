@@ -1,0 +1,194 @@
+/* Workspace pages inherit the landing page's quiet canvas, surface steps and 8px rhythm. */
+.workspace-shell :is(.applications-page, .messages-page, .my-jobs-page, .portfolio-manager, .commission-workspace) {
+  color: var(--text-primary);
+}
+.workspace-shell :is(.applications-heading h1, .my-jobs-heading h1, .portfolio-manager-heading h1, .commission-heading h1) {
+  font-family: var(--display-font);
+  font-weight: var(--type-display);
+  letter-spacing: -.04em;
+  line-height: 1.05;
+}
+.workspace-shell :is(.applications-heading p, .my-jobs-heading p, .portfolio-manager-heading p, .commission-heading p) {
+  max-width: 60ch;
+  color: var(--text-muted);
+  font: 400 14px/1.6 var(--body-font);
+}
+
+/* Applications */
+.workspace-shell .applications-page { gap: 24px; padding-block: 32px 64px; }
+.workspace-shell .applications-heading { align-items: center; gap: 24px; }
+.workspace-shell .applications-heading h1 { margin: 0 0 8px; font-size: clamp(32px, 4vw, 48px); }
+.workspace-shell .applications-heading p { margin: 0; }
+.workspace-shell .applications-view-tabs { width: fit-content; gap: 8px; margin: 0; border: 0; }
+.workspace-shell .applications-view-tabs button { min-height: 48px; padding: 0 16px; border: 1px solid transparent; border-radius: 12px; margin: 0; font: 600 14px/1.3 var(--body-font); }
+.workspace-shell .applications-view-tabs button.active { border-color: var(--accent); background: var(--bg-raised); color: var(--text-primary); }
+.workspace-shell .applications-view-tabs button span { min-width: 24px; padding: 4px 8px; border-radius: 999px; background: var(--bg-soft); color: var(--text-muted); font-size: 12px; }
+.workspace-shell :is(.applications-empty, .application-review-card, .sent-application-card) { border-color: var(--border-subtle); border-radius: 16px; background: var(--bg-surface); }
+.workspace-shell .applications-empty { min-height: 224px; gap: 8px; padding: 32px; }
+.workspace-shell .applications-empty strong { font: 700 18px/1.3 var(--display-font); }
+.workspace-shell .applications-empty span { max-width: 52ch; color: var(--text-muted); font: 400 14px/1.6 var(--body-font); }
+.workspace-shell .applications-list, .workspace-shell .sent-applications-list { gap: 16px; }
+.workspace-shell .application-review-card.selected { border-color: var(--accent); }
+.workspace-shell .application-review-open { min-height: 88px; gap: 16px; padding: 16px 24px; }
+.workspace-shell .application-review-person { gap: 16px; }
+.workspace-shell .application-review-person > :is(img, span) { width: 48px; height: 48px; border-radius: 12px; }
+.workspace-shell :is(.application-review-person strong, .application-review-job strong) { font: 650 14px/1.35 var(--body-font); }
+.workspace-shell :is(.application-review-person small, .application-review-job small) { font-size: 12px; }
+.workspace-shell .application-status { min-height: 32px; padding: 8px; border-color: var(--border-subtle); border-radius: 8px; font: 600 12px/1.2 var(--body-font); }
+.workspace-shell .application-review-detail { gap: 24px; padding: 24px; background: var(--bg-raised); }
+.workspace-shell .application-introduction p { font: 400 14px/1.65 var(--body-font); }
+.workspace-shell .application-subsection { gap: 16px; }
+.workspace-shell .application-subsection h3 { gap: 8px; font: 650 14px/1.35 var(--display-font); }
+.workspace-shell .application-image-gallery { gap: 16px; }
+.workspace-shell .application-image-preview img { border-color: var(--border-subtle); border-radius: 12px; }
+.workspace-shell .application-link-list { gap: 8px; }
+.workspace-shell .application-link-list a { min-height: 44px; padding: 8px 16px; border-color: var(--border-subtle); border-radius: 12px; font-size: 13px; }
+.workspace-shell .application-review-actions { gap: 8px; padding-top: 0; }
+.workspace-shell .application-review-actions button, .workspace-shell .application-decline { min-height: 48px; padding-inline: 16px; border-radius: 12px; font: 600 13px/1.3 var(--body-font); }
+.workspace-shell .application-review-note { font-size: 12px; }
+
+/* Messages */
+.workspace-shell .messages-page { padding-block: 32px 64px; }
+.workspace-shell .messages-layout { border: 1px solid var(--border-subtle); border-radius: 16px; background: var(--bg-surface); }
+.workspace-shell .messages-sidebar { border-color: var(--border-subtle); background: var(--bg-surface); }
+.workspace-shell .messages-sidebar-title { min-height: 64px; height: auto; padding-inline: 24px; border-color: var(--border-subtle); font: 700 16px/1.3 var(--display-font); }
+.workspace-shell .messages-sidebar-title span { font: 500 12px/1.4 var(--body-font); }
+.workspace-shell .message-conversation { min-height: 80px; gap: 16px; padding: 16px; border-color: var(--border-subtle); }
+.workspace-shell .message-conversation:is(:hover, .active) { background: var(--bg-raised); }
+.workspace-shell .message-conversation-copy { gap: 8px; }
+.workspace-shell .message-conversation-copy strong { font: 650 14px/1.3 var(--body-font); }
+.workspace-shell .message-conversation-copy small, .workspace-shell .message-conversation-preview { font-size: 12px; line-height: 1.5; }
+.workspace-shell .messages-thread { background: var(--bg-canvas); }
+.workspace-shell .messages-thread-header { min-height: 72px; gap: 16px; padding: 16px 24px; border-color: var(--border-subtle); background: var(--bg-surface); }
+.workspace-shell .messages-thread-header strong { font: 650 15px/1.3 var(--display-font); }
+.workspace-shell .messages-thread-header small { font: 400 12px/1.5 var(--body-font); }
+.workspace-shell .messages-thread-actions { gap: 8px; }
+.workspace-shell .messages-thread-actions button { width: auto !important; min-width: 48px !important; max-width: none; min-height: 48px !important; padding-inline: 12px; border-color: var(--border-subtle); border-radius: 12px; font: 600 12px/1.3 var(--body-font); }
+.workspace-shell .messages-history { gap: 8px; padding: 24px; }
+.workspace-shell .message-bubble { max-width: min(78%, 560px); padding: 12px 16px; border: 1px solid var(--border-subtle); border-radius: 16px 16px 16px 4px; background: var(--bg-raised); }
+.workspace-shell .message-bubble.mine { border-color: transparent; border-radius: 16px 16px 4px 16px; background: var(--accent); color: var(--accent-ink); }
+.workspace-shell .message-bubble p { font: 400 14px/1.55 var(--body-font); }
+.workspace-shell .message-bubble small { margin-top: 8px; font-size: 11px; }
+.workspace-shell .messages-composer { gap: 8px; padding: 16px 24px max(16px, env(safe-area-inset-bottom)); border-color: var(--border-subtle); background: var(--bg-surface); }
+.workspace-shell .messages-composer textarea { min-height: 48px; padding: 12px 16px; border-color: var(--border-subtle); border-radius: 12px; background: var(--bg-canvas); font: 400 14px/1.5 var(--body-font); }
+.workspace-shell .messages-composer .messages-send-button { min-width: 48px; min-height: 48px; border-radius: 12px; }
+
+/* My jobs and commissions */
+.workspace-shell .my-jobs-page { width: 100%; margin: 0; padding-block: 32px 64px; }
+.workspace-shell .my-jobs-heading { align-items: center; gap: 24px; margin-bottom: 24px; }
+.workspace-shell .my-jobs-heading h1 { margin: 0 0 8px; font-size: clamp(32px, 4vw, 48px); }
+.workspace-shell .my-jobs-heading p { margin: 0; }
+.workspace-shell .my-jobs-list { display: grid; gap: 16px; border: 0; }
+.workspace-shell .my-job-row { align-items: center; gap: 24px; padding: 24px; border: 1px solid var(--border-subtle); border-radius: 16px; background: var(--bg-surface); }
+.workspace-shell .my-job-title { gap: 16px; }
+.workspace-shell .my-job-title h2 { font: 650 18px/1.3 var(--display-font); overflow-wrap: anywhere; }
+.workspace-shell .my-job-copy p { margin-top: 8px; color: var(--text-muted); font: 400 13px/1.5 var(--body-font); }
+.workspace-shell .my-job-status { padding: 8px; border-color: var(--border-subtle); border-radius: 8px; font: 600 12px/1.2 var(--body-font); }
+.workspace-shell .my-job-actions { gap: 8px; }
+.workspace-shell .my-job-actions .outline-button { min-height: 48px; padding-inline: 16px; border-radius: 12px; }
+.workspace-shell .commission-workspace { width: 100%; padding-block: 32px 64px; }
+.workspace-shell .commission-heading { align-items: center; gap: 24px; margin-bottom: 24px; }
+.workspace-shell .commission-heading h1 { font-size: clamp(32px, 4vw, 48px); }
+.workspace-shell .commission-heading p { margin-top: 8px; }
+.workspace-shell .commission-heading-actions { gap: 8px; }
+.workspace-shell :is(.commission-secondary, .commission-workspace .post-button) { min-height: 48px; padding-inline: 16px; border-radius: 12px; font: 600 14px/1.3 var(--body-font); }
+.workspace-shell .commission-overview { gap: 16px; margin-bottom: 24px; }
+.workspace-shell .commission-overview article { min-height: 112px; gap: 16px; padding: 24px; border-color: var(--border-subtle); border-radius: 16px; background: var(--bg-surface); }
+.workspace-shell .commission-overview article span { font: 500 13px/1.4 var(--body-font); }
+.workspace-shell .commission-overview article strong { font: 750 32px/1 var(--display-font); }
+.workspace-shell .commission-list { gap: 8px; }
+.workspace-shell .commission-row { border-color: var(--border-subtle); border-radius: 16px; background: var(--bg-surface); }
+.workspace-shell .commission-row-main { min-height: 80px; gap: 16px; padding: 16px 24px; }
+.workspace-shell .commission-row-title { gap: 8px; }
+.workspace-shell .commission-row-title strong { font: 650 15px/1.3 var(--display-font); }
+.workspace-shell .commission-detail { gap: 24px; padding: 24px; border-color: var(--border-subtle); background: var(--bg-raised); }
+.workspace-shell .commission-detail-grid { gap: 16px; }
+.workspace-shell .commission-detail-grid span { gap: 8px; }
+.workspace-shell .commission-detail-actions { gap: 8px; }
+.workspace-shell .commission-empty { min-height: 224px; gap: 16px; padding: 32px; border: 1px solid var(--border-subtle); border-radius: 16px; background: var(--bg-surface); }
+
+/* Portfolio, profile editor, settings, notifications and dialogs */
+.workspace-shell .portfolio-manager { width: 100%; padding-block: 32px 64px; }
+.workspace-shell .portfolio-manager-heading { align-items: center; gap: 24px; margin-bottom: 24px; }
+.workspace-shell .portfolio-manager-heading h1 { margin: 8px 0; font-size: clamp(32px, 4vw, 48px); }
+.workspace-shell .portfolio-manager-heading p { margin: 0; }
+.workspace-shell .portfolio-manager-heading > .outline-button { min-height: 48px; padding-inline: 16px; border-radius: 12px; }
+.workspace-shell .portfolio-manager-layout { gap: 24px; }
+.workspace-shell :is(.portfolio-form, .portfolio-items-panel) { padding: 24px; border-color: var(--border-subtle); border-radius: 16px; background: var(--bg-surface); }
+.workspace-shell .portfolio-form { gap: 16px; }
+.workspace-shell .portfolio-form-heading h2, .workspace-shell .portfolio-items-heading h2 { font: 700 20px/1.3 var(--display-font); }
+.workspace-shell .portfolio-form > label { gap: 8px; font: 600 14px/1.4 var(--body-font); }
+.workspace-shell :is(.portfolio-form input:not([type=file]), .portfolio-form textarea, .portfolio-form .themed-select-trigger) { padding-inline: 16px; border-color: var(--border-subtle); border-radius: 12px; background: var(--bg-canvas); font: 400 14px/1.5 var(--body-font); }
+.workspace-shell .portfolio-form textarea { min-height: 128px; padding-block: 16px; }
+.workspace-shell .portfolio-media-switch { gap: 8px; padding: 8px; border-color: var(--border-subtle); border-radius: 12px; background: var(--bg-canvas); }
+.workspace-shell .portfolio-media-switch button { min-height: 48px; border-radius: 8px; font-size: 14px; }
+.workspace-shell .portfolio-media-switch button.active { background: var(--bg-raised); color: var(--text-primary); box-shadow: none; }
+.workspace-shell .portfolio-upload { min-height: 96px; gap: 16px; padding: 16px; border-color: var(--border-subtle); border-radius: 12px; background: var(--bg-canvas); }
+.workspace-shell .portfolio-upload small { left: 56px; bottom: 16px; }
+.workspace-shell .portfolio-item-list { gap: 16px; }
+.workspace-shell .portfolio-manage-card { gap: 16px; padding: 16px; border-color: var(--border-subtle); border-radius: 12px; background: var(--bg-canvas); }
+.workspace-shell .portfolio-manage-media { width: 88px; height: 88px; border-radius: 8px; background: var(--bg-raised); }
+.workspace-shell .portfolio-manage-title strong { font: 650 14px/1.4 var(--body-font); }
+.workspace-shell .portfolio-manage-actions { gap: 8px; max-width: 120px; }
+.workspace-shell .portfolio-manage-actions button { width: 44px; height: 44px; border-color: var(--border-subtle); border-radius: 8px; background: var(--bg-raised); color: var(--text-primary); }
+.workspace-shell .portfolio-empty { gap: 8px; padding: 32px 24px; font-size: 14px; }
+.workspace-shell .portfolio-feedback { margin-bottom: 16px; padding: 16px; border-color: var(--border-subtle); border-radius: 12px; background: var(--bg-raised); font-size: 13px; }
+.workspace-shell .post-modal, .workspace-shell .commission-modal, .workspace-shell .creator-profile-modal {
+  border: 1px solid var(--border-subtle);
+  border-radius: 16px;
+  background: var(--bg-surface);
+  box-shadow: var(--shadow-popover);
+}
+.workspace-shell .profile-editor { padding: 24px; }
+.workspace-shell .profile-editor form { gap: 16px; }
+.workspace-shell .settings-modal { padding: 24px; }
+.workspace-shell .settings-modal > form { display: grid; gap: 16px; }
+.workspace-shell .settings-theme-field { margin: 0 0 24px; padding: 16px; border: 1px solid var(--border-subtle); border-radius: 12px; background: var(--bg-raised); }
+.workspace-shell .settings-theme-field > label { gap: 8px; font: 600 14px/1.4 var(--body-font); }
+.workspace-shell .account-deletion-section { gap: 16px; margin-top: 24px; padding-top: 24px; border-color: var(--border-subtle); }
+.workspace-shell .account-deletion-confirm { gap: 16px; padding: 16px; border-color: color-mix(in srgb, var(--danger) 38%, transparent); border-radius: 12px; background: color-mix(in srgb, var(--danger) 6%, var(--bg-canvas)); }
+.workspace-shell .account-deletion-confirm input { min-height: 48px; padding-inline: 16px; border-color: var(--border-subtle); border-radius: 12px; background: var(--bg-canvas); }
+.workspace-shell .notification-menu { border-color: var(--border-subtle); border-radius: 16px; background: var(--bg-surface); box-shadow: var(--shadow-popover); }
+.workspace-shell .notification-menu-heading { padding: 16px 24px; border-color: var(--border-subtle); font: 700 16px/1.3 var(--display-font); }
+.workspace-shell .notification-item { gap: 8px; min-height: 72px; padding: 16px 24px; border-color: var(--border-subtle); }
+.workspace-shell .notification-item.unread { box-shadow: inset 3px 0 var(--accent); background: var(--bg-raised); }
+.workspace-shell .notification-item strong { font: 650 14px/1.35 var(--body-font); }
+.workspace-shell .notification-item span { font: 400 13px/1.5 var(--body-font); }
+.workspace-shell .notification-item small { font-size: 11px; }
+.workspace-shell .detail-backdrop, .workspace-shell .creator-profile-backdrop { padding-block: max(24px, env(safe-area-inset-top)) max(24px, env(safe-area-inset-bottom)); }
+
+@media (max-width: 767px) {
+  .workspace-shell :is(.applications-page, .messages-page, .my-jobs-page, .portfolio-manager, .commission-workspace) { padding-block: 24px 48px; }
+  .workspace-shell :is(.applications-heading, .my-jobs-heading, .portfolio-manager-heading, .commission-heading) { align-items: flex-start; gap: 16px; }
+  .workspace-shell .applications-heading h1,
+  .workspace-shell .my-jobs-heading h1,
+  .workspace-shell .portfolio-manager-heading h1,
+  .workspace-shell .commission-heading h1 { font-size: clamp(30px, 8vw, 40px); }
+  .workspace-shell .applications-heading p { max-width: 60ch; }
+  .workspace-shell .application-review-open { grid-template-columns: minmax(0, 1fr) auto; gap: 16px; padding: 16px; }
+  .workspace-shell .application-review-job { display: none; }
+  .workspace-shell .application-review-open > svg { display: none; }
+  .workspace-shell .application-image-gallery { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .workspace-shell .application-review-actions button { flex: 1 1 160px; }
+  .workspace-shell .messages-layout { min-height: calc(100dvh - 160px); }
+  .workspace-shell .messages-thread-header { gap: 8px; padding: 16px; }
+  .workspace-shell .messages-history { padding: 16px; }
+  .workspace-shell .messages-composer { padding-inline: 16px; }
+  .workspace-shell .my-job-row { align-items: flex-start; gap: 16px; padding: 24px; }
+  .workspace-shell .my-job-actions { width: 100%; flex-wrap: wrap; }
+  .workspace-shell .my-job-actions .outline-button { flex: 1 1 160px; }
+  .workspace-shell .portfolio-manager-layout { grid-template-columns: minmax(0, 1fr); }
+  .workspace-shell .portfolio-form, .workspace-shell .portfolio-items-panel { padding: 16px; }
+  .workspace-shell .portfolio-manage-card { grid-template-columns: 72px minmax(0, 1fr); gap: 16px; }
+  .workspace-shell .portfolio-manage-media { width: 72px; height: 72px; }
+  .workspace-shell .portfolio-manage-actions { grid-column: 1 / -1; max-width: none; justify-content: flex-start; padding-top: 8px; border-top: 1px solid var(--border-subtle); }
+  .workspace-shell .commission-heading-actions { width: 100%; flex-wrap: wrap; }
+  .workspace-shell .commission-heading-actions button { flex: 1 1 160px; }
+  .workspace-shell .commission-overview { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .workspace-shell .commission-overview article { min-height: 104px; padding: 16px; }
+  .workspace-shell .commission-row-main { grid-template-columns: minmax(0, 1fr) auto; gap: 8px 16px; padding: 16px; }
+  .workspace-shell .commission-row-title { grid-column: 1 / -1; }
+  .workspace-shell .commission-row-date { grid-column: 1 / -1; grid-row: auto; text-align: left; }
+  .workspace-shell .settings-modal, .workspace-shell .profile-editor { padding: 24px 16px; }
+  .workspace-shell .notification-menu { right: -48px; width: min(360px, calc(100vw - 32px)); }
+}

@@ -418,8 +418,8 @@
 .creator-welcome-action > svg:first-child { flex: none; color: var(--accent); }
 .creator-welcome-action > svg:last-child { margin-left: auto; color: var(--text-muted); }
 .creator-welcome-action:hover { border-color: var(--border-subtle); background: var(--bg-soft); }
-.creator-welcome-action.is-primary { margin-top: auto; border-color: var(--accent); border-radius: 8px; background: var(--accent); color: var(--accent-ink, #140d11); }
-.creator-welcome-action.is-primary > svg { color: currentColor; }
+.creator-welcome-action.landing-primary { width: 100%; min-height: 48px; margin-top: auto; padding: 0 24px; border-radius: var(--radius-control); border-color: var(--accent); background: var(--accent); color: var(--accent-ink); font: 700 14px/1.2 var(--body-font); }
+.creator-welcome-action.landing-primary > svg { color: currentColor; }
 .creator-welcome-skip { min-height: 44px; margin-top: 12px; padding: 0 10px; border: 0; background: transparent; color: var(--text-muted); }
 .creator-welcome-skip:hover { color: var(--text-primary); }
 @media (max-width: 767px) {
