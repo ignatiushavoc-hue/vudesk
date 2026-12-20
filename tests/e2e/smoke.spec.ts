@@ -9,7 +9,12 @@ test('landing page opens discovery destinations', async ({ page }) => {
   await page.goBack()
   await expect(page.getByRole('heading', { name: /Find IMVU creators.*Find creative work/i })).toBeVisible()
   await page.getByRole('button', { name: 'Find creators', exact: true }).first().click()
-  await page.getByRole('link', { name: 'Home', exact: true }).click()
+  if ((page.viewportSize()?.width ?? 1440) < 768) {
+    await page.getByRole('button', { name: 'Open navigation' }).click()
+    await page.getByRole('dialog', { name: 'Workspace navigation' }).getByRole('link', { name: 'Home', exact: true }).click()
+  } else {
+    await page.getByRole('link', { name: 'Home', exact: true }).click()
+  }
   await expect(page).toHaveURL(/\/$/)
 })
 
