@@ -205,6 +205,7 @@
   gap: 16px;
   width: 100%;
   min-width: 0;
+  aspect-ratio: 1;
   padding: 24px;
   border: 1px solid var(--accent);
   border-radius: var(--radius-card);
