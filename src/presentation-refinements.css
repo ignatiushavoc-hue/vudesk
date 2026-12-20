@@ -2,7 +2,7 @@
 .workspace-shell .discovery-count {
   display: inline-flex;
   align-items: center;
-  gap: 12px;
+  gap: 8px;
   min-height: 20px;
   overflow: visible;
 }
@@ -11,26 +11,9 @@
   flex: 0 0 8px;
   width: 8px;
   height: 8px;
-  margin: 0 4px;
+  margin: 0;
   background: var(--accent);
   box-shadow: none;
-}
-.discovery-count > span::after {
-  content: "";
-  position: absolute;
-  inset: -4px;
-  border: 1px solid var(--accent);
-  border-radius: 50%;
-  opacity: .45;
-}
-@media (prefers-reduced-motion: no-preference) {
-  .discovery-count > span::after {
-    animation: status-ring 2s ease-in-out infinite;
-  }
-}
-@keyframes status-ring {
-  0%, 100% { transform: scale(.75); opacity: .35; }
-  50% { transform: scale(1.25); opacity: .75; }
 }
 
 /* Match the guide card's inset and center its contents vertically. */
