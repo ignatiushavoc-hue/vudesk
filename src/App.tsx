@@ -6,7 +6,6 @@ import WorkspaceSidebar from './WorkspaceSidebar'
 import SiteFooter from './SiteFooter'
 import LegalPageView from './LegalPages'
 import { legacyPage, pageFromPath, pagePath } from './routes'
-import LoadingSplash from './LoadingSplash'
 import ThemedSelect from './ThemedSelect'
 import DiscoveryGuide from './DiscoveryGuide'
 import LandingPage, { VUMark } from './LandingPage'
@@ -296,32 +295,17 @@ export default function App() {
   }, [session?.user.id])
 
   useEffect(() => {
-    const startedAt = performance.now()
-    const minimumSplashMs = 900
+    if (!supabase) { setChecking(false); return }
     let alive = true
-    let finished = false
-    let finishTimer = 0
-    function finishInitialCheck() {
-      if (finished) return
-      finished = true
-      const remaining = Math.max(0, minimumSplashMs - (performance.now() - startedAt))
-      finishTimer = window.setTimeout(() => { if (alive) setChecking(false) }, remaining)
-    }
-    if (!supabase) {
-      finishInitialCheck()
-      return () => { alive = false; window.clearTimeout(finishTimer) }
-    }
     const { data: listener } = supabase.auth.onAuthStateChange((_event, next) => {
-      if (alive) { setSession(next); finishInitialCheck() }
+      if (alive) { setSession(next); setChecking(false) }
     })
     supabase.auth.getSession().then(({ data }) => {
-      if (alive) { setSession(data.session); finishInitialCheck() }
+      if (alive) { setSession(data.session); setChecking(false) }
+    }).catch(() => {
+      if (alive) setChecking(false)
     })
-    return () => {
-      alive = false
-      window.clearTimeout(finishTimer)
-      listener.subscription.unsubscribe()
-    }
+    return () => { alive = false; listener.subscription.unsubscribe() }
   }, [])
 
   useEffect(() => {
@@ -563,8 +547,6 @@ export default function App() {
   }
 
   function openAuth(mode: 'login' | 'signup' = 'signup') { setAuthMode(mode); setAuthOpen(true) }
-  if (checking) return <LoadingSplash />
-
   return <div className={`site-shell workspace-shell${sidebarExpanded ? ' sidebar-expanded' : ''}${page === 'home' ? ' home-shell' : ''}`}>
     {actionError && <div className="app-action-feedback" role="alert"><span>{actionError}</span><button type="button" onClick={() => setActionError('')}>Dismiss</button></div>}
     <WorkspaceSidebar page={page} signedIn={Boolean(session)} accountName={session?.user.email}

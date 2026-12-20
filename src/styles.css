@@ -1488,63 +1488,6 @@ select,
 }
 
 
-/* Startup mark with a single traveling accent around the VU silhouette. */
-@property --splash-angle {
-  syntax: "<angle>";
-  inherits: false;
-  initial-value: 0deg;
-}
-.loading-splash {
-  position: fixed;
-  inset: 0;
-  z-index: 9999;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: var(--bg-canvas, #0d0d10);
-  color: var(--text-primary, #fff);
-}
-.loading-splash-mark {
-  position: relative;
-  width: min(190px, 48vw);
-  aspect-ratio: 625 / 341;
-  isolation: isolate;
-}
-.loading-splash-mark::before,
-.loading-splash-mark::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background-position: center;
-  background-repeat: no-repeat;
-  background-size: contain;
-  -webkit-mask: url('/assets/image logo.png') center / contain no-repeat;
-  mask: url('/assets/image logo.png') center / contain no-repeat;
-}
-.loading-splash-mark::before {
-  background-image: conic-gradient(from var(--splash-angle),
-    #ff2d91 0deg 240deg, #fff 280deg, #ff2d91 310deg 360deg);
-  animation: splash-outline-travel 2.4s linear infinite;
-}
-.loading-splash-mark::after {
-  inset: 4px;
-  z-index: 1;
-  background: var(--bg-canvas, #0d0d10);
-}
-@keyframes splash-outline-travel {
-  to { --splash-angle: 360deg; }
-}
-:root[data-theme="light"] .loading-splash
-{
-background:var(--bg-canvas, #fff);
-    color:var(--text-primary, #151116);
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .loading-splash-mark::before { animation: none; background: #ff2d91; }
-}
-
-
 /* Match the two How It Works call-to-action labels and icons exactly. */
 .how-cta > button {
   font-family:'DM Sans',sans-serif;
