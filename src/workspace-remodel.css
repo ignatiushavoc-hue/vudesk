@@ -325,3 +325,210 @@
   .workspace-shell .profile-editor .post-modal-foot { align-items: stretch; flex-direction: column; margin: 0; padding-top: 16px; }
   .workspace-shell .profile-editor .post-modal-foot .post-button { width: 100%; }
 }
+
+/* Messages shares the same content rails as every other workspace page. */
+.workspace-shell .site-main.messages-main {
+  box-sizing: border-box;
+  width: min(calc(100% - 2 * var(--page-gutter)), var(--content-max));
+  max-width: var(--content-max);
+  height: auto;
+  min-height: 0;
+  max-height: none;
+  margin-inline: auto;
+  padding: 0;
+  overflow: visible;
+  flex: 1 1 auto;
+}
+.workspace-shell .messages-page {
+  display: flex;
+  flex: 0 1 auto;
+  flex-direction: column;
+  width: 100%;
+  max-width: none;
+  height: auto;
+  min-height: 0;
+  max-height: none;
+  margin: 0;
+  padding: 32px 0 64px;
+  overflow: visible;
+}
+.workspace-shell .messages-page-heading {
+  align-items: end;
+  margin-bottom: 24px;
+}
+.workspace-shell .messages-layout {
+  display: grid;
+  flex: none;
+  grid-template-columns: minmax(272px, 320px) minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+  width: 100%;
+  height: clamp(500px, calc(100dvh - 300px), 680px);
+  min-height: 500px;
+  max-height: 680px;
+  border: 1px solid var(--border-subtle);
+  border-radius: 16px;
+  overflow: hidden;
+  background: var(--bg-surface);
+}
+.workspace-shell .messages-sidebar {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  max-height: none;
+  height: auto;
+  overflow: auto;
+  border-right: 1px solid var(--border-subtle);
+  background: var(--bg-surface);
+  scrollbar-width: none;
+}
+.workspace-shell .messages-sidebar::-webkit-scrollbar { display: none; }
+.workspace-shell .messages-sidebar-title {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  min-height: 64px;
+  padding-inline: 24px;
+  border-bottom: 1px solid var(--border-subtle);
+  background: var(--bg-surface);
+  font: 700 16px/1.3 var(--display-font);
+}
+.workspace-shell .messages-search {
+  position: sticky;
+  top: 64px;
+  z-index: 2;
+  flex: none;
+  margin: 16px;
+  background: var(--bg-canvas);
+}
+.workspace-shell .message-conversation {
+  flex: none;
+  min-height: 80px;
+  padding: 16px;
+  border-bottom: 1px solid var(--border-subtle);
+  border-left: 3px solid transparent;
+}
+.workspace-shell .message-conversation.active {
+  border-left-color: var(--accent);
+  box-shadow: none;
+  background: var(--bg-raised);
+}
+.workspace-shell .message-conversation-copy { flex: 1; min-width: 0; }
+.workspace-shell .message-conversation-top { gap: 8px; }
+.workspace-shell .message-conversation-top strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.workspace-shell .message-conversation-time { flex: none; white-space: nowrap; }
+.workspace-shell .messages-thread {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  max-height: none;
+  height: auto;
+  overflow: hidden;
+  background: var(--bg-canvas);
+}
+.workspace-shell .messages-thread-header {
+  flex: none;
+  min-height: 72px;
+  flex-wrap: nowrap;
+  gap: 12px;
+  padding: 12px 24px;
+  border-bottom: 1px solid var(--border-subtle);
+  background: var(--bg-surface);
+}
+.workspace-shell .messages-thread-header > :is(img, .message-avatar) { width: 44px; height: 44px; flex: 0 0 44px; }
+.workspace-shell .messages-thread-person { flex: 1 1 auto; min-width: 0; }
+.workspace-shell .messages-thread-person strong,
+.workspace-shell .messages-thread-person small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.workspace-shell .messages-thread-actions { flex: none; gap: 8px; margin-left: auto; }
+.workspace-shell .messages-history {
+  flex: 1 1 auto;
+  min-height: 0;
+  max-height: none;
+  gap: 8px;
+  padding: 24px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+}
+.workspace-shell .messages-history::-webkit-scrollbar { display: none; }
+.workspace-shell .message-bubble { max-width: min(78%, 560px); }
+.workspace-shell .messages-composer {
+  flex: none;
+  display: block;
+  padding: 16px 24px max(16px, env(safe-area-inset-bottom));
+  border-top: 1px solid var(--border-subtle);
+  background: var(--bg-surface);
+}
+.workspace-shell .messages-composer-field {
+  min-height: 56px;
+  border: 1px solid var(--border-subtle);
+  border-radius: 12px;
+  background: var(--bg-canvas);
+}
+.workspace-shell .messages-composer-field:focus-within { border-color: var(--accent); }
+.workspace-shell .messages-composer textarea {
+  min-height: 54px;
+  height: 54px;
+  padding: 16px 64px 16px 16px;
+  border-radius: 12px;
+  font-size: 14px;
+}
+.workspace-shell .messages-composer .messages-send-button {
+  position: absolute;
+  right: 4px;
+  bottom: 3px;
+  width: 48px;
+  min-width: 48px;
+  height: 48px;
+  min-height: 48px;
+}
+.workspace-shell .messages-thread-empty {
+  flex: 1;
+  min-height: 0;
+  align-items: center;
+  justify-content: center;
+  padding: 32px;
+  text-align: center;
+}
+.workspace-shell .messages-thread-empty span { max-width: 34ch; }
+
+@media (max-width: 900px) and (min-width: 768px) {
+  .workspace-shell .messages-layout { grid-template-columns: minmax(240px, 280px) minmax(0, 1fr); }
+  .workspace-shell .messages-thread-header { padding-inline: 16px; }
+  .workspace-shell .messages-history { padding: 16px; }
+  .workspace-shell .messages-composer { padding-inline: 16px; }
+}
+
+@media (max-width: 767px) {
+  .workspace-shell .site-main.messages-main { width: min(calc(100% - 2 * var(--page-gutter)), var(--content-max)); height: auto; min-height: 0; margin-inline: auto; overflow: visible; flex: 1 1 auto; }
+  .workspace-shell .messages-page { height: auto; min-height: 0; padding-block: 24px 48px; overflow: visible; }
+  .workspace-shell .messages-page-heading { align-items: flex-start; gap: 8px; margin-bottom: 16px; }
+  .workspace-shell .messages-page-heading h1 { font-size: clamp(30px, 8vw, 40px); }
+  .workspace-shell .messages-page-count { display: none; }
+  .workspace-shell .messages-layout { display: block; width: 100%; height: auto; min-height: 0; max-height: none; overflow: hidden; border: 1px solid var(--border-subtle); border-radius: 16px; }
+  .workspace-shell .messages-sidebar { display: flex; width: 100%; height: auto; min-height: 0; max-height: min(68dvh, 640px); border-right: 0; }
+  .workspace-shell .messages-sidebar.has-selection { display: none; }
+  .workspace-shell .messages-search { top: 64px; }
+  .workspace-shell .message-conversation { min-height: 80px; }
+  .workspace-shell .messages-thread { display: none; width: 100%; min-height: 0; height: min(70dvh, 640px); max-height: 640px; }
+  .workspace-shell .messages-thread.selected { display: flex; }
+  .workspace-shell .messages-thread-header { min-height: 68px; gap: 8px; padding: 12px; }
+  .workspace-shell .messages-back { display: inline-flex; align-items: center; justify-content: center; width: 44px; min-width: 44px; height: 44px; min-height: 44px; padding: 0; }
+  .workspace-shell .messages-thread-header > :is(img, .message-avatar) { width: 40px; height: 40px; flex-basis: 40px; }
+  .workspace-shell .messages-thread-actions { gap: 4px; }
+  .workspace-shell .messages-thread-actions button { width: 44px !important; min-width: 44px !important; height: 44px; min-height: 44px !important; padding: 0; font-size: 0; }
+  .workspace-shell .messages-thread-actions button svg { width: 18px; height: 18px; }
+  .workspace-shell .messages-history { padding: 16px; }
+  .workspace-shell .messages-composer { padding: 12px max(12px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left)); }
+  .workspace-shell .messages-composer textarea { min-height: 50px; height: 50px; padding-block: 14px; }
+  .workspace-shell .messages-composer .messages-send-button { position: static !important; width: 44px !important; min-width: 44px !important; height: 44px !important; min-height: 44px !important; flex: 0 0 44px !important; }
+  .workspace-shell .messages-thread-empty { min-height: 0; padding: 24px 16px; }
+}
+
+@media (max-width: 380px) {
+  .workspace-shell .messages-thread-header { gap: 6px; padding-inline: 8px; }
+  .workspace-shell .messages-thread-actions { gap: 2px; }
+  .workspace-shell .messages-thread-actions button { width: 44px !important; min-width: 44px !important; }
+  .workspace-shell .message-bubble { max-width: 88%; }
+}
