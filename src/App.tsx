@@ -1,3 +1,4 @@
+import AccountDrawerPresence from './AccountDrawerPresence'
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
 import type { Session } from '@supabase/supabase-js'
@@ -684,7 +685,7 @@ export default function App() {
     {postOpen && <PostJobModal onClose={() => setPostOpen(false)} onCreated={job => { setJobs(current => [job, ...current]); setPostOpen(false); setSelectedJob(job) }} userId={session!.user.id} />}
     {applyOpen && selectedJob && session && <ApplyModal job={selectedJob} userId={session.user.id} onClose={() => setApplyOpen(false)} onSubmitted={() => { setApplyOpen(false); setSelectedJob(null) }}/>}
     {reportTarget && session && <ReportDialog reporterId={session.user.id} targetType={reportTarget.type} targetId={reportTarget.id} onClose={() => setReportTarget(null)}/>}
-    {authOpen && <div className="auth-drawer-backdrop" onClick={() => setAuthOpen(false)}>
+    <AccountDrawerPresence open={authOpen} onClose={() => setAuthOpen(false)}>
       <aside className="auth-drawer" role="dialog" aria-modal="true" aria-label="Account access" onClick={event => event.stopPropagation()}>
         <div className="auth-drawer-top"><VUMark/>
           <button type="button" className="auth-drawer-close" aria-label="Close account drawer" onClick={() => setAuthOpen(false)}><X size={20}/></button>
@@ -694,7 +695,7 @@ export default function App() {
           setAuthOpen(false)
         }} initialMode={authMode} onBack={() => setAuthOpen(false)} drawer/>
       </aside>
-    </div>}
+    </AccountDrawerPresence>
   </div>
 }
 
