@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { ArrowRight, ArrowUpRight, Compass, ImagePlus, MessageSquare, Send, UserPlus, UserRoundCheck } from 'lucide-react'
 import { supabase } from './lib/supabase'
+import { CreatorCard } from './CreatorCard'
 
 type Creator = {
   id: string
@@ -33,7 +34,6 @@ export default function LandingPage({ creators, loading, creatorsError, onRetry,
   const [work, setWork] = useState<Work[]>([])
   const [workState, setWorkState] = useState<'loading' | 'ready' | 'error'>('loading')
   const [attempt, setAttempt] = useState(0)
-  const [previewCreator, setPreviewCreator] = useState<string | null>(null)
   useEffect(() => {
     let active = true
     async function loadWork() {
@@ -96,36 +96,10 @@ export default function LandingPage({ creators, loading, creatorsError, onRetry,
       </div>
       {creatorsError ? <div className="inspiration-empty" role="status">Creator profiles couldn’t load. <button onClick={onRetry}>Try again</button></div> :
       <div className={`creator-fan ${featured.length < 3 ? 'creator-fan-few' : ''}`} aria-label="Featured creators">
-        {featured.length ? featured.map((person, index) => {
-          const images = work.filter(item => item.user_id === person.id).slice(0, 3)
-          return <button key={person.id} className={`fan-card fan-position-${index} fan-count-${featured.length}${previewCreator === person.id ? ' preview-open' : ''}`}
-            aria-label={`View ${person.display_name || 'creator'} profile`}
-            onClick={event => {
-              if (event.detail > 0 && window.matchMedia('(hover: none)').matches && previewCreator !== person.id) {
-                setPreviewCreator(person.id)
-                return
-              }
-              setPreviewCreator(null)
-              onCreator(person)
-            }} onBlur={() => setPreviewCreator(null)}>
-            <span className="fan-inner">
-            <span className="fan-front">
-            <span className="fan-avatar">{person.avatar_url ? <ResilientImage src={person.avatar_url} fallback={(person.display_name || 'C')[0]}/> : (person.display_name || 'C')[0]}</span>
-            <strong>{person.display_name || 'IMVU creator'}</strong>
-            <small>@{person.imvu_username || 'creator'}</small>
-            <span className="fan-tags">{(person.specialties ?? []).slice(0, 2).map(tag => <span key={tag}>{tag}</span>)}</span>
-            <span className="fan-status"><i/> {person.availability === 'limited' ? 'Limited availability' : person.availability === 'unavailable' ? 'Unavailable' : 'Available'}</span>
-            <span className="fan-work">{images.length ? images.map(item => <ResilientImage key={item.id} src={item.url} fallback="Work preview unavailable" lazy/>) : <span className="fan-work-empty">No work preview</span>}</span>
-            </span>
-            <span className="fan-back" aria-hidden="true">
-              <strong>{person.display_name || 'IMVU creator'}</strong>
-              <span className="fan-back-label">Portfolio preview</span>
-              <span className="fan-back-images">{images.length ? images.map(item => <ResilientImage key={item.id} src={item.url} fallback="Image unavailable" lazy/>) : <span>No public work preview</span>}</span>
-              <span>Open creator profile <ArrowUpRight size={16}/></span>
-            </span>
-            </span>
-          </button>
-        }) : <div className="creator-fan-empty"><span>No public creator profiles yet.</span><button className="landing-secondary" onClick={onJobs}>Browse jobs <ArrowRight size={16}/></button></div>}
+        {featured.length ? featured.map(person =>
+          <CreatorCard key={person.id} creator={person} images={work.filter(item => item.user_id === person.id)}
+            onOpen={() => onCreator(person)}/>
+        ) : <div className="creator-fan-empty"><span>No public creator profiles yet.</span><button className="landing-secondary" onClick={onJobs}>Browse jobs <ArrowRight size={16}/></button></div>}
       </div>}
       {loading && <p className="fan-caption" role="status">Loading creators…</p>}
     </section>
