@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import { ArrowLeft, Ban, Check, ChevronDown, Flag, MessageCircle, Pencil, Reply, Send, Trash2, X } from 'lucide-react'
+import { ArrowLeft, Ban, Check, ChevronDown, Flag, MessageCircle, Pencil, Reply, Search, Send, Trash2, X } from 'lucide-react'
 import { supabase } from './lib/supabase'
 import { signProfileAvatars } from './lib/profileMedia'
 
@@ -147,6 +147,17 @@ export default function MessagingInbox({ userId, initialConversationId, onConver
   const otherId = selected ? (selected.participant_one === userId ? selected.participant_two : selected.participant_one) : null
   const other = profiles.find(profile => profile.id === otherId)
   const orderedConversations = useMemo(() => conversations, [conversations])
+  const [conversationQuery, setConversationQuery] = useState('')
+  const visibleConversations = useMemo(() => {
+    const query = conversationQuery.trim().toLocaleLowerCase()
+    if (!query) return orderedConversations
+    return orderedConversations.filter(conversation => {
+      const personId = conversation.participant_one === userId ? conversation.participant_two : conversation.participant_one
+      const person = profiles.find(profile => profile.id === personId)
+      const latest = latestMessages[conversation.id]
+      return [person?.display_name, person?.imvu_username, latest?.body].some(value => value?.toLocaleLowerCase().includes(query))
+    })
+  }, [conversationQuery, latestMessages, orderedConversations, profiles, userId])
   const conversationIdsKey = conversations.map(item => item.id).join('|')
 
   useEffect(() => {
@@ -588,9 +599,10 @@ export default function MessagingInbox({ userId, initialConversationId, onConver
     </header>
     <div className="messages-layout">
       <aside className={selectedId ? 'messages-sidebar has-selection' : 'messages-sidebar'}>
-        <div className="messages-sidebar-title">Inbox <span>{conversations.length}</span></div>
-        {busy ? <p className="messages-empty">Loading conversations…</p> : orderedConversations.length === 0 ? <div className="messages-empty"><MessageCircle size={22}/><strong>Start a conversation</strong><span>Open an application and choose Message applicant or Message poster. Your conversation will appear here.</span></div> :
-          orderedConversations.map(conversation => {
+        <div className="messages-sidebar-title">Messages <span>{conversations.length}</span></div>
+        <label className="messages-search"><Search size={16}/><input type="search" value={conversationQuery} onChange={event => setConversationQuery(event.target.value)} placeholder="Search conversations" aria-label="Search conversations"/></label>
+        {busy ? <p className="messages-empty">Loading conversations…</p> : orderedConversations.length === 0 ? <div className="messages-empty"><MessageCircle size={22}/><strong>Start a conversation</strong><span>Open an application and choose Message applicant or Message poster. Your conversation will appear here.</span></div> : visibleConversations.length === 0 ? <div className="messages-empty"><Search size={20}/><strong>No matching conversations</strong><span>Try another name or search term.</span></div> :
+          visibleConversations.map(conversation => {
             const personId = conversation.participant_one === userId ? conversation.participant_two : conversation.participant_one
             const person = profiles.find(profile => profile.id === personId)
             const active = conversation.id === selectedId
