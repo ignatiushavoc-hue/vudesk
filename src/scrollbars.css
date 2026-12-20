@@ -1,20 +1,13 @@
-
-/* Keep scrolling available, with quiet tracks that follow the active theme. */
+/* Hide scrollbar chrome while keeping every scroll area usable. */
 html, body, #root, .workspace-shell * {
-  scrollbar-width: thin !important;
-  scrollbar-color: var(--border-subtle) transparent !important;
+  scrollbar-width: none !important;
+  -ms-overflow-style: none !important;
 }
-html::-webkit-scrollbar, body::-webkit-scrollbar, #root::-webkit-scrollbar, .workspace-shell *::-webkit-scrollbar {
-  display: block !important;
-  width: 8px !important;
-  height: 8px !important;
+html::-webkit-scrollbar,
+body::-webkit-scrollbar,
+#root::-webkit-scrollbar,
+.workspace-shell *::-webkit-scrollbar {
+  display: none !important;
+  width: 0 !important;
+  height: 0 !important;
 }
-*::-webkit-scrollbar-track { background: transparent !important; }
-*::-webkit-scrollbar-thumb {
-  background: var(--border-subtle) !important;
-  border: 2px solid transparent !important;
-  background-clip: padding-box !important;
-  border-radius: 8px !important;
-}
-*::-webkit-scrollbar-thumb:hover { background-color: var(--text-muted) !important; }
-*::-webkit-scrollbar-corner { background: transparent !important; }
