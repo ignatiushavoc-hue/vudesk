@@ -25,7 +25,7 @@
 .workspace-shell .discovery-guide > div:last-child { min-width: 0; }
 .workspace-shell .discovery-guide button {
   min-height: 44px;
-  padding: 0 12px;
+  padding: 0 16px;
   margin-top: 8px;
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-control);
@@ -41,7 +41,7 @@
   font: 700 11px/1.4 var(--body-font);
   letter-spacing: .13em;
   text-transform: uppercase;
-  margin: 0 0 14px !important;
+  margin: 0 0 16px !important;
 }
 .workspace-shell :is(.hero-kicker, .discovery-kicker) > span {
   flex: 0 0 16px;
@@ -98,7 +98,7 @@
 .commission-search {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 16px;
   min-width: 0;
   min-height: 48px;
   padding: 0 16px;
@@ -265,7 +265,7 @@
   place-items: center;
   width: 72px;
   height: 72px;
-  margin-bottom: 12px;
+  margin-bottom: 16px;
   overflow: hidden;
   border: 1px solid var(--accent);
   border-radius: 50%;
@@ -285,8 +285,8 @@
   right: 0;
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  padding: 6px 10px;
+  gap: 8px;
+  padding: 8px;
   border: 1px solid var(--accent);
   border-radius: 999px;
   background: var(--bg-raised);
@@ -316,7 +316,7 @@
   gap: 8px;
 }
 .creator-card-tags > span {
-  padding: 6px 12px;
+  padding: 8px 16px;
   border: 1px solid var(--accent);
   border-radius: 999px;
   background: var(--bg-raised);
@@ -325,7 +325,7 @@
 .creator-rating-display {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
   width: fit-content;
   color: var(--accent);
   font-size: 13px;
@@ -334,12 +334,12 @@
 .creator-rating-display strong { color: var(--text-primary); font-variant-numeric: tabular-nums; }
 .creator-rating-display > span { color: var(--text-muted); }
 .creator-rating-display.is-empty { color: var(--text-muted); font-size: 12px; }
-.creator-rating-display.is-compact { min-height: 20px; gap: 4px; font-size: 12px; }
-.creator-rating-display.is-compact svg { width: 13px; height: 13px; }
+.creator-rating-display.is-compact { min-height: 24px; gap: 8px; font-size: 12px; }
+.creator-rating-display.is-compact svg { width: 16px; height: 16px; }
 .creator-rating-control {
   display: grid;
-  gap: 10px;
-  padding: 14px;
+  gap: 8px;
+  padding: 16px;
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-field);
   background: var(--bg-soft);
@@ -360,9 +360,9 @@
 }
 .creator-rating-stars > button.is-selected { border-color: var(--accent); color: var(--accent); }
 .creator-rating-stars > button:not(:disabled):hover { color: var(--accent); border-color: var(--accent); }
-.creator-rating-sign-in { min-height: 44px; padding: 0 12px; border: 1px solid var(--border-subtle); background: var(--bg-surface); color: var(--text-primary); }
+.creator-rating-sign-in { min-height: 44px; padding: 0 16px; border: 1px solid var(--border-subtle); background: var(--bg-surface); color: var(--text-primary); }
 .creator-rating-message.is-error { color: var(--danger, #c6535b); }
-.creator-rating-section { gap: 12px; }
+.creator-rating-section { gap: 16px; }
 .creator-card-work {
   display: flex;
   gap: 8px;
