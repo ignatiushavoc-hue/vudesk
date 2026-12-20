@@ -10,6 +10,13 @@
 .workspace-shell .auth-drawer-top .vu-mark { margin-inline-start: 4px; }
 .workspace-shell .auth-legal-consent { margin: 0; }
 
+/* Center the collapsed rail mark over the navigation icon column. */
+@media (min-width: 768px) {
+  .workspace-shell .workspace-sidebar:not(.expanded):not(.mobile-open) .workspace-brand {
+    justify-content: center;
+  }
+}
+
 /* Keep legal links available in a compact footer. */
 .workspace-shell .minimal-footer { padding: 0 var(--content-inset); }
 .minimal-footer-inner {
