@@ -222,9 +222,9 @@ export default function CommissionMarketplace({ userId, onMessage, onSignIn }: {
   return <section className="commission-marketplace">
     <div className="commission-heading"><div><h1>Commission Board</h1><p>Browse creator services or publish what you offer. Project agreements and payments stay between both people.</p></div><div className="commission-heading-actions"><button className="commission-secondary" onClick={() => void load()} disabled={loading}><RefreshCw size={15}/> Refresh</button>{userId && <button className="post-button" onClick={() => { setEditingListing(null); setListingForm(blankListing); setListingOpen(true); setError('') }}><Plus size={16}/> List a service</button>}</div></div>
     <div className="commission-market-tabs">
-      <button className={tab === 'browse' ? 'active' : ''} onClick={() => setTab('browse')}>Browse services</button>
-      {userId && <button className={tab === 'requests' ? 'active' : ''} onClick={() => setTab('requests')}>My requests{incomingRequests.filter(row => row.status === 'submitted').length > 0 && <span>{incomingRequests.filter(row => row.status === 'submitted').length}</span>}</button>}
-      {userId && <button className={tab === 'listings' ? 'active' : ''} onClick={() => setTab('listings')}>My listings</button>}
+      <button className={tab === 'browse' ? 'commission-tab-button active' : 'commission-tab-button'} onClick={() => setTab('browse')}>Browse services</button>
+      {userId && <button className={tab === 'requests' ? 'commission-tab-button active' : 'commission-tab-button'} onClick={() => setTab('requests')}>My requests{incomingRequests.filter(row => row.status === 'submitted').length > 0 && <span>{incomingRequests.filter(row => row.status === 'submitted').length}</span>}</button>}
+      {userId && <button className={tab === 'listings' ? 'commission-tab-button active' : 'commission-tab-button'} onClick={() => setTab('listings')}>My listings</button>}
     </div>
     {error && <div className="commission-alert commission-error" role="alert">{error}</div>}
     {notice && <div className="commission-alert commission-notice" role="status">{notice}</div>}
