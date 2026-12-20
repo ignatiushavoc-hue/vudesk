@@ -1,0 +1,68 @@
+/* VUDesk appearance */
+:root, :root[data-theme="dark"] {
+  --bg: #0d0d10;
+  --panel: #161619;
+  --panel-raised: #202024;
+  --panel-soft: #29292e;
+  --line: #303036;
+  --line-strong: #45454d;
+  --text: #ffffff;
+  --soft: #e1dfe4;
+  --muted: #aaa7b0;
+  --subtle: #88858f;
+  --accent: #ff2d91;
+  --accent-hover: #ff62ab;
+  --accent-wash: rgba(255, 45, 145, .12);
+  --accent-line: rgba(255, 45, 145, .48);
+}
+:root[data-theme="light"] {
+  --bg: #ffffff;
+  --panel: #ffffff;
+  --panel-raised: #fff1f8;
+  --panel-soft: #f7f2f5;
+  --line: #e9dce4;
+  --line-strong: #d5c3ce;
+  --text: #151116;
+  --soft: #353038;
+  --muted: #625b63;
+  --subtle: #756c75;
+  --accent: #d71976;
+  --accent-hover: #b91564;
+  --accent-wash: rgba(215, 25, 118, .08);
+  --accent-line: rgba(215, 25, 118, .42);
+}
+.site-header .wordmark img, .auth-header .auth-logo {
+  filter: hue-rotate(290deg);
+}
+
+/* The highlight travels across the button once on entry. */
+:is(.post-button, .auth-submit, .messages-send-button) {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  background: #ff2d91 !important;
+  border-color: #ff2d91 !important;
+  color: #100b0e !important;
+}
+:is(.post-button, .auth-submit, .messages-send-button)::after {
+  content: "";
+  position: absolute;
+  inset: -35% auto -35% 0;
+  width: 42%;
+  pointer-events: none;
+  background: linear-gradient(105deg, transparent 8%, rgba(255,255,255,.18) 29%, rgba(255,255,255,.78) 48%, rgba(220,225,236,.48) 54%, transparent 78%);
+  transform: translateX(-180%) skewX(-18deg);
+  opacity: 0;
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  :is(.post-button, .auth-submit, .messages-send-button):not(:disabled):hover::after {
+    animation: metallic-sweep .65s ease-out forwards;
+  }
+}
+@keyframes metallic-sweep {
+  0% { transform: translateX(-180%) skewX(-18deg); opacity: 1; }
+  85%, 100% { transform: translateX(340%) skewX(-18deg); opacity: 1; }
+}
+:root[data-theme="dark"] .auth-screen,
+:root[data-theme="dark"] .loading-splash { background: var(--bg); color: var(--text); }
+:root[data-theme="light"] .message-bubble.mine { background: #ff2d91; color: #100b0e; }

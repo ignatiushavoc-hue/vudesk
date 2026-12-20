@@ -11,6 +11,7 @@ import ModerationDashboard from './ModerationDashboard'
 import PortfolioManager, { CreatorPortfolio } from './PortfolioManager'
 import ReportDialog from './ReportDialog'
 import ThemedSelect from './ThemedSelect'
+import DiscoveryArtwork from './DiscoveryArtwork'
 import { supabase } from './lib/supabase'
 import { profileMediaPath, signProfileAvatar, signProfileAvatars } from './lib/profileMedia'
 import { ArrowUpRight, Search, SlidersHorizontal, BriefcaseBusiness, Plus, X, ChevronLeft, ChevronRight, Clock3, LogOut, UserRound, Menu, Settings, Bell, MessageCircle, ShieldCheck, RefreshCw } from 'lucide-react'
@@ -131,7 +132,7 @@ export default function App() {
   const [settingsOpen, setSettingsOpen] = useState(false)
   const [theme, setTheme] = useState<'system' | 'light' | 'dark'>(() => {
     const saved = window.localStorage.getItem('vudesk-theme')
-    return saved === 'light' || saved === 'dark' ? saved : 'system'
+    return saved === 'light' || saved === 'dark' || saved === 'system' ? saved : 'dark'
   })
   const [postOpen, setPostOpen] = useState(false)
   const [applyOpen, setApplyOpen] = useState(false)
@@ -560,12 +561,14 @@ export default function App() {
       </aside>
     </div>}
     <main className={`site-main${page === 'messages' ? ' messages-main' : ''}`}>
-      {page !== 'how' && page !== 'applications' && page !== 'messages' && page !== 'commissions' && page !== 'commission-board' && page !== 'moderation' && page !== 'portfolio' && page !== 'my-jobs' && <section className="page-intro">
-        <div>
+      {(page === 'jobs' || page === 'talent') && <section className="page-intro discovery-intro">
+        <div className="discovery-copy">
+          <div className="discovery-kicker"><span aria-hidden="true"/>{page === 'jobs' ? 'Creative opportunities' : 'Creator directory'}</div>
           <h1>{page === 'jobs' ? 'Find your next opportunity.' : 'Find the right creative.'}</h1>
           <p>{page === 'jobs' ? 'Discover creative opportunities from across the IMVU community.' : 'Discover IMVU creators, explore their work and find the right person for your project.'}</p>
+          <div className="discovery-count"><span aria-hidden="true"/>{loading ? 'Loading directory' : `${page === 'jobs' ? filteredJobs.length : talent.length} ${page === 'jobs' ? 'matching opportunities' : 'matching profiles'}`}</div>
         </div>
-        <div className="intro-stat"><strong>{page === 'jobs' ? filteredJobs.length : talent.length}</strong><span>{page === 'jobs' ? 'open opportunities' : 'public profiles'}</span></div>
+        <DiscoveryArtwork creators={page === 'talent'}/>
       </section>}
 
       {page !== 'how' && page !== 'applications' && page !== 'messages' && page !== 'commissions' && page !== 'commission-board' && page !== 'moderation' && page !== 'portfolio' && page !== 'my-jobs' && <section className="search-panel">

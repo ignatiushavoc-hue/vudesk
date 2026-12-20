@@ -307,10 +307,10 @@ html::-webkit-scrollbar, body::-webkit-scrollbar, #root::-webkit-scrollbar,
   --soft:#d8d4ce;
   --muted:#a5a19a;
   --subtle:#817d77;
-  --accent:#ff6a00;
-  --accent-hover:#ff7a45;
-  --accent-wash:rgba(255,106,0,.12);
-  --accent-line:rgba(255,106,0,.55);
+  --accent:#ff2d91;
+  --accent-hover:#ff62ab;
+  --accent-wash:rgba(255,45,145,.12);
+  --accent-line:rgba(255,45,145,.55);
 }
 body,.site-shell,.site-loading { background:var(--bg); color:var(--text); }
 button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
@@ -456,10 +456,10 @@ color-scheme:light;
     --soft:#45413c;
     --muted:#77736d;
     --subtle:#918b83;
-    --accent:#ff6a00;
-    --accent-hover:#e85d00;
-    --accent-wash:rgba(255,106,0,.09);
-    --accent-line:rgba(232,93,0,.38);
+    --accent:#ff2d91;
+    --accent-hover:#d71976;
+    --accent-wash:rgba(255,45,145,.09);
+    --accent-line:rgba(215,25,118,.38);
 }
 :root[data-theme="light"] .site-header
 {
@@ -1915,15 +1915,15 @@ color:#b42318;
   color-scheme:dark;
   --bg:#17191b; --panel:#202326; --panel-raised:#272b2e; --panel-soft:#2d3032;
   --line:#414649; --line-strong:#555c60; --text:#f4f1ec; --soft:#d8d4ce;
-  --muted:#a5a19a; --subtle:#817d77; --accent:#ff6a00; --accent-hover:#ff7a45;
-  --accent-wash:rgba(255,106,0,.12); --accent-line:rgba(255,106,0,.55);
+  --muted:#a5a19a; --subtle:#817d77; --accent:#ff2d91; --accent-hover:#ff62ab;
+  --accent-wash:rgba(255,45,145,.12); --accent-line:rgba(255,45,145,.55);
 }
 :root[data-theme="light"] {
   color-scheme:light;
   --bg:#fafaf7; --panel:#ffffff; --panel-raised:#fff8f0; --panel-soft:#f1eee8;
   --line:#e4e0d8; --line-strong:#d2ccc2; --text:#2b2b2b; --soft:#45413c;
-  --muted:#77736d; --subtle:#918b83; --accent:#ff6a00; --accent-hover:#e85d00;
-  --accent-wash:rgba(255,106,0,.09); --accent-line:rgba(232,93,0,.38);
+  --muted:#77736d; --subtle:#918b83; --accent:#ff2d91; --accent-hover:#d71976;
+  --accent-wash:rgba(255,45,145,.09); --accent-line:rgba(215,25,118,.38);
 }
 :root[data-theme="light"] .site-header .wordmark-dark,
 :root[data-theme="light"] .auth-header .auth-logo-dark { display:none; }
@@ -3122,7 +3122,7 @@ color:#b42318;
   border-radius:18px !important;
 }
 .message-bubble.mine {
-  background:#ff6a00;
+  background:#ff2d91;
   color:#fff;
   border-radius:18px !important;
 }
@@ -3155,7 +3155,7 @@ color:#b42318;
   margin-top:-9px;
 }
 :root[data-theme="light"] .message-bubble.mine {
-  background:#ff6a00;
+  background:#ff2d91;
   color:#fff;
 }
 :root[data-theme="light"] .message-bubble:not(.mine) {
@@ -3512,12 +3512,12 @@ color:#b42318;
 /* Report label and flag share the same orange as sent message bubbles. */
 .message-touch-menu button.report,
 .message-touch-menu button:has(svg.lucide-flag) {
-  color:#ff6a00 !important;
+  color:#ff2d91 !important;
 }
 .message-touch-menu button.report svg,
 .message-touch-menu button:has(svg.lucide-flag) svg {
-  color:#ff6a00 !important;
-  stroke:#ff6a00 !important;
+  color:#ff2d91 !important;
+  stroke:#ff2d91 !important;
 }
 @media(max-width:760px) {
   .messages-thread-header { gap:8px; }
@@ -5444,8 +5444,8 @@ select,
 .commission-marketplace{width:min(1120px,100%);margin:0 auto;padding:34px 0 64px;color:var(--text-primary)}
 .commission-market-tabs{display:flex;align-items:center;gap:7px;margin:0 0 20px;border-bottom:1px solid var(--border)}
 .commission-market-tabs button{display:inline-flex;align-items:center;gap:8px;min-height:42px;padding:0 13px;border:0;border-bottom:2px solid transparent;background:transparent;color:var(--text-muted);font:inherit;font-size:13px;cursor:pointer}
-.commission-market-tabs button.active{border-bottom-color:var(--accent,#ff6a00);color:var(--text-primary)}
-.commission-market-tabs button span{display:inline-flex;align-items:center;justify-content:center;min-width:19px;height:19px;padding:0 5px;border-radius:10px;background:var(--accent,#ff6a00);color:white;font-size:10px;font-weight:700}
+.commission-market-tabs button.active{border-bottom-color:var(--accent,#ff2d91);color:var(--text-primary)}
+.commission-market-tabs button span{display:inline-flex;align-items:center;justify-content:center;min-width:19px;height:19px;padding:0 5px;border-radius:10px;background:var(--accent,#ff2d91);color:white;font-size:10px;font-weight:700}
 .commission-market-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
 .commission-market-filters{display:grid;grid-template-columns:minmax(0,1fr) minmax(180px,240px);gap:10px;margin-bottom:14px}.commission-market-filters input,.commission-market-filters .themed-select-trigger{width:100%;min-height:48px;padding:9px 12px;border:1px solid var(--border);border-radius:7px;background:var(--surface);color:var(--text-primary);font:inherit;font-size:13px;outline:none}.commission-market-filters input:focus,.commission-market-filters .themed-select-trigger:focus-visible{border-color:var(--accent)}
 .commission-market-card{display:flex;flex-direction:column;gap:12px;min-width:0;padding:18px;border:1px solid var(--border);border-radius:8px;background:var(--surface)}
