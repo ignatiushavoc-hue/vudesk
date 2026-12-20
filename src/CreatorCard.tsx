@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { ArrowUpRight, ImageOff } from 'lucide-react'
 import { supabase } from './lib/supabase'
+import { CreatorRatingDisplay } from './CreatorRatings'
+import type { CreatorRatingSummary } from './CreatorRatings'
 
 export type CardCreator = {
   id: string
@@ -12,11 +14,12 @@ export type CardCreator = {
 }
 type CardWork = { id: string; user_id: string; url?: string }
 
-export function CreatorCard({ creator, images, onOpen, heroFlip = false }: {
+export function CreatorCard({ creator, images, onOpen, heroFlip = false, ratingSummary }: {
   creator: CardCreator
   images: CardWork[]
   onOpen: () => void
   heroFlip?: boolean
+  ratingSummary?: CreatorRatingSummary
 }) {
   const name = creator.display_name || 'IMVU creator'
   const availability = creator.availability === 'limited' ? 'Limited availability' :
@@ -40,6 +43,7 @@ export function CreatorCard({ creator, images, onOpen, heroFlip = false }: {
     {!!creator.specialties?.length && <span className="creator-card-tags">
       {creator.specialties.slice(0, 3).map(tag => <span key={tag}>{tag}</span>)}
     </span>}
+    <CreatorRatingDisplay summary={ratingSummary} compact/>
     <span className="creator-card-work">
       {images.length ? images.slice(0, 3).map(image => <span className="creator-card-tile" key={image.id}>
         <CardImage src={image.url}/>
@@ -88,9 +92,10 @@ function CardImage({ src }: { src?: string }) {
     <span className="creator-card-image-fallback"><ImageOff size={18}/></span>
 }
 
-export function CreatorCardGrid<T extends CardCreator>({ creators, onOpen }: {
+export function CreatorCardGrid<T extends CardCreator>({ creators, onOpen, ratingSummaries = {} }: {
   creators: T[]
   onOpen: (creator: T) => void
+  ratingSummaries?: Record<string, CreatorRatingSummary>
 }) {
   const [work, setWork] = useState<CardWork[]>([])
   const ids = creators.map(creator => creator.id).join(',')
@@ -113,6 +118,7 @@ export function CreatorCardGrid<T extends CardCreator>({ creators, onOpen }: {
   }, [ids])
   return <div className="creator-card-grid">
     {creators.map(creator => <CreatorCard key={creator.id} creator={creator}
-      images={work.filter(item => item.user_id === creator.id)} onOpen={() => onOpen(creator)}/>)}
+      images={work.filter(item => item.user_id === creator.id)} onOpen={() => onOpen(creator)}
+      ratingSummary={ratingSummaries[creator.id]}/>)}
   </div>
 }

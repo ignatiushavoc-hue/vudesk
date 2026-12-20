@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { ArrowRight, ArrowUpRight, Compass, ImagePlus, MessageSquare, Send, UserPlus, UserRoundCheck } from 'lucide-react'
 import { supabase } from './lib/supabase'
 import { CreatorCard } from './CreatorCard'
+import type { CreatorRatingMap } from './CreatorRatings'
 import HeadlineTypewriter from './HeadlineTypewriter'
 
 type Creator = {
@@ -29,8 +30,9 @@ export function VUMark({ className = '' }: { className?: string }) {
   return <span className={`vu-mark ${className}`} aria-hidden="true"/>
 }
 
-export default function LandingPage({ creators, loading, creatorsError, onRetry, signedIn, onCreators, onJobs, onCategory, onCreator, onJoin }: {
+export default function LandingPage({ creators, ratingSummaries, loading, creatorsError, onRetry, signedIn, onCreators, onJobs, onCategory, onCreator, onJoin }: {
   creators: Creator[]; loading: boolean; creatorsError: boolean; onRetry: () => void; signedIn: boolean
+  ratingSummaries: CreatorRatingMap
   onCreators: () => void; onJobs: () => void; onCategory: (category: string) => void
   onCreator: (creator: Creator) => void; onJoin: () => void
 }) {
@@ -65,7 +67,12 @@ export default function LandingPage({ creators, loading, creatorsError, onRetry,
     return () => { active = false }
   }, [creators, loading, attempt])
 
-  const featured = creators.slice(0, 3)
+  const featured = [...creators].sort((a, b) => {
+    const aSummary = ratingSummaries[a.id]
+    const bSummary = ratingSummaries[b.id]
+    return (bSummary?.count ?? 0) - (aSummary?.count ?? 0)
+      || (bSummary?.average ?? 0) - (aSummary?.average ?? 0)
+  }).slice(0, 3)
   const gallery = work.slice(0, 10)
   const heroWork = gallery[0]
   const heroCreator = heroWork ? creators.find(person => person.id === heroWork.user_id) : undefined
@@ -94,7 +101,7 @@ export default function LandingPage({ creators, loading, creatorsError, onRetry,
       </div>
     </section>
     <section className="landing-section landing-featured">
-      <div className="section-heading"><div><h2>Featured <em>creators.</em></h2></div>
+      <div className="section-heading"><div><h2>Top <em>creators.</em></h2><p>Ranked by community ratings.</p></div>
         <button className="section-link" onClick={onCreators}>View directory <ArrowUpRight size={16}/></button>
       </div>
       <p className="hero-swipe-hint">Swipe a card to preview its work.</p>
@@ -102,6 +109,7 @@ export default function LandingPage({ creators, loading, creatorsError, onRetry,
       <div className={`creator-fan ${featured.length < 3 ? 'creator-fan-few' : ''}`} aria-label="Featured creators">
         {featured.length ? featured.map(person =>
           <CreatorCard heroFlip key={person.id} creator={person} images={work.filter(item => item.user_id === person.id)}
+            ratingSummary={ratingSummaries[person.id]}
             onOpen={() => onCreator(person)}/>
         ) : <div className="creator-fan-empty"><span>No public creator profiles yet.</span><button className="landing-secondary" onClick={onJobs}>Browse jobs <ArrowRight size={16}/></button></div>}
       </div>}

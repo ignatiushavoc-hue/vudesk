@@ -10,6 +10,8 @@ import ThemedSelect from './ThemedSelect'
 import DiscoveryGuide from './DiscoveryGuide'
 import LandingPage, { VUMark } from './LandingPage'
 import { CreatorCardGrid } from './CreatorCard'
+import { CreatorRatingControl, CreatorRatingDisplay } from './CreatorRatings'
+import type { CreatorRatingMap } from './CreatorRatings'
 import { supabase } from './lib/supabase'
 import { profileMediaPath, signProfileAvatar, signProfileAvatars } from './lib/profileMedia'
 import { ArrowUpRight, Search, SlidersHorizontal, BriefcaseBusiness, Plus, X, ChevronLeft, ChevronRight, Clock3, MessageCircle, RefreshCw } from 'lucide-react'
@@ -47,6 +49,15 @@ const categories = [
   ['animation_poses', 'Animation & poses'], ['technical_other', 'Technical & other'],
 ]
 const categoryName = (key: string) => categories.find(([value]) => value === key)?.[1] ?? 'Other'
+async function fetchCreatorRatingSummaries(): Promise<CreatorRatingMap> {
+  if (!supabase) return {}
+  const { data, error: ratingError } = await supabase.rpc('get_creator_rating_summaries')
+  if (ratingError || !data) return {}
+  return Object.fromEntries(data.map((row: { creator_id: string; rating_count: number | string; average_rating: number | string }) => [row.creator_id, {
+    count: Number(row.rating_count),
+    average: Number(row.average_rating),
+  }]))
+}
 const shortDate = (value: string | null) => value ? new Date(value).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) : 'Recently'
 const notificationTimestamp = (value: string) => {
   const timestamp = new Date(value).getTime()
@@ -122,6 +133,7 @@ export default function App() {
   })
   const [jobs, setJobs] = useState<Job[]>([])
   const [profiles, setProfiles] = useState<Profile[]>([])
+  const [ratingSummaries, setRatingSummaries] = useState<CreatorRatingMap>({})
   const [jobsTotal, setJobsTotal] = useState(0)
   const [profilesTotal, setProfilesTotal] = useState(0)
   const [jobsLoadingMore, setJobsLoadingMore] = useState(false)
@@ -317,15 +329,17 @@ export default function App() {
       setError('')
       setProfilesError(false)
       setLoading(true)
-      const [jobsResult, profilesResult] = await Promise.all([
+      const [jobsResult, profilesResult, ratingsResult] = await Promise.all([
         supabase.from('jobs')
           .select('id, poster_id, title, category, description, requirements, skills, budget_type, budget_min, budget_max, budget_currency, positions_count, status, published_at, created_at', { count: 'exact' })
           .eq('status', 'open').order('created_at', { ascending: false }).order('id', { ascending: true }).range(0, 99),
         supabase.from('profiles')
           .select('id, display_name, imvu_username, avatar_url, bio, specialties, services, profile_visibility, availability', { count: 'exact' })
           .eq('profile_visibility', 'public').order('created_at', { ascending: false }).order('id', { ascending: true }).range(0, 99),
+        fetchCreatorRatingSummaries(),
       ])
       if (!alive) return
+      setRatingSummaries(ratingsResult)
       if (jobsResult.error) {
         setError(jobsResult.error.message)
         setJobs([])
@@ -581,7 +595,7 @@ export default function App() {
     <main className={`site-main${page === 'messages' ? ' messages-main' : ''}${page === 'home' ? ' home-main' : ''}`}>
       <Suspense fallback={<ScreenLoading/>}>
       {(page === 'privacy' || page === 'terms' || page === 'copyright') && <LegalPageView page={page} onBack={() => setPage('home')}/>}
-      {page === 'home' && <LandingPage creators={profiles} loading={loading} creatorsError={profilesError}
+      {page === 'home' && <LandingPage creators={profiles} ratingSummaries={ratingSummaries} loading={loading} creatorsError={profilesError}
         onRetry={() => setDirectoryAttempt(value => value + 1)} signedIn={Boolean(session)}
         onCreators={() => { setSearch(''); setPage('talent') }}
         onJobs={() => { setSearch(''); setCategory('all'); setPage('jobs') }}
@@ -638,19 +652,23 @@ export default function App() {
           })}</div>}
         {!loading && !error && filteredJobs.length > pageSize && <div className="pagination"><span>Page {pageNumber} of {totalPages}</span><div><button disabled={pageNumber === 1} onClick={() => setPageNumber(v => v - 1)}><ChevronLeft size={16}/></button><button disabled={pageNumber === totalPages} onClick={() => setPageNumber(v => v + 1)}><ChevronRight size={16}/></button></div></div>}
         {!loading && !error && jobs.length < jobsTotal && <div className="pagination"><span>Showing {jobs.length} of {jobsTotal} open listings</span><button type="button" disabled={jobsLoadingMore} onClick={() => void loadMoreJobs()}>{jobsLoadingMore ? 'Loading…' : 'Load more jobs'}</button></div>}
-      </section> : page === 'talent' ? <section className="results-section">
+        </section> : page === 'talent' ? <section className="results-section">
         <div className="results-heading"><div><h2>Creator profiles</h2><span>{talent.length} public profiles</span></div></div>
-        {loading ? <div className="empty-results" role="status">Loading profiles…</div> : profilesError ? <div className="empty-results" role="status">Creator profiles couldn’t load. <button className="outline-button" onClick={() => setDirectoryAttempt(value => value + 1)}>Try again</button></div> : !talent.length ? <div className="empty-results">No profiles match your search.</div> : <CreatorCardGrid creators={talent} onOpen={setSelectedCreator}/>}
+        {loading ? <div className="empty-results" role="status">Loading profiles…</div> : profilesError ? <div className="empty-results" role="status">Creator profiles couldn’t load. <button className="outline-button" onClick={() => setDirectoryAttempt(value => value + 1)}>Try again</button></div> : !talent.length ? <div className="empty-results">No profiles match your search.</div> : <CreatorCardGrid creators={talent} ratingSummaries={ratingSummaries} onOpen={setSelectedCreator}/>}
         {!loading && profiles.length < profilesTotal && <div className="pagination"><span>Showing {profiles.length} of {profilesTotal} public profiles</span><button type="button" disabled={profilesLoadingMore} onClick={() => void loadMoreProfiles()}>{profilesLoadingMore ? 'Loading…' : 'Load more creators'}</button></div>}
       </section> : null}
-      {page === 'jobs' && talent.length > 0 && <section className="results-section talent-preview-section"><div className="results-heading"><div><h2>Discover creators</h2><span>Discover creators from IMVU</span></div><button className="text-link" onClick={() => setPage('talent')}>View all creators</button></div><CreatorCardGrid creators={talent.slice(0, 3)} onOpen={setSelectedCreator}/></section>}
+      {page === 'jobs' && talent.length > 0 && <section className="results-section talent-preview-section"><div className="results-heading"><div><h2>Discover creators</h2><span>Discover creators from IMVU</span></div><button className="text-link" onClick={() => setPage('talent')}>View all creators</button></div><CreatorCardGrid creators={talent.slice(0, 3)} ratingSummaries={ratingSummaries} onOpen={setSelectedCreator}/></section>}
       </Suspense>
     </main>
     {page !== 'messages' && page !== 'commissions' && <SiteFooter onNavigate={destination => {
       setPage(destination); setPageNumber(1); setSearch('')
     }}/>}
 
-    {selectedCreator && <CreatorProfileModal profile={selectedCreator} jobs={jobs.filter(job => job.poster_id === selectedCreator.id && job.status === 'open')} onClose={() => setSelectedCreator(null)} onOpenJob={job => { setSelectedCreator(null); setSelectedJob(job) }} onReport={() => setReportTarget({ type: 'profile', id: selectedCreator.id })} canReport={Boolean(session && session.user.id !== selectedCreator.id)}/>}
+    {selectedCreator && <CreatorProfileModal profile={selectedCreator} jobs={jobs.filter(job => job.poster_id === selectedCreator.id && job.status === 'open')}
+      ratingSummary={ratingSummaries[selectedCreator.id]} raterId={session?.user.id ?? null}
+      onRequireSignIn={() => openAuth('login')} onRatingSaved={() => { void fetchCreatorRatingSummaries().then(setRatingSummaries) }}
+      onClose={() => setSelectedCreator(null)} onOpenJob={job => { setSelectedCreator(null); setSelectedJob(job) }}
+      onReport={() => setReportTarget({ type: 'profile', id: selectedCreator.id })} canReport={Boolean(session && session.user.id !== selectedCreator.id)}/>}
     {selectedJob && <div className="detail-backdrop" onMouseDown={e => { if (e.target === e.currentTarget) setSelectedJob(null) }}>
       <section className="job-detail job-detail-redesign" role="dialog" aria-modal="true" aria-labelledby="job-detail-title">
         <div className="job-detail-topline">
@@ -776,7 +794,11 @@ function MyJobs({ userId }: { userId: string }) {
 
 
 
-function CreatorProfileModal({ profile, jobs, onClose, onOpenJob, onReport, canReport }: { profile: Profile; jobs: Job[]; onClose: () => void; onOpenJob: (job: Job) => void; onReport: () => void; canReport: boolean }) {
+function CreatorProfileModal({ profile, jobs, ratingSummary, raterId, onRequireSignIn, onRatingSaved, onClose, onOpenJob, onReport, canReport }: {
+  profile: Profile; jobs: Job[]; ratingSummary?: CreatorRatingMap[string]; raterId: string | null
+  onRequireSignIn: () => void; onRatingSaved: () => void; onClose: () => void
+  onOpenJob: (job: Job) => void; onReport: () => void; canReport: boolean
+}) {
   const availability = profile.availability ?? 'available'
   const availabilityLabel = availability === 'limited' ? 'Limited availability' : availability === 'unavailable' ? 'Unavailable' : 'Available'
   return <div className="detail-backdrop creator-profile-backdrop" onMouseDown={event => { if (event.target === event.currentTarget) onClose() }}>
@@ -788,6 +810,11 @@ function CreatorProfileModal({ profile, jobs, onClose, onOpenJob, onReport, canR
       </div>
       <div className="creator-profile-body">
         <section className="creator-profile-section"><h3>About</h3><p>{profile.bio?.trim() || 'This creator has not added a bio yet.'}</p></section>
+        <section className="creator-profile-section creator-rating-section">
+          <CreatorRatingDisplay summary={ratingSummary}/>
+          <CreatorRatingControl creatorId={profile.id} creatorName={profile.display_name || 'this creator'}
+            raterId={raterId} isOwnProfile={raterId === profile.id} onRequireSignIn={onRequireSignIn} onSaved={onRatingSaved}/>
+        </section>
         {(profile.specialties?.length ?? 0) > 0 && <section className="creator-profile-section"><h3>Specialties</h3><div className="skill-tags">{profile.specialties!.map(item => <span key={item}>{item}</span>)}</div></section>}
         {(profile.services?.length ?? 0) > 0 && <section className="creator-profile-section"><h3>Services</h3><div className="skill-tags">{profile.services!.map(item => <span key={item}>{item}</span>)}</div></section>}
         <CreatorPortfolio userId={profile.id}/>

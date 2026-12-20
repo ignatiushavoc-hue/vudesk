@@ -322,6 +322,47 @@
   background: var(--bg-raised);
   font-size: 14px;
 }
+.creator-rating-display {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  width: fit-content;
+  color: var(--accent);
+  font-size: 13px;
+  line-height: 1.3;
+}
+.creator-rating-display strong { color: var(--text-primary); font-variant-numeric: tabular-nums; }
+.creator-rating-display > span { color: var(--text-muted); }
+.creator-rating-display.is-empty { color: var(--text-muted); font-size: 12px; }
+.creator-rating-display.is-compact { min-height: 20px; gap: 4px; font-size: 12px; }
+.creator-rating-display.is-compact svg { width: 13px; height: 13px; }
+.creator-rating-control {
+  display: grid;
+  gap: 10px;
+  padding: 14px;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-field);
+  background: var(--bg-soft);
+}
+.creator-rating-heading { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: 8px; }
+.creator-rating-heading h3 { margin: 0; color: var(--text-primary); font: 650 14px/1.35 var(--display-font); }
+.creator-rating-hint, .creator-rating-message { margin: 0; color: var(--text-muted); font-size: 12px; line-height: 1.5; }
+.creator-rating-stars { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+.creator-rating-stars > button:not(.creator-rating-sign-in) {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-control);
+  background: var(--bg-surface);
+  color: var(--text-muted);
+}
+.creator-rating-stars > button.is-selected { border-color: var(--accent); color: var(--accent); }
+.creator-rating-stars > button:not(:disabled):hover { color: var(--accent); border-color: var(--accent); }
+.creator-rating-sign-in { min-height: 44px; padding: 0 12px; border: 1px solid var(--border-subtle); background: var(--bg-surface); color: var(--text-primary); }
+.creator-rating-message.is-error { color: var(--danger, #c6535b); }
+.creator-rating-section { gap: 12px; }
 .creator-card-work {
   display: flex;
   gap: 8px;
