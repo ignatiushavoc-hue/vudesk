@@ -12,6 +12,7 @@ import LandingPage, { VUMark } from './LandingPage'
 import { CreatorCardGrid } from './CreatorCard'
 import { CreatorRatingControl, CreatorRatingDisplay } from './CreatorRatings'
 import type { CreatorRatingMap } from './CreatorRatings'
+import CreatorWelcome from './CreatorWelcome'
 import { supabase } from './lib/supabase'
 import { profileMediaPath, signProfileAvatar, signProfileAvatars } from './lib/profileMedia'
 import { ArrowUpRight, Search, SlidersHorizontal, BriefcaseBusiness, Plus, X, ChevronLeft, ChevronRight, Clock3, MessageCircle, RefreshCw } from 'lucide-react'
@@ -57,6 +58,22 @@ async function fetchCreatorRatingSummaries(): Promise<CreatorRatingMap> {
     count: Number(row.rating_count),
     average: Number(row.average_rating),
   }]))
+}
+async function fetchTopCreators(summaries: CreatorRatingMap, directoryProfiles: Profile[]): Promise<Profile[]> {
+  const ratedIds = Object.entries(summaries)
+    .filter(([, summary]) => summary.count > 0)
+    .sort((a, b) => b[1].count - a[1].count || b[1].average - a[1].average)
+    .map(([id]) => id)
+  const ids = [...new Set([...ratedIds, ...directoryProfiles.map(profile => profile.id)])].slice(0, 3)
+  const known = new Map(directoryProfiles.map(profile => [profile.id, profile]))
+  const missingIds = ids.filter(id => !known.has(id))
+  if (missingIds.length && supabase) {
+    const { data, error: profileError } = await supabase.from('profiles')
+      .select('id, display_name, imvu_username, avatar_url, bio, specialties, services, profile_visibility, availability')
+      .eq('profile_visibility', 'public').in('id', missingIds)
+    if (!profileError && data) for (const profile of await signProfileAvatars(data as Profile[])) known.set(profile.id, profile)
+  }
+  return ids.map(id => known.get(id)).filter((profile): profile is Profile => Boolean(profile))
 }
 const shortDate = (value: string | null) => value ? new Date(value).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) : 'Recently'
 const notificationTimestamp = (value: string) => {
@@ -133,6 +150,7 @@ export default function App() {
   })
   const [jobs, setJobs] = useState<Job[]>([])
   const [profiles, setProfiles] = useState<Profile[]>([])
+  const [featuredCreators, setFeaturedCreators] = useState<Profile[]>([])
   const [ratingSummaries, setRatingSummaries] = useState<CreatorRatingMap>({})
   const [jobsTotal, setJobsTotal] = useState(0)
   const [profilesTotal, setProfilesTotal] = useState(0)
@@ -155,6 +173,7 @@ export default function App() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
   const [sidebarExpanded, setSidebarExpanded] = useState(false)
   const [profileEditOpen, setProfileEditOpen] = useState(false)
+  const [creatorWelcomeOpen, setCreatorWelcomeOpen] = useState(false)
   const [settingsOpen, setSettingsOpen] = useState(false)
   const [theme, setTheme] = useState<'system' | 'light' | 'dark'>(() => {
     try {
@@ -255,7 +274,7 @@ export default function App() {
   useEffect(() => {
     const body = document.body
     const html = document.documentElement
-    const modalOpen = Boolean(selectedJob || selectedCreator || reportTarget || profileEditOpen || (settingsOpen && session) || postOpen || applyOpen || mobileMenuOpen || authOpen)
+    const modalOpen = Boolean(selectedJob || selectedCreator || reportTarget || profileEditOpen || creatorWelcomeOpen || (settingsOpen && session) || postOpen || applyOpen || mobileMenuOpen || authOpen)
 
     if (!modalOpen) {
       const lockedTop = body.style.position === 'fixed' ? Math.abs(Number.parseInt(body.style.top || '0', 10)) : window.scrollY
@@ -295,7 +314,7 @@ export default function App() {
       body.style.width = previous.bodyWidth
       window.scrollTo(0, scrollY)
     }
-  }, [selectedJob, selectedCreator, reportTarget, profileEditOpen, settingsOpen, postOpen, applyOpen, mobileMenuOpen, authOpen, session?.user.id])
+  }, [selectedJob, selectedCreator, reportTarget, profileEditOpen, creatorWelcomeOpen, settingsOpen, postOpen, applyOpen, mobileMenuOpen, authOpen, session?.user.id])
 
   useEffect(() => {
     if (!session || !supabase) { setIsModerator(false); return }
@@ -348,10 +367,16 @@ export default function App() {
         setJobsTotal(jobsResult.count ?? 0)
       }
       if (!profilesResult.error) {
-        setProfiles(await signProfileAvatars((profilesResult.data ?? []) as Profile[]))
+        const profileRows = (profilesResult.data ?? []) as Profile[]
+        const initialProfiles = await signProfileAvatars(profileRows)
+        setProfiles(initialProfiles)
         setProfilesTotal(profilesResult.count ?? 0)
+        const rankedProfiles = await fetchTopCreators(ratingsResult, initialProfiles)
+        if (!alive) return
+        setFeaturedCreators(rankedProfiles)
       } else {
         setProfiles([])
+        setFeaturedCreators([])
         setProfilesError(true)
       }
       setLoading(false)
@@ -595,12 +620,12 @@ export default function App() {
     <main className={`site-main${page === 'messages' ? ' messages-main' : ''}${page === 'home' ? ' home-main' : ''}`}>
       <Suspense fallback={<ScreenLoading/>}>
       {(page === 'privacy' || page === 'terms' || page === 'copyright') && <LegalPageView page={page} onBack={() => setPage('home')}/>}
-      {page === 'home' && <LandingPage creators={profiles} ratingSummaries={ratingSummaries} loading={loading} creatorsError={profilesError}
+      {page === 'home' && <LandingPage creators={featuredCreators} ratingSummaries={ratingSummaries} loading={loading} creatorsError={profilesError}
         onRetry={() => setDirectoryAttempt(value => value + 1)} signedIn={Boolean(session)}
         onCreators={() => { setSearch(''); setPage('talent') }}
         onJobs={() => { setSearch(''); setCategory('all'); setPage('jobs') }}
         onCategory={value => { setSearch(''); setCategory(value); setPage('jobs') }}
-        onCreator={person => setSelectedCreator(profiles.find(profile => profile.id === person.id) ?? null)}
+        onCreator={person => setSelectedCreator(featuredCreators.find(profile => profile.id === person.id) ?? profiles.find(profile => profile.id === person.id) ?? null)}
         onJoin={() => openAuth('signup')}/>}
       {(page === 'jobs' || page === 'talent') && <section className="page-intro discovery-intro">
         <div className="discovery-copy">
@@ -666,7 +691,7 @@ export default function App() {
 
     {selectedCreator && <CreatorProfileModal profile={selectedCreator} jobs={jobs.filter(job => job.poster_id === selectedCreator.id && job.status === 'open')}
       ratingSummary={ratingSummaries[selectedCreator.id]} raterId={session?.user.id ?? null}
-      onRequireSignIn={() => openAuth('login')} onRatingSaved={() => { void fetchCreatorRatingSummaries().then(setRatingSummaries) }}
+      onRequireSignIn={() => openAuth('login')} onRatingSaved={() => { void fetchCreatorRatingSummaries().then(async summaries => { setRatingSummaries(summaries); setFeaturedCreators(await fetchTopCreators(summaries, profiles)) }) }}
       onClose={() => setSelectedCreator(null)} onOpenJob={job => { setSelectedCreator(null); setSelectedJob(job) }}
       onReport={() => setReportTarget({ type: 'profile', id: selectedCreator.id })} canReport={Boolean(session && session.user.id !== selectedCreator.id)}/>}
     {selectedJob && <div className="detail-backdrop" onMouseDown={e => { if (e.target === e.currentTarget) setSelectedJob(null) }}>
@@ -701,8 +726,14 @@ export default function App() {
         </div>
       </section>
     </div>}
-    {settingsOpen && session && <SettingsModal userId={session.user.id} theme={theme} onThemeChange={setTheme} onVisibilityChanged={visibility => setProfiles(current => current.map(profile => profile.id === session.user.id ? { ...profile, profile_visibility: visibility } : profile).filter(profile => profile.profile_visibility !== 'hidden'))} onDeleted={() => { setProfiles(current => current.filter(profile => profile.id !== session.user.id)); setSettingsOpen(false); setMobileMenuOpen(false); setSelectedCreator(null); setSelectedJob(null); }} onClose={() => setSettingsOpen(false)} />}
-    {profileEditOpen && session && <ProfileEditorModal userId={session.user.id} onClose={() => { setProfileEditOpen(false) }} onSaved={profile => { setProfiles(current => [...current.filter(item => item.id !== profile.id), profile]); setProfileEditOpen(false) }} />}
+    {settingsOpen && session && <SettingsModal userId={session.user.id} theme={theme} onThemeChange={setTheme} onVisibilityChanged={visibility => { setProfiles(current => current.map(profile => profile.id === session.user.id ? { ...profile, profile_visibility: visibility } : profile).filter(profile => profile.profile_visibility !== 'hidden')); setFeaturedCreators(current => current.map(profile => profile.id === session.user.id ? { ...profile, profile_visibility: visibility } : profile).filter(profile => profile.profile_visibility !== 'hidden')) }} onDeleted={() => { setProfiles(current => current.filter(profile => profile.id !== session.user.id)); setFeaturedCreators(current => current.filter(profile => profile.id !== session.user.id)); setSettingsOpen(false); setMobileMenuOpen(false); setSelectedCreator(null); setSelectedJob(null); }} onClose={() => setSettingsOpen(false)} />}
+    {creatorWelcomeOpen && session && <CreatorWelcome onClose={() => setCreatorWelcomeOpen(false)}
+      onEditProfile={() => { setCreatorWelcomeOpen(false); setProfileEditOpen(true) }}
+      onAddWork={() => { setCreatorWelcomeOpen(false); setPage('portfolio') }}
+      onListService={() => { setCreatorWelcomeOpen(false); setPage('commission-board') }}
+      onFindCreators={() => { setCreatorWelcomeOpen(false); setSearch(''); setPage('talent') }}
+      onPostJob={() => { setCreatorWelcomeOpen(false); setPage('jobs'); setPostOpen(true) }} />}
+    {profileEditOpen && session && <ProfileEditorModal userId={session.user.id} onClose={() => { setProfileEditOpen(false) }} onSaved={profile => { setProfiles(current => [...current.filter(item => item.id !== profile.id), profile]); setFeaturedCreators(current => current.map(item => item.id === profile.id ? profile : item)); setProfileEditOpen(false) }} />}
     {postOpen && <PostJobModal onClose={() => setPostOpen(false)} onCreated={job => { setJobs(current => [job, ...current]); setPostOpen(false); setSelectedJob(job) }} userId={session!.user.id} />}
     {applyOpen && selectedJob && session && <ApplyModal job={selectedJob} userId={session.user.id} onClose={() => setApplyOpen(false)} onSubmitted={() => { setApplyOpen(false); setSelectedJob(null) }}/>}
     {reportTarget && session && <ReportDialog reporterId={session.user.id} targetType={reportTarget.type} targetId={reportTarget.id} onClose={() => setReportTarget(null)}/>}
@@ -711,9 +742,15 @@ export default function App() {
         <div className="auth-drawer-top"><VUMark/>
           <button type="button" className="auth-drawer-close" aria-label="Close account drawer" onClick={() => setAuthOpen(false)}><X size={20}/></button>
         </div>
-        <AuthScreen key={authMode} onAuthenticated={() => {
-          if (authMode === 'recovery') window.history.replaceState(null, '', pagePath(page))
+        <AuthScreen key={authMode} onAuthenticated={authenticatedMode => {
+          if (authenticatedMode === 'recovery') window.history.replaceState(null, '', pagePath(page))
           setAuthOpen(false)
+          let firstSignIn = false
+          try {
+            firstSignIn = authenticatedMode === 'signup' || window.sessionStorage.getItem('vudesk-pending-first-signin') === '1'
+            if (firstSignIn) window.sessionStorage.removeItem('vudesk-pending-first-signin')
+          } catch { firstSignIn = authenticatedMode === 'signup' }
+          if (firstSignIn) setCreatorWelcomeOpen(true)
         }} initialMode={authMode} onBack={() => setAuthOpen(false)} drawer/>
       </aside>
     </AccountDrawerPresence>

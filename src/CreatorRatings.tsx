@@ -73,6 +73,7 @@ export function CreatorRatingControl({ creatorId, creatorName, raterId, isOwnPro
         ? <span className="creator-rating-hint">You rated {rating} out of 5</span>
         : <span className="creator-rating-hint">Rate {creatorName}</span>}
     </div>
+    <p className="creator-rating-note">Community ratings aren’t verified against completed work.</p>
     {isOwnProfile ? <p className="creator-rating-hint">You can’t rate your own profile.</p> : <div className="creator-rating-stars" role="group" aria-label={`Rate ${creatorName}`}>
       {[1, 2, 3, 4, 5].map(value => <button type="button" key={value}
         className={rating !== null && value <= rating ? 'is-selected' : ''}

@@ -107,13 +107,12 @@ export default function LandingPage({ creators, ratingSummaries, loading, creato
       <p className="hero-swipe-hint">Swipe a card to preview its work.</p>
       {creatorsError ? <div className="inspiration-empty" role="status">Creator profiles couldn’t load. <button onClick={onRetry}>Try again</button></div> :
       <div className={`creator-fan ${featured.length < 3 ? 'creator-fan-few' : ''}`} aria-label="Featured creators">
-        {featured.length ? featured.map(person =>
+        {loading ? <div className="creator-fan-empty" role="status"><span>Loading creators…</span></div> : featured.length ? featured.map(person =>
           <CreatorCard heroFlip key={person.id} creator={person} images={work.filter(item => item.user_id === person.id)}
             ratingSummary={ratingSummaries[person.id]}
             onOpen={() => onCreator(person)}/>
         ) : <div className="creator-fan-empty"><span>No public creator profiles yet.</span><button className="landing-secondary" onClick={onJobs}>Browse jobs <ArrowRight size={16}/></button></div>}
       </div>}
-      {loading && <p className="fan-caption" role="status">Loading creators…</p>}
     </section>
 
     <section className="landing-section landing-reveal">

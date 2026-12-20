@@ -8,7 +8,7 @@ const LEGAL_TERMS_VERSION = 'v1'
 const LEGAL_PRIVACY_VERSION = 'v1'
 
 type AuthMode = 'login' | 'signup' | 'recovery'
-type AuthScreenProps = { onAuthenticated: () => void; initialMode?: AuthMode; onBack?: () => void; drawer?: boolean }
+type AuthScreenProps = { onAuthenticated: (mode: AuthMode) => void; initialMode?: AuthMode; onBack?: () => void; drawer?: boolean }
 
 export default function AuthScreen({ onAuthenticated, initialMode = 'signup', onBack, drawer = false }: AuthScreenProps) {
   const [mode, setMode] = useState<AuthMode>(initialMode)
@@ -60,7 +60,7 @@ export default function AuthScreen({ onAuthenticated, initialMode = 'signup', on
         const { error: updateError } = await supabase.auth.updateUser({ password })
         if (updateError) throw updateError
         setMessage('Your password has been updated.')
-        onAuthenticated()
+        onAuthenticated('recovery')
       } else if (mode === 'signup') {
         const { data, error: signUpError } = await supabase.auth.signUp({
           email: email.trim(),
@@ -78,8 +78,9 @@ export default function AuthScreen({ onAuthenticated, initialMode = 'signup', on
         if (signUpError) throw signUpError
 
         if (data.session) {
-          onAuthenticated()
+          onAuthenticated('signup')
         } else {
+          try { window.sessionStorage.setItem('vudesk-pending-first-signin', '1') } catch { /* Storage can be unavailable in private browsing. */ }
           setMessage('Account created. Check your email for a confirmation link before signing in.')
           setMode('login')
           setPassword('')
@@ -90,7 +91,7 @@ export default function AuthScreen({ onAuthenticated, initialMode = 'signup', on
           password,
         })
         if (signInError) throw signInError
-        onAuthenticated()
+        onAuthenticated('login')
       }
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : 'Something went wrong. Please try again.')
