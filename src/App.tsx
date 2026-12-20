@@ -603,8 +603,8 @@ export default function App() {
             <SlidersHorizontal size={16}/>{mobileFiltersOpen ? 'Hide filters' : 'Filters'}
           </button>
           <div className={`filter-row${mobileFiltersOpen ? ' mobile-filters-open' : ''}`}>
-            <label><SlidersHorizontal size={15}/><ThemedSelect value={category} onChange={value => { setCategory(value); setPageNumber(1) }} options={categories.map(([value, label]) => ({ value, label }))}/></label>
-            <label><ThemedSelect value={sort} onChange={setSort} options={[{value:"newest",label:"Newest first"},{value:"oldest",label:"Oldest first"}]}/></label>
+            <label><SlidersHorizontal size={15}/><ThemedSelect ariaLabel="Job category" value={category} onChange={value => { setCategory(value); setPageNumber(1) }} options={categories.map(([value, label]) => ({ value, label }))}/></label>
+            <label><ThemedSelect ariaLabel="Sort jobs" value={sort} onChange={setSort} options={[{value:"newest",label:"Newest first"},{value:"oldest",label:"Oldest first"}]}/></label>
           </div>
         </>}
       </section>}
