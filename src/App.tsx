@@ -296,11 +296,32 @@ export default function App() {
   }, [session?.user.id])
 
   useEffect(() => {
-    if (!supabase) { setChecking(false); return }
+    const startedAt = performance.now()
+    const minimumSplashMs = 900
     let alive = true
-    supabase.auth.getSession().then(({ data }) => { if (alive) { setSession(data.session); setChecking(false) } })
-    const { data: listener } = supabase.auth.onAuthStateChange((_event, next) => { setSession(next); setChecking(false) })
-    return () => { alive = false; listener.subscription.unsubscribe() }
+    let finished = false
+    let finishTimer = 0
+    function finishInitialCheck() {
+      if (finished) return
+      finished = true
+      const remaining = Math.max(0, minimumSplashMs - (performance.now() - startedAt))
+      finishTimer = window.setTimeout(() => { if (alive) setChecking(false) }, remaining)
+    }
+    if (!supabase) {
+      finishInitialCheck()
+      return () => { alive = false; window.clearTimeout(finishTimer) }
+    }
+    const { data: listener } = supabase.auth.onAuthStateChange((_event, next) => {
+      if (alive) { setSession(next); finishInitialCheck() }
+    })
+    supabase.auth.getSession().then(({ data }) => {
+      if (alive) { setSession(data.session); finishInitialCheck() }
+    })
+    return () => {
+      alive = false
+      window.clearTimeout(finishTimer)
+      listener.subscription.unsubscribe()
+    }
   }, [])
 
   useEffect(() => {
