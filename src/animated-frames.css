@@ -9,7 +9,7 @@
   .commission-market-card, .commission-request-card, .commission-market-list-row,
   .job-row, .application-card, .hero-visual-frame, .commission-marketplace .commission-empty,
   .section-link, .landing-secondary, .outline-button, .commission-secondary,
-  .themed-select-trigger, .mobile-account-action, .mobile-navigation-toggle) {
+  .mobile-account-action, .mobile-navigation-toggle) {
   --frame-fill: var(--bg-surface);
   --frame-peak: var(--border-subtle);
   border: 1px solid transparent;
