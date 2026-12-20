@@ -4,9 +4,9 @@ import { ArrowUpRight, Eye, EyeOff } from 'lucide-react'
 import { supabase } from './lib/supabase'
 
 type AuthMode = 'login' | 'signup' | 'recovery'
-type AuthScreenProps = { onAuthenticated: () => void; initialMode?: AuthMode; onBack?: () => void }
+type AuthScreenProps = { onAuthenticated: () => void; initialMode?: AuthMode; onBack?: () => void; drawer?: boolean }
 
-export default function AuthScreen({ onAuthenticated, initialMode = 'signup', onBack }: AuthScreenProps) {
+export default function AuthScreen({ onAuthenticated, initialMode = 'signup', onBack, drawer = false }: AuthScreenProps) {
   const [mode, setMode] = useState<AuthMode>(initialMode)
   const [displayName, setDisplayName] = useState('')
   const [imvuUsername, setImvuUsername] = useState('')
@@ -106,20 +106,20 @@ export default function AuthScreen({ onAuthenticated, initialMode = 'signup', on
     }
   }
 
-  return <main className="auth-screen">
-    <header className="auth-header">
+  return <div className={`auth-screen${drawer ? ' auth-in-drawer' : ''}`}>
+    {!drawer && <header className="auth-header">
       <div className="auth-brand"><img className="auth-logo auth-logo-dark" src="/assets/image and text colour logo.png" alt="VUDesk" /><img className="auth-logo-light auth-logo-light-asset" src="/assets/image and text light mode logo.png" alt="VUDesk" /></div>
       <div className="auth-header-group">
         <button className="auth-back" type="button" onClick={onBack} disabled={!onBack}>← Back to VUDesk</button>
         <span className="auth-header-tagline">IMVU creative jobs</span>
       </div>
-    </header>
+    </header>}
     <section className="auth-layout">
-      <div className="auth-intro">
+      {!drawer && <div className="auth-intro">
         <h1>Find creative work.<br/>Post a job.</h1>
         <p>Use your account to apply for jobs, post listings and message creators.</p>
         <div className="auth-footnote">An independent platform for the IMVU community. Not affiliated with IMVU.</div>
-      </div>
+      </div>}
       <section className="auth-panel" aria-labelledby="auth-title">
         {mode !== 'recovery' && <div className="auth-tabs" role="tablist" aria-label="Account access">
           <button type="button" role="tab" aria-selected={mode === 'signup'} className={mode === 'signup' ? 'active' : ''} onClick={() => { setMode('signup'); setError(''); setMessage('') }}>Create account</button>
@@ -146,5 +146,5 @@ export default function AuthScreen({ onAuthenticated, initialMode = 'signup', on
         {mode !== 'recovery' && <p className="auth-switch">{mode === 'signup' ? 'Already have an account?' : 'New to VUDesk?'} <button type="button" onClick={() => { setMode(mode === 'signup' ? 'login' : 'signup'); setError(''); setMessage('') }}>{mode === 'signup' ? 'Sign in' : 'Create an account'}</button></p>}
       </section>
     </section>
-  </main>
+  </div>
 }

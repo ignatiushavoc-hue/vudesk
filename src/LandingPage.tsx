@@ -25,26 +25,6 @@ export function VUMark({ className = '' }: { className?: string }) {
   return <span className={`vu-mark ${className}`} aria-hidden="true"/>
 }
 
-function CreativeStudy({ index }: { index: number }) {
-  return <svg className="creative-study" viewBox="0 0 180 120" aria-hidden="true">
-    <defs>
-      <linearGradient id={`study-${index}-tone`} x1="0" y1="0" x2="1" y2="1">
-        <stop stopColor="#ff9dca"/><stop offset=".5" stopColor="#ff2d91"/><stop offset="1" stopColor="#5f1744"/>
-      </linearGradient>
-    </defs>
-    <rect width="180" height="120" fill="#19141b"/>
-    <g stroke="#ff70b5" strokeOpacity=".13">
-      {[20,40,60,80,100].map(y => <path key={y} d={`M0 ${y}H180`}/>)}
-      {[20,40,60,80,100,120,140,160].map(x => <path key={x} d={`M${x} 0V120`}/>)}
-    </g>
-    <g fill={`url(#study-${index}-tone)`} stroke="#ffabd4" strokeWidth="1">
-      {index % 3 === 0 ? <><path d="M49 43l39-22 42 23-40 24z"/><path d="M49 43v42l41 23V68z"/><path d="M90 68l40-24v42l-40 22z" fill="#79214e"/></> :
-        index % 3 === 1 ? <><circle cx="90" cy="60" r="37"/><circle cx="90" cy="60" r="24" fill="#19141b"/><circle cx="90" cy="60" r="12"/></> :
-        <><path d="M90 15l10 31 32-12-21 26 27 20-35-4-13 30-12-30-34 5 26-22-20-25 30 12z"/><circle cx="90" cy="61" r="12" fill="#19141b"/></>}
-    </g>
-  </svg>
-}
-
 export default function LandingPage({ creators, loading, creatorsError, onRetry, signedIn, onCreators, onJobs, onCategory, onCreator, onJoin }: {
   creators: Creator[]; loading: boolean; creatorsError: boolean; onRetry: () => void; signedIn: boolean
   onCreators: () => void; onJobs: () => void; onCategory: (category: string) => void
@@ -53,6 +33,7 @@ export default function LandingPage({ creators, loading, creatorsError, onRetry,
   const [work, setWork] = useState<Work[]>([])
   const [workState, setWorkState] = useState<'loading' | 'ready' | 'error'>('loading')
   const [attempt, setAttempt] = useState(0)
+  const [previewCreator, setPreviewCreator] = useState<string | null>(null)
   useEffect(() => {
     let active = true
     async function loadWork() {
@@ -95,19 +76,34 @@ export default function LandingPage({ creators, loading, creatorsError, onRetry,
       <div className={`creator-fan ${featured.length < 3 ? 'creator-fan-few' : ''}`} aria-label="Featured creators">
         {featured.length ? featured.map((person, index) => {
           const images = work.filter(item => item.user_id === person.id).slice(0, 3)
-          return <button key={person.id} className={`fan-card fan-position-${index} fan-count-${featured.length}`} onClick={() => onCreator(person)}>
+          return <button key={person.id} className={`fan-card fan-position-${index} fan-count-${featured.length}${previewCreator === person.id ? ' preview-open' : ''}`}
+            aria-label={`View ${person.display_name || 'creator'} profile`}
+            onClick={event => {
+              if (event.detail > 0 && window.matchMedia('(hover: none)').matches && previewCreator !== person.id) {
+                setPreviewCreator(person.id)
+                return
+              }
+              setPreviewCreator(null)
+              onCreator(person)
+            }} onBlur={() => setPreviewCreator(null)}>
+            <span className="fan-inner">
+            <span className="fan-front">
             <span className="fan-avatar">{person.avatar_url ? <ResilientImage src={person.avatar_url} fallback={(person.display_name || 'C')[0]}/> : (person.display_name || 'C')[0]}</span>
             <strong>{person.display_name || 'IMVU creator'}</strong>
             <small>@{person.imvu_username || 'creator'}</small>
             <span className="fan-tags">{(person.specialties ?? []).slice(0, 2).map(tag => <span key={tag}>{tag}</span>)}</span>
             <span className="fan-status"><i/> {person.availability === 'limited' ? 'Limited availability' : person.availability === 'unavailable' ? 'Unavailable' : 'Available'}</span>
             <span className="fan-work">{images.length ? images.map(item => <ResilientImage key={item.id} src={item.url} fallback="Work preview unavailable"/>) : <span className="fan-work-empty">No work preview</span>}</span>
+            </span>
+            <span className="fan-back" aria-hidden="true">
+              <strong>{person.display_name || 'IMVU creator'}</strong>
+              <span className="fan-back-label">Portfolio preview</span>
+              <span className="fan-back-images">{images.length ? images.map(item => <ResilientImage key={item.id} src={item.url} fallback="Image unavailable"/>) : <span>No public work preview</span>}</span>
+              <span>Open creator profile <ArrowUpRight size={16}/></span>
+            </span>
+            </span>
           </button>
-        }) : [0, 1, 2].map((index) => <button key={index} className={`fan-card fan-position-${index} fan-count-3`} onClick={() => onCategory(disciplines[index][0])}>
-          <span className="study-mark"><VUMark/></span>
-          <strong>{disciplines[index][1]}</strong><small>Explore opportunities</small>
-          <span className="fan-work"><CreativeStudy index={index}/></span>
-        </button>)}
+        }) : <div className="creator-fan-empty"><span>No public creator profiles yet.</span><button className="landing-secondary" onClick={onJobs}>Browse jobs <ArrowRight size={16}/></button></div>}
       </div>}
       <p className="fan-caption" role="status">{loading ? 'Loading creators…' : featured.length ? 'Featured creators' : 'Browse jobs by discipline'}</p>
     </section>

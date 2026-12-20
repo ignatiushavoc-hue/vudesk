@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
 import type { Session } from '@supabase/supabase-js'
 import AuthScreen from './AuthScreen'
+import WorkspaceSidebar from './WorkspaceSidebar'
 import LoadingSplash from './LoadingSplash'
 import ApplicationsDashboard from './ApplicationsDashboard'
 import MessagingInbox from './MessagingInbox'
@@ -15,7 +16,7 @@ import DiscoveryArtwork from './DiscoveryArtwork'
 import LandingPage, { VUMark } from './LandingPage'
 import { supabase } from './lib/supabase'
 import { profileMediaPath, signProfileAvatar, signProfileAvatars } from './lib/profileMedia'
-import { ArrowUpRight, Search, SlidersHorizontal, BriefcaseBusiness, Plus, X, ChevronLeft, ChevronRight, Clock3, LogOut, UserRound, Menu, Settings, Bell, MessageCircle, ShieldCheck, RefreshCw } from 'lucide-react'
+import { ArrowUpRight, Search, SlidersHorizontal, BriefcaseBusiness, Plus, X, ChevronLeft, ChevronRight, Clock3, MessageCircle, RefreshCw } from 'lucide-react'
 
 type Job = {
   id: string; poster_id: string; title: string; category: string
@@ -129,8 +130,8 @@ export default function App() {
   const [reportTarget, setReportTarget] = useState<{ type: 'job' | 'profile' | 'application'; id: string } | null>(null)
   const [applicationCheck, setApplicationCheck] = useState<'idle' | 'checking' | 'eligible' | 'applied' | 'error'>('idle')
   const [existingApplicationId, setExistingApplicationId] = useState<string | null>(null)
-  const [profileMenu, setProfileMenu] = useState(false)
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
+  const [sidebarExpanded, setSidebarExpanded] = useState(false)
   const [profileEditOpen, setProfileEditOpen] = useState(false)
   const [settingsOpen, setSettingsOpen] = useState(false)
   const [theme, setTheme] = useState<'system' | 'light' | 'dark'>(() => {
@@ -155,7 +156,7 @@ export default function App() {
 
   useEffect(() => {
     const closeDrawerOnResize = () => {
-      if (window.innerWidth > (session ? 1280 : 1100)) setMobileMenuOpen(false)
+      if (window.innerWidth >= 768) setMobileMenuOpen(false)
     }
     window.addEventListener('resize', closeDrawerOnResize)
     return () => window.removeEventListener('resize', closeDrawerOnResize)
@@ -232,7 +233,7 @@ export default function App() {
   useEffect(() => {
     const body = document.body
     const html = document.documentElement
-    const modalOpen = Boolean(selectedJob || selectedCreator || reportTarget || profileEditOpen || (settingsOpen && session) || postOpen || applyOpen || mobileMenuOpen)
+    const modalOpen = Boolean(selectedJob || selectedCreator || reportTarget || profileEditOpen || (settingsOpen && session) || postOpen || applyOpen || mobileMenuOpen || authOpen)
 
     if (!modalOpen) {
       const lockedTop = body.style.position === 'fixed' ? Math.abs(Number.parseInt(body.style.top || '0', 10)) : window.scrollY
@@ -272,7 +273,7 @@ export default function App() {
       body.style.width = previous.bodyWidth
       window.scrollTo(0, scrollY)
     }
-  }, [selectedJob, selectedCreator, reportTarget, profileEditOpen, settingsOpen, postOpen, applyOpen, mobileMenuOpen, session?.user.id])
+  }, [selectedJob, selectedCreator, reportTarget, profileEditOpen, settingsOpen, postOpen, applyOpen, mobileMenuOpen, authOpen, session?.user.id])
 
   useEffect(() => {
     if (!session || !supabase) { setIsModerator(false); return }
@@ -529,61 +530,39 @@ export default function App() {
     setProfilesLoadingMore(false)
   }
 
-  function openAuth(mode: 'login' | 'signup' = 'signup') { setAuthMode(mode); setAuthOpen(true); setProfileMenu(false) }
+  function openAuth(mode: 'login' | 'signup' = 'signup') { setAuthMode(mode); setAuthOpen(true) }
   if (checking) return <LoadingSplash />
-  if (authOpen) return <AuthScreen onAuthenticated={() => setAuthOpen(false)} initialMode={authMode} onBack={() => setAuthOpen(false)} />
 
-  return <div className={`site-shell${page === 'home' ? ' home-shell' : ''}`}>
+  return <div className={`site-shell workspace-shell${sidebarExpanded ? ' sidebar-expanded' : ''}${page === 'home' ? ' home-shell' : ''}`}>
     {actionError && <div className="app-action-feedback" role="alert"><span>{actionError}</span><button type="button" onClick={() => setActionError('')}>Dismiss</button></div>}
-    <header className="site-header">
-      <a className="wordmark" href="#home" aria-label="VUDesk home" onClick={e => { e.preventDefault(); setPage('home'); setSearch('') }}><VUMark/><span>VUDesk</span></a>
-      <nav className="main-nav" aria-label="Main navigation">
-        <button className={page === 'home' ? 'active' : ''} onClick={() => setPage('home')}>Home</button>
-        <button className={page === 'jobs' ? 'active' : ''} onClick={() => { setPage('jobs'); setPageNumber(1) }}>Discover Jobs</button>
-        <button className={page === 'talent' ? 'active' : ''} onClick={() => { setPage('talent'); setPageNumber(1) }}>Find Creators</button>
-        <button className={page === 'how' ? 'active' : ''} onClick={() => setPage('how')}>Using VUDesk</button>
-        <button className={page === 'commission-board' ? 'active' : ''} onClick={() => setPage('commission-board')}>Commission Board</button>
-        {session && <><button className={page === 'applications' ? 'active' : ''} onClick={() => setPage('applications')}>Applications{unreadApplicationCount > 0 && <span className="nav-count-badge" aria-label={`${unreadApplicationCount} new applications`}>{unreadApplicationCount > 99 ? '99+' : unreadApplicationCount}</span>}</button><button className={page === 'messages' ? 'active' : ''} onClick={() => setPage('messages')}>Messages{unreadMessageCount > 0 && <span className="nav-count-badge" aria-label={`${unreadMessageCount} unread messages`}>{unreadMessageCount > 99 ? '99+' : unreadMessageCount}</span>}</button><button className={page === 'commissions' ? 'active' : ''} onClick={() => setPage('commissions')}>Commissions</button></>}
-      </nav>
-      <div className="header-actions">
-        <button className="post-button" onClick={() => session ? setPostOpen(true) : openAuth()}>{session ? <><Plus size={16}/> Post a Job</> : <>Create account <ArrowUpRight size={16}/></>}</button>
-        {session && <div className="notification-wrap">
-          <button className="notification-button" type="button" aria-label="Notifications" aria-expanded={notificationsOpen} onClick={() => setNotificationsOpen(open => !open)}><Bell size={18}/>{!notificationsOpen && notifications.some(item => !item.read_at) && <span className="notification-dot"/>}</button>
-          {notificationsOpen && <div className="notification-menu"><div className="notification-menu-heading">Notifications</div>{notifications.length ? notifications.slice(0,12).map(item => <button className={item.read_at ? 'notification-item' : 'notification-item unread'} key={item.id} onClick={() => void openNotification(item)}><strong>{item.title}</strong><span>{item.body}</span><small title={new Date(item.created_at).toLocaleString()}>{notificationTimestamp(item.created_at)}</small></button>) : <p className="notification-empty">You're all caught up.</p>}</div>}
-        </div>}
-        {session ? <div className="account-wrap">
-          <button className="account-button" onClick={() => setProfileMenu(v => !v)} aria-label="Account menu"><UserRound size={17}/></button>
-          {profileMenu && <div className="account-menu"><span>{session.user.email}</span><button onClick={() => { setPage('my-jobs'); setProfileMenu(false) }}><BriefcaseBusiness size={15}/> My Jobs</button><button onClick={() => { setPage('applications'); setProfileMenu(false) }}><BriefcaseBusiness size={15}/> Applications{unreadApplicationCount > 0 && <span className="account-menu-count">{unreadApplicationCount > 99 ? '99+' : unreadApplicationCount}</span>}</button><button onClick={() => { setPage('messages'); setProfileMenu(false) }}><MessageCircle size={15}/> Messages{unreadMessageCount > 0 && <span className="account-menu-count">{unreadMessageCount > 99 ? '99+' : unreadMessageCount}</span>}</button><button onClick={() => { setPage('commission-board'); setProfileMenu(false) }}><BriefcaseBusiness size={15}/> Commission Board</button><button onClick={() => { setPage('commissions'); setProfileMenu(false) }}><BriefcaseBusiness size={15}/> My Commissions</button><button onClick={() => { setPage('portfolio'); setProfileMenu(false) }}><UserRound size={15}/> My Portfolio</button>{isModerator && <button onClick={() => { setPage('moderation'); setProfileMenu(false) }}><ShieldCheck size={15}/> Moderation</button>}<button onClick={() => { setProfileEditOpen(true); setProfileMenu(false) }}><UserRound size={15}/> Edit profile</button><button onClick={() => { setSettingsOpen(true); setProfileMenu(false) }}><Settings size={15}/> Settings</button><button onClick={() => { void supabase?.auth.signOut(); setProfileMenu(false) }}><LogOut size={15}/> Sign out</button></div>}
-        </div> : <button className="sign-in-button" onClick={() => openAuth('login')}>Sign in</button>}
-        <button className="mobile-menu-toggle" type="button" aria-label="Open navigation menu" aria-expanded={mobileMenuOpen} onClick={() => setMobileMenuOpen(true)}><Menu size={21}/></button>
+    <WorkspaceSidebar page={page} signedIn={Boolean(session)} accountName={session?.user.email}
+      moderator={isModerator} expanded={sidebarExpanded} mobileOpen={mobileMenuOpen}
+      unreadMessages={unreadMessageCount} unreadApplications={unreadApplicationCount}
+      onToggle={() => {
+        if (window.innerWidth < 768) setMobileMenuOpen(true)
+        else setSidebarExpanded(value => !value)
+      }}
+      onClose={() => setMobileMenuOpen(false)}
+      onNavigate={destination => {
+        setPage(destination); setPageNumber(1); setSearch(''); setMobileMenuOpen(false)
+      }}
+      onAction={action => {
+        setMobileMenuOpen(false)
+        if (action === 'login' || action === 'signup') openAuth(action)
+        else if (action === 'post') { if (session) setPostOpen(true); else openAuth('login') }
+        else if (action === 'profile') setProfileEditOpen(true)
+        else if (action === 'settings') setSettingsOpen(true)
+        else if (action === 'notifications') setNotificationsOpen(value => !value)
+        else if (action === 'signout') void supabase?.auth.signOut()
+      }}/>
+    {notificationsOpen && session && <div className="workspace-notifications notification-wrap">
+      <div className="notification-menu">
+        <div className="notification-menu-heading">Notifications</div>
+        {notifications.length ? notifications.slice(0, 12).map(item =>
+          <button className={item.read_at ? 'notification-item' : 'notification-item unread'} key={item.id} onClick={() => { setNotificationsOpen(false); void openNotification(item) }}>
+            <strong>{item.title}</strong><span>{item.body}</span><small>{notificationTimestamp(item.created_at)}</small>
+          </button>) : <p className="notification-empty">You're all caught up.</p>}
       </div>
-    </header>
-    {mobileMenuOpen && <div className="mobile-drawer-backdrop" onClick={() => setMobileMenuOpen(false)}>
-      <aside className="mobile-drawer" role="dialog" aria-modal="true" aria-label="Navigation menu" onClick={event => event.stopPropagation()}>
-        <div className="mobile-drawer-head"><span>Menu</span><button type="button" aria-label="Close menu" onClick={() => setMobileMenuOpen(false)}><X size={21}/></button></div>
-        <nav aria-label="Mobile navigation">
-          <button className={page === 'home' ? 'active' : ''} onClick={() => { setPage('home'); setMobileMenuOpen(false) }}>Home <ArrowUpRight size={16}/></button>
-          <button className={page === 'jobs' ? 'active' : ''} onClick={() => { setPage('jobs'); setPageNumber(1); setMobileMenuOpen(false) }}>Find Jobs <ArrowUpRight size={16}/></button>
-          <button className={page === 'talent' ? 'active' : ''} onClick={() => { setPage('talent'); setPageNumber(1); setMobileMenuOpen(false) }}>Find Creators <ArrowUpRight size={16}/></button>
-          <button className={page === 'how' ? 'active' : ''} onClick={() => { setPage('how'); setMobileMenuOpen(false) }}>Using VUDesk <ArrowUpRight size={16}/></button>
-          <button className={page === 'commission-board' ? 'active' : ''} onClick={() => { setPage('commission-board'); setMobileMenuOpen(false) }}>Commission Board <ArrowUpRight size={16}/></button>
-          {session && <>
-            {isModerator && <button className={page === 'moderation' ? 'active' : ''} onClick={() => { setPage('moderation'); setMobileMenuOpen(false) }}>Moderation <span><ShieldCheck size={16}/></span></button>}
-            <button className={page === 'applications' ? 'active' : ''} onClick={() => { setPage('applications'); setMobileMenuOpen(false) }}>Applications <span className="mobile-nav-message-status">{unreadApplicationCount > 0 && <span className="nav-count-badge">{unreadApplicationCount > 99 ? '99+' : unreadApplicationCount}</span>}<ArrowUpRight size={16}/></span></button>
-            <button className={page === 'messages' ? 'active' : ''} onClick={() => { setPage('messages'); setMobileMenuOpen(false) }}>Messages <span className="mobile-nav-message-status">{unreadMessageCount > 0 && <span className="nav-count-badge">{unreadMessageCount > 99 ? '99+' : unreadMessageCount}</span>}<ArrowUpRight size={16}/></span></button><button className={page === 'commissions' ? 'active' : ''} onClick={() => { setPage('commissions'); setMobileMenuOpen(false) }}>Commissions <ArrowUpRight size={16}/></button>
-          </>}
-        </nav>
-        <div className="mobile-drawer-footer">
-          <button className="post-button" onClick={() => { setMobileMenuOpen(false); session ? setPostOpen(true) : openAuth() }}><Plus size={16}/> Post a Job</button>
-          {session ? <>
-            <button className="mobile-drawer-account" onClick={() => { setMobileMenuOpen(false); setPage('my-jobs') }}><BriefcaseBusiness size={16}/> My Jobs</button>
-            <button className="mobile-drawer-account" onClick={() => { setMobileMenuOpen(false); setPage('portfolio') }}><BriefcaseBusiness size={16}/> My portfolio</button>
-            <button className="mobile-drawer-account" onClick={() => { setMobileMenuOpen(false); setProfileEditOpen(true) }}><UserRound size={16}/> Edit profile</button>
-            <button className="mobile-drawer-account" onClick={() => { setMobileMenuOpen(false); setSettingsOpen(true) }}><Settings size={16}/> Settings</button>
-            <button className="mobile-drawer-account" onClick={() => { setMobileMenuOpen(false); void supabase?.auth.signOut() }}><LogOut size={16}/> Sign out</button>
-          </> : <button className="mobile-drawer-account" onClick={() => { setMobileMenuOpen(false); openAuth('login') }}>Sign in</button>}
-        </div>
-      </aside>
     </div>}
     <main className={`site-main${page === 'messages' ? ' messages-main' : ''}${page === 'home' ? ' home-main' : ''}`}>
       {page === 'home' && <LandingPage creators={profiles} loading={loading} creatorsError={profilesError}
@@ -685,11 +664,19 @@ export default function App() {
         </div>
       </section>
     </div>}
-    {settingsOpen && session && <SettingsModal userId={session.user.id} theme={theme} onThemeChange={setTheme} onVisibilityChanged={visibility => setProfiles(current => current.map(profile => profile.id === session.user.id ? { ...profile, profile_visibility: visibility } : profile).filter(profile => profile.profile_visibility !== 'hidden'))} onDeleted={() => { setProfiles(current => current.filter(profile => profile.id !== session.user.id)); setSettingsOpen(false); setProfileMenu(false); setMobileMenuOpen(false); setSelectedCreator(null); setSelectedJob(null); }} onClose={() => setSettingsOpen(false)} />}
-    {profileEditOpen && session && <ProfileEditorModal userId={session.user.id} onClose={() => { setProfileEditOpen(false); setProfileMenu(false) }} onSaved={profile => { setProfiles(current => [...current.filter(item => item.id !== profile.id), profile]); setProfileEditOpen(false); setProfileMenu(false) }} />}
+    {settingsOpen && session && <SettingsModal userId={session.user.id} theme={theme} onThemeChange={setTheme} onVisibilityChanged={visibility => setProfiles(current => current.map(profile => profile.id === session.user.id ? { ...profile, profile_visibility: visibility } : profile).filter(profile => profile.profile_visibility !== 'hidden'))} onDeleted={() => { setProfiles(current => current.filter(profile => profile.id !== session.user.id)); setSettingsOpen(false); setMobileMenuOpen(false); setSelectedCreator(null); setSelectedJob(null); }} onClose={() => setSettingsOpen(false)} />}
+    {profileEditOpen && session && <ProfileEditorModal userId={session.user.id} onClose={() => { setProfileEditOpen(false) }} onSaved={profile => { setProfiles(current => [...current.filter(item => item.id !== profile.id), profile]); setProfileEditOpen(false) }} />}
     {postOpen && <PostJobModal onClose={() => setPostOpen(false)} onCreated={job => { setJobs(current => [job, ...current]); setPostOpen(false); setSelectedJob(job) }} userId={session!.user.id} />}
     {applyOpen && selectedJob && session && <ApplyModal job={selectedJob} userId={session.user.id} onClose={() => setApplyOpen(false)} onSubmitted={() => { setApplyOpen(false); setSelectedJob(null) }}/>}
     {reportTarget && session && <ReportDialog reporterId={session.user.id} targetType={reportTarget.type} targetId={reportTarget.id} onClose={() => setReportTarget(null)}/>}
+    {authOpen && <div className="auth-drawer-backdrop" onClick={() => setAuthOpen(false)}>
+      <aside className="auth-drawer" role="dialog" aria-modal="true" aria-label="Account access" onClick={event => event.stopPropagation()}>
+        <div className="auth-drawer-top"><VUMark/>
+          <button type="button" className="auth-drawer-close" aria-label="Close account drawer" onClick={() => setAuthOpen(false)}><X size={20}/></button>
+        </div>
+        <AuthScreen key={authMode} onAuthenticated={() => setAuthOpen(false)} initialMode={authMode} onBack={() => setAuthOpen(false)} drawer/>
+      </aside>
+    </div>}
   </div>
 }
 

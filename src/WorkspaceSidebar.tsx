@@ -1,0 +1,82 @@
+import { Bell, BriefcaseBusiness, CircleHelp, Compass, FileText, FolderOpen, Home, LogIn, LogOut, MessageCircle, PanelLeftClose, PanelLeftOpen, Plus, Settings, ShieldCheck, UserRound, UsersRound, Wallet } from 'lucide-react'
+import { VUMark } from './LandingPage'
+
+export type WorkspacePage = 'home' | 'jobs' | 'talent' | 'how' | 'applications' | 'messages' | 'commissions' | 'commission-board' | 'moderation' | 'portfolio' | 'my-jobs'
+
+type Props = {
+  page: WorkspacePage
+  signedIn: boolean
+  accountName?: string
+  moderator: boolean
+  expanded: boolean
+  mobileOpen: boolean
+  unreadMessages: number
+  unreadApplications: number
+  onToggle: () => void
+  onClose: () => void
+  onNavigate: (page: WorkspacePage) => void
+  onAction: (action: 'login' | 'signup' | 'post' | 'profile' | 'settings' | 'signout' | 'notifications') => void
+}
+
+export default function WorkspaceSidebar(props: Props) {
+  const { page, signedIn, expanded, mobileOpen, onToggle, onClose, onNavigate, onAction } = props
+  const wide = expanded || mobileOpen
+  const primary = [
+    { page: 'home', label: 'Home', icon: Home },
+    { page: 'jobs', label: 'Find jobs', icon: BriefcaseBusiness },
+    { page: 'talent', label: 'Find creators', icon: UsersRound },
+    { page: 'commission-board', label: 'Commission board', icon: Compass },
+  ] as const
+  const personal = [
+    { page: 'my-jobs', label: 'My jobs', icon: FileText },
+    { page: 'applications', label: 'Applications', icon: FileText, count: props.unreadApplications },
+    { page: 'messages', label: 'Messages', icon: MessageCircle, count: props.unreadMessages },
+    { page: 'portfolio', label: 'My portfolio', icon: FolderOpen },
+    { page: 'commissions', label: 'My commissions', icon: Wallet },
+    ...(props.moderator ? [{ page: 'moderation' as const, label: 'Moderation', icon: ShieldCheck }] : []),
+  ] as const
+  const navItem = (item: { page: WorkspacePage; label: string; icon: typeof Home; count?: number }) => {
+    const Icon = item.icon
+    return <button key={item.page} type="button" className={`workspace-nav-item${page === item.page ? ' active' : ''}`}
+      aria-label={item.label} aria-current={page === item.page ? 'page' : undefined} title={!wide ? item.label : undefined}
+      onClick={() => onNavigate(item.page)}>
+      <Icon size={20} strokeWidth={1.8}/><span className="workspace-nav-label">{item.label}</span>
+      {!!item.count && <span className="workspace-count">{item.count > 99 ? '99+' : item.count}</span>}
+    </button>
+  }
+  const action = (label: string, Icon: typeof Home, value: Parameters<Props['onAction']>[0]) =>
+    <button type="button" className={`workspace-nav-item${value === 'post' ? ' workspace-post' : ''}`}
+      aria-label={label} title={!wide ? label : undefined} onClick={() => onAction(value)}>
+      <Icon size={20} strokeWidth={1.8}/><span className="workspace-nav-label">{label}</span>
+    </button>
+  return <>
+    {mobileOpen && <div className="workspace-scrim" onClick={onClose}/>}
+    <aside className={`workspace-sidebar${expanded ? ' expanded' : ''}${mobileOpen ? ' mobile-open' : ''}`}
+      role={mobileOpen ? 'dialog' : undefined} aria-modal={mobileOpen ? true : undefined} aria-label="Workspace navigation">
+      <div className="workspace-brand">
+        <button type="button" className="workspace-logo" onClick={mobileOpen ? onClose : onToggle}
+          aria-label={wide ? 'Collapse navigation' : 'Expand navigation'} title={wide ? 'Collapse navigation' : 'Expand navigation'}>
+          <VUMark/><span className="workspace-nav-label">VUDesk</span>
+        </button>
+        {wide && <button type="button" className="workspace-collapse" onClick={mobileOpen ? onClose : onToggle} aria-label="Close expanded navigation"><PanelLeftClose size={20}/></button>}
+      </div>
+      <div className="workspace-scroll">
+        <nav aria-label="Explore">{primary.map(navItem)}</nav>
+        {signedIn && <><div className="workspace-section-label">Workspace</div><nav aria-label="Your workspace">{personal.map(navItem)}</nav></>}
+        <div className="workspace-section-label">Actions</div>
+        {action('Post a job', Plus, 'post')}
+        {navItem({ page: 'how', label: 'Using VUDesk', icon: CircleHelp })}
+      </div>
+      <div className="workspace-account">
+        {signedIn ? <>
+          {wide && <span className="workspace-account-name">{props.accountName || 'Your account'}</span>}
+          {action('Notifications', Bell, 'notifications')}{action('Edit profile', UserRound, 'profile')}{action('Settings', Settings, 'settings')}{action('Sign out', LogOut, 'signout')}
+        </> : <>{action('Sign in', LogIn, 'login')}{action('Create account', UserRound, 'signup')}</>}
+      </div>
+    </aside>
+    <header className="workspace-mobile-header">
+      <button type="button" onClick={onToggle} aria-label="Open navigation" aria-expanded={mobileOpen}><PanelLeftOpen size={24}/><VUMark/></button>
+      <button type="button" onClick={() => onAction(signedIn ? 'post' : 'login')}>{signedIn ? 'Post a job' : 'Sign in'}</button>
+    </header>
+  </>
+}
