@@ -26,6 +26,7 @@ const CommissionMarketplace = lazy(() => import('./CommissionMarketplace'))
 const ModerationDashboard = lazy(() => import('./ModerationDashboard'))
 const PortfolioManager = lazy(() => import('./PortfolioManager'))
 const CreatorPortfolio = lazy(() => import('./PortfolioManager').then(module => ({ default: module.CreatorPortfolio })))
+const CreatorServices = lazy(() => import('./CreatorServices'))
 const ReportDialog = lazy(() => import('./ReportDialog'))
 
 function ScreenLoading() {
@@ -847,6 +848,7 @@ function CreatorProfileModal({ profile, jobs, ratingSummary, raterId, onRequireS
       </div>
       <div className="creator-profile-body">
         <CreatorPortfolio userId={profile.id}/>
+        <CreatorServices creatorId={profile.id} userId={raterId} onSignIn={onRequireSignIn}/>
         <div className="creator-profile-details">
         <section className="creator-profile-section"><h3>About</h3><p>{profile.bio?.trim() || 'This creator has not added a bio yet.'}</p></section>
         <section className="creator-profile-section creator-rating-section">

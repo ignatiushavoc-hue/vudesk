@@ -697,3 +697,44 @@ body.messages-page-active .messages-thread { min-height: 0; }
   .workspace-shell .creator-profile-details { grid-template-columns: minmax(0, 1fr); gap: 16px; }
   .workspace-shell .creator-profile-foot { padding-inline: 16px; }
 }
+
+.workspace-shell .creator-services { display: grid; gap: 16px; }
+.workspace-shell .creator-services h3 { margin: 0; }
+.workspace-shell .creator-service-row,
+.workspace-shell .creator-request-form {
+  padding: 24px;
+  border: 1px solid var(--border-subtle);
+  border-radius: 16px;
+  background: var(--bg-canvas);
+}
+.workspace-shell .creator-service-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+}
+.creator-service-row > div { min-width: 0; overflow-wrap: anywhere; }
+.creator-service-row strong { font: 650 18px/1.3 var(--display-font); }
+.creator-service-row small { color: var(--text-muted); }
+.creator-service-row .post-button { flex: none; }
+.workspace-shell .creator-request-form { display: grid; gap: 16px; }
+.creator-request-form h4, .creator-request-form p { margin: 0; }
+.creator-request-form label { display: grid; gap: 8px; font: 600 14px/1.4 var(--body-font); }
+.creator-request-form :is(input, textarea, .themed-select-trigger) {
+  width: 100%;
+  min-height: 48px;
+  padding: 12px 16px;
+  border: 1px solid var(--border-subtle);
+  border-radius: 12px;
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  font: 400 15px/1.5 var(--body-font);
+}
+.creator-request-form textarea { resize: vertical; }
+.creator-request-fields { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.creator-request-actions { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 8px; }
+@media (max-width: 600px) {
+  .workspace-shell .creator-service-row { flex-direction: column; align-items: stretch; }
+  .workspace-shell .creator-service-row, .workspace-shell .creator-request-form { padding: 16px; }
+  .creator-request-fields { grid-template-columns: minmax(0, 1fr); }
+}
