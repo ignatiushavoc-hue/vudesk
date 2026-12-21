@@ -7,6 +7,7 @@ import SiteFooter from './SiteFooter'
 import LegalPageView from './LegalPages'
 import { legacyPage, pageFromPath, pagePath } from './routes'
 import ThemedSelect from './ThemedSelect'
+import DefaultAvatar from './DefaultAvatar'
 import DiscoveryGuide from './DiscoveryGuide'
 import LandingPage, { VUMark } from './LandingPage'
 import { CreatorCardGrid } from './CreatorCard'
@@ -736,7 +737,7 @@ export default function App() {
         {(() => {
           const poster = profileMap.get(selectedJob.poster_id)
           return <button className="detail-poster-card" onClick={() => { if (poster) { setSelectedJob(null); setSelectedCreator(poster) } }} disabled={!poster} aria-label={poster ? `View ${poster.display_name || poster.imvu_username || 'job poster'} profile` : undefined}>
-            <span className="detail-poster-avatar">{poster?.avatar_url ? <img src={poster.avatar_url} alt=""/> : (poster?.display_name || 'I').slice(0,1).toUpperCase()}</span>
+            <span className="detail-poster-avatar">{poster?.avatar_url ? <img src={poster.avatar_url} alt=""/> : <DefaultAvatar seed={poster?.id ?? 'poster'}/>}</span>
             <span className="detail-poster-identity"><strong>{poster?.display_name || 'IMVU member'}</strong><small>@{poster?.imvu_username || 'username'}</small></span>
             <span className="detail-poster-date">Posted {shortDate(selectedJob.published_at ?? selectedJob.created_at)}</span>
             {poster && <ArrowUpRight size={15} className="detail-poster-arrow"/>}
@@ -875,7 +876,7 @@ function CreatorProfileModal({ profile, jobs, ratingSummary, raterId, onRequireS
     <section className="creator-profile-modal" role="dialog" aria-modal="true" aria-labelledby="creator-profile-name">
       <button className="detail-close" type="button" onClick={onClose} aria-label="Close creator profile"><X size={18}/></button>
       <div className="creator-profile-heading">
-        <div className={`creator-profile-avatar availability-${availability}`}>{profile.avatar_url ? <img src={profile.avatar_url} alt=""/> : (profile.display_name || 'U').slice(0,1).toUpperCase()}</div>
+        <div className={`creator-profile-avatar availability-${availability}`}>{profile.avatar_url ? <img src={profile.avatar_url} alt=""/> : <DefaultAvatar seed={profile.id}/>}</div>
         <div className="creator-profile-identity"><h2 id="creator-profile-name">{profile.display_name || 'IMVU member'}</h2><span className="creator-profile-username">@{profile.imvu_username || 'username'}</span><span className={`creator-profile-availability availability-${availability}`}>{availabilityLabel}</span>
           {onEditProfile && <div className="creator-profile-header-actions">
             <button type="button" className="post-button" onClick={onEditProfile}>Edit profile</button>

@@ -1,13 +1,14 @@
 import { Bell, BriefcaseBusiness, CircleHelp, Compass, FileText, FolderOpen, Home, LogIn, Menu, MessageCircle, PanelLeftClose, Plus, Settings, ShieldCheck, UserRound, UsersRound, Wallet, X } from 'lucide-react'
 import { VUMark } from './LandingPage'
 import { pagePath } from './routes'
+import DefaultAvatar from './DefaultAvatar'
 
 export type WorkspacePage = 'home' | 'jobs' | 'talent' | 'how' | 'applications' | 'messages' | 'commissions' | 'commission-board' | 'moderation' | 'portfolio' | 'my-jobs' | 'privacy' | 'terms' | 'copyright'
 
 type Props = {
   page: WorkspacePage
   signedIn: boolean
-  profile?: { display_name: string | null; imvu_username: string | null; avatar_url: string | null } | null
+  profile?: { id: string; display_name: string | null; imvu_username: string | null; avatar_url: string | null } | null
   moderator: boolean
   expanded: boolean
   mobileOpen: boolean
@@ -77,7 +78,7 @@ export default function WorkspaceSidebar(props: Props) {
           {action('Notifications', Bell, 'notifications')}
           <div className="workspace-account-profile">
             <button type="button" className="workspace-profile-link" aria-label="View your profile" title={!wide ? 'Your profile' : undefined} onClick={() => onAction('profile')}>
-              <span className="workspace-profile-avatar">{props.profile?.avatar_url ? <img src={props.profile.avatar_url} alt=""/> : <UserRound size={20}/>}</span>
+              <span className="workspace-profile-avatar">{props.profile?.avatar_url ? <img src={props.profile.avatar_url} alt=""/> : <DefaultAvatar seed={props.profile?.id ?? 'workspace'}/>}</span>
               {wide && <span className="workspace-profile-copy"><strong>{props.profile?.display_name || 'Your profile'}</strong>{props.profile?.imvu_username && <small>@{props.profile.imvu_username}</small>}</span>}
             </button>
             <button type="button" className="workspace-profile-settings" aria-label="Settings" title="Settings" onClick={() => onAction('settings')}><Settings size={20} strokeWidth={1.8}/></button>

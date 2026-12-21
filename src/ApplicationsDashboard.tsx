@@ -3,6 +3,7 @@ import { supabase } from './lib/supabase'
 import { signProfileAvatars } from './lib/profileMedia'
 import { ArrowLeft, ArrowRight, ChevronDown, BriefcaseBusiness, ExternalLink, Image as ImageIcon, RefreshCw, X, MessageCircle } from 'lucide-react'
 import ThemedSelect from './ThemedSelect'
+import DefaultAvatar from './DefaultAvatar'
 
 type PostedJob = { id: string; title: string; category: string; status: string; created_at: string }
 type Application = { id: string; job_id: string; applicant_id: string; introduction: string; status: string; created_at: string }
@@ -322,7 +323,7 @@ export default function ApplicationsDashboard({ userId, selectedApplicationId, o
             if (selectedId === application.id) setSelectedId(null)
             else void openApplication(application)
           }}>
-            <div className="application-review-person">{application.applicant?.avatar_url ? <img src={application.applicant.avatar_url} alt=""/> : <span>{(application.applicant?.display_name || 'U').slice(0,1).toUpperCase()}</span>}
+            <div className="application-review-person">{application.applicant?.avatar_url ? <img src={application.applicant.avatar_url} alt=""/> : <span><DefaultAvatar seed={application.applicant?.id ?? application.applicant_id}/></span>}
               <div><strong>{application.applicant?.display_name || 'IMVU member'}</strong><small>@{application.applicant?.imvu_username || 'username'}</small></div>
             </div>
             <div className="application-review-job"><strong>{application.job.title}</strong><small>{dateLabel(application.created_at)}</small></div>

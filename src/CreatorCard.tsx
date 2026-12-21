@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { ArrowUpRight, ImageOff } from 'lucide-react'
+import DefaultAvatar from './DefaultAvatar'
 import { supabase } from './lib/supabase'
 import { CreatorRatingDisplay } from './CreatorRatings'
 import type { CreatorRatingSummary } from './CreatorRatings'
@@ -34,7 +35,7 @@ export function CreatorCard({ creator, images, onOpen, heroFlip = false, ratingS
       <span className="creator-card-avatar">
         {creator.avatar_url && !failedAvatar
           ? <img src={creator.avatar_url} alt="" loading="lazy" onError={() => setFailedAvatar(true)}/>
-          : name.slice(0, 1).toUpperCase()}
+          : <DefaultAvatar seed={creator.id}/>}
       </span>
       <span className={`creator-card-status is-${creator.availability}`}><i/>{availability}</span>
       <strong>{name}</strong>
