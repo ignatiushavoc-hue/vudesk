@@ -1207,6 +1207,9 @@ function PostJobModal({ onClose, onCreated, userId, initialJob, onUpdated }: { o
 
 function ApplyModal({ job, userId, onClose, onSubmitted }: { job: Job; userId: string; onClose: () => void; onSubmitted: () => void }) {
   const [introduction, setIntroduction] = useState('')
+  const [messageError, setMessageError] = useState(false)
+  const [messageShake, setMessageShake] = useState(false)
+  const messageRef = useRef<HTMLTextAreaElement>(null)
   const [links, setLinks] = useState([{ label: '', url: '' }])
   const [imageFiles, setImageFiles] = useState<File[]>([])
   const imagePreviews = useMemo(() => imageFiles.map(file => ({ file, url: URL.createObjectURL(file) })), [imageFiles])
@@ -1253,6 +1256,14 @@ function ApplyModal({ job, userId, onClose, onSubmitted }: { job: Job; userId: s
   }
   async function submit(event: FormEvent) {
     event.preventDefault()
+    if (!introduction.trim()) {
+      setMessageError(true)
+      setMessageShake(true)
+      messageRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+      window.setTimeout(() => messageRef.current?.focus(), 250)
+      window.setTimeout(() => setMessageShake(false), 520)
+      return
+    }
     if (job.poster_id === userId) { setError('You cannot apply to your own job listing.'); return }
     if (existingApplication) { setError("You've already applied to this listing. You can't apply again unless your previous application is withdrawn."); return }
     if (!supabase) { setError('Database connection is unavailable.'); return }
@@ -1341,7 +1352,7 @@ function ApplyModal({ job, userId, onClose, onSubmitted }: { job: Job; userId: s
         {existingApplication && <p className="form-error" role="status">You've already applied to this listing. You can't apply again unless your previous application is withdrawn.</p>}
         <form onSubmit={submit}>
           <div className="apply-section-heading"><span>01</span><div><strong>Your message</strong><small>Tell the poster why you're right for this job.</small></div></div>
-          <label>Cover letter <span className="optional">Optional · up to 1,000 characters</span><textarea className="apply-cover-letter" value={introduction} onChange={event => setIntroduction(event.target.value)} maxLength={1000} rows={7} placeholder="Add a message if you'd like. You can also apply without one."/></label>
+          <label>Cover letter <span className="optional">Required · up to 1,000 characters</span><textarea ref={messageRef} className={`apply-cover-letter${messageError ? ' apply-field-invalid' : ''}${messageShake ? ' apply-field-shake' : ''}`} value={introduction} onChange={event => { setIntroduction(event.target.value); if (event.target.value.trim()) setMessageError(false) }} minLength={1} maxLength={1000} rows={7} required aria-invalid={messageError} aria-describedby={messageError ? 'apply-message-error' : undefined} placeholder="Tell the job poster why you're interested and what you can bring to the project."/>{messageError && <span className="apply-field-error" id="apply-message-error" role="alert">Add a message before submitting your application.</span>}</label>
           <div className="apply-character-count" aria-live="polite">{1000 - introduction.length} characters left</div>
           <div className="apply-section-heading"><span>02</span><div><strong>Show your work</strong><small>Optional · Upload up to 5 images, with links as an extra option.</small></div></div>
           <div className="apply-work-upload">
