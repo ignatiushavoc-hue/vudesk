@@ -328,7 +328,7 @@ export default function ApplicationsDashboard({ userId, selectedApplicationId, o
             <ArrowUpRight size={16}/>
           </button>
           {selectedId === application.id && <div className="application-review-detail">
-            <div className="application-introduction"><p>{application.introduction}</p></div>
+            <div className="application-introduction"><h3>Cover letter</h3><p>{application.introduction}</p></div>
             {application.images.length > 0 && <div className="application-subsection"><h3><ImageIcon size={15}/> Work samples</h3><div className="application-image-gallery">{application.images.map(image => <button type="button" className="application-image-preview" key={image.id} onClick={() => { setLightboxImages(application.images); setLightboxIndex(application.images.findIndex(item => item.id === image.id)); setLightboxMotion('next') }}><img src={image.url} alt="Work sample"/></button>)}</div><small>Private images · temporary access links</small></div>}
             {application.links.length > 0 && <div className="application-subsection"><h3>Portfolio & external links</h3><div className="application-link-list">{application.links.map(link => <a href={link.url} target="_blank" rel="noreferrer" key={link.id}>{link.label || (link.link_type === 'portfolio' ? 'Portfolio' : 'External link')} <ExternalLink size={13}/></a>)}</div></div>}
             <div className="application-review-actions">
