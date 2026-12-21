@@ -828,3 +828,56 @@ body.messages-page-active .messages-thread { min-height: 0; }
   .workspace-shell .sent-application-card { padding: 16px; }
   .workspace-shell .application-review-actions button { flex: 1 1 140px; }
 }
+
+/* Keep the listing filter and review controls aligned at each available width. */
+.workspace-shell .applications-toolbar { gap: 8px 16px; padding-block: 16px; }
+.workspace-shell .applications-toolbar > label { color: var(--text-muted); font: 600 14px/1.4 var(--body-font); }
+.workspace-shell .applications-toolbar > span { color: var(--text-muted); font: 500 13px/1.4 var(--body-font); }
+.workspace-shell .application-review-open { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto 20px; }
+.workspace-shell .application-expand-icon { color: var(--text-muted); transition: transform .2s ease; }
+.workspace-shell .application-review-open[aria-expanded="true"] .application-expand-icon { transform: rotate(180deg); }
+.workspace-shell .application-review-person > div { min-width: 0; }
+.workspace-shell .application-review-job strong { white-space: normal; overflow-wrap: anywhere; }
+.workspace-shell .application-status-notice {
+  margin: 0;
+  padding: 12px 16px;
+  border: 1px solid var(--border-subtle);
+  border-radius: 12px;
+  background: var(--bg-raised);
+  color: var(--text-primary);
+}
+.workspace-shell .application-decline-confirm {
+  padding: 16px;
+  border: 1px solid var(--border-subtle);
+  border-radius: 12px;
+  background: var(--bg-surface);
+}
+.application-decline-confirm p { margin: 0 0 16px; color: var(--text-muted); }
+.application-decline-confirm > div { display: flex; flex-wrap: wrap; gap: 8px; }
+@media (max-width: 767px) {
+  .workspace-shell .applications-toolbar > label { width: 100%; }
+  .workspace-shell .applications-listing-filter { width: 100%; }
+  .workspace-shell .applications-toolbar > span { margin-left: 0; }
+  .workspace-shell .application-review-open { grid-template-columns: minmax(0, 1fr) auto; gap: 12px 8px; }
+  .workspace-shell .application-review-person { grid-column: 1 / -1; }
+  .workspace-shell .application-review-job { display: grid; grid-column: 1; }
+  .workspace-shell .application-review-open > .application-status { grid-column: 2; grid-row: 2; }
+  .workspace-shell .application-review-open > .application-expand-icon { display: block; grid-column: 2; grid-row: 1; justify-self: end; }
+  .workspace-shell .application-review-person { grid-column: 1; }
+  .workspace-shell .application-review-detail .application-review-actions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .workspace-shell .application-review-detail .application-review-actions .post-button {
+    grid-column: 1 / -1;
+    order: -2;
+  }
+  .workspace-shell .application-review-detail .application-review-actions button:first-child.outline-button {
+    grid-column: 1 / -1;
+    order: -1;
+  }
+  .workspace-shell .application-review-detail .application-review-actions button { padding-inline: 8px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .workspace-shell .application-expand-icon { transition: none; }
+}

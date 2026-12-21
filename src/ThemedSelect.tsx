@@ -1,6 +1,6 @@
 import { useLayoutEffect, useRef, useState } from 'react'
 import type { KeyboardEvent } from 'react'
-import { ChevronRight } from 'lucide-react'
+import { Check, ChevronRight } from 'lucide-react'
 
 export type ThemedSelectOption = { value: string; label: string }
 
@@ -9,12 +9,14 @@ export default function ThemedSelect({
   onChange,
   options,
   ariaLabel,
+  triggerId,
   disabled = false,
 }: {
   value: string
   onChange: (value: string) => void
   options: ThemedSelectOption[]
   ariaLabel?: string
+  triggerId?: string
   disabled?: boolean
 }) {
   const [open, setOpen] = useState(false)
@@ -93,6 +95,7 @@ export default function ThemedSelect({
   }}>
     <button
       ref={trigger}
+      id={triggerId}
       type="button"
       className={open ? 'themed-select-trigger open' : 'themed-select-trigger'}
       aria-label={ariaLabel}
@@ -113,7 +116,7 @@ export default function ThemedSelect({
           className={option.value === value ? 'themed-select-option selected' : 'themed-select-option'}
           key={option.value}
           onClick={() => { onChange(option.value); setOpen(false); trigger.current?.focus() }}
-        >{option.label}</button>)}
+        ><span>{option.label}</span>{option.value === value && <Check size={16} aria-hidden="true"/>}</button>)}
       </div>
     </>}
   </div>

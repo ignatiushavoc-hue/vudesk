@@ -68,13 +68,27 @@
   box-sizing: border-box;
   overflow-y: auto;
   overscroll-behavior: contain;
-  scrollbar-width: thin;
+  scrollbar-width: none;
   z-index: 1000;
 }
+.themed-select .themed-select-menu[popover]::-webkit-scrollbar { display: none; }
 .themed-select .themed-select-menu[popover] .themed-select-option {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
   min-height: 44px;
   white-space: normal;
   overflow-wrap: anywhere;
+}
+.themed-select-menu[popover] .themed-select-option > svg { flex: none; color: var(--accent); }
+.themed-select-trigger > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.workspace-shell .settings-theme-field > label > .themed-select { margin-top: 8px; }
+.workspace-shell .applications-listing-filter { width: min(320px, 100%); min-width: 0; }
+.workspace-shell .applications-listing-filter .themed-select-trigger {
+  padding-inline: 16px;
+  border-radius: var(--radius-field);
+  font: 600 14px/1.4 var(--body-font);
 }
 @media (max-width: 420px) {
   .auth-birthday-inputs {
