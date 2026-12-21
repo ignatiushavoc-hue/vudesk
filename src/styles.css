@@ -1966,6 +1966,7 @@ color:#b42318;
 .apply-section-heading strong { color:var(--text); font-size:12px; font-weight:650; }
 .apply-section-heading small { color:var(--muted); font-size:10px; }
 .apply-modal .apply-cover-letter { min-height:150px; }
+.apply-character-count { margin-top:-7px; color:var(--muted); font-size:10px; text-align:right; font-variant-numeric:tabular-nums; }
 .apply-links { display:grid; gap:9px; }
 .apply-link-row { display:grid; grid-template-columns:minmax(0,1fr) 34px; gap:8px; align-items:center; }
 .apply-link-fields { display:grid; grid-template-columns:minmax(120px,.7fr) minmax(0,1.3fr); gap:8px; }
