@@ -846,6 +846,8 @@ function CreatorProfileModal({ profile, jobs, ratingSummary, raterId, onRequireS
         <div className="creator-profile-identity"><h2 id="creator-profile-name">{profile.display_name || 'IMVU member'}</h2><span className="creator-profile-username">@{profile.imvu_username || 'username'}</span><span className={`creator-profile-availability availability-${availability}`}>{availabilityLabel}</span></div>
       </div>
       <div className="creator-profile-body">
+        <CreatorPortfolio userId={profile.id}/>
+        <div className="creator-profile-details">
         <section className="creator-profile-section"><h3>About</h3><p>{profile.bio?.trim() || 'This creator has not added a bio yet.'}</p></section>
         <section className="creator-profile-section creator-rating-section">
           <CreatorRatingDisplay summary={ratingSummary}/>
@@ -854,7 +856,7 @@ function CreatorProfileModal({ profile, jobs, ratingSummary, raterId, onRequireS
         </section>
         {(profile.specialties?.length ?? 0) > 0 && <section className="creator-profile-section"><h3>Specialties</h3><div className="skill-tags">{profile.specialties!.map(item => <span key={item}>{item}</span>)}</div></section>}
         {(profile.services?.length ?? 0) > 0 && <section className="creator-profile-section"><h3>Services</h3><div className="skill-tags">{profile.services!.map(item => <span key={item}>{item}</span>)}</div></section>}
-        <CreatorPortfolio userId={profile.id}/>
+        </div>
         <section className="creator-profile-section creator-profile-jobs"><div className="creator-profile-jobs-heading"><h3>Open opportunities</h3><span>{jobs.length}</span></div>
           {jobs.length ? jobs.map(job => <button type="button" className="creator-profile-job" key={job.id} onClick={() => onOpenJob(job)}><span><strong>{job.title}</strong><small>{categoryName(job.category)}</small></span><span className="creator-profile-job-budget">{money(job)} <ArrowUpRight size={14}/></span></button>) : <p className="creator-profile-muted">No open job listings from this creator.</p>}
         </section>
