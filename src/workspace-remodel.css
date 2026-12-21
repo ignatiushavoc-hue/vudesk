@@ -599,7 +599,27 @@ body.messages-page-active .messages-thread { min-height: 0; }
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 24px;
 }
-.workspace-shell .creator-card { aspect-ratio: auto; min-height: 0; }
+.workspace-shell .creator-card:not(.hero-flip-card) { aspect-ratio: auto; min-height: 0; }
+/* Both faces contribute to the card height, including when the profile has no work. */
+.workspace-shell .hero-flip-card {
+  display: block;
+  padding: 0;
+  aspect-ratio: auto;
+  min-height: 320px;
+}
+.workspace-shell .hero-flip-inner {
+  display: grid;
+  min-height: 320px;
+  height: auto;
+}
+.workspace-shell .hero-flip-front,
+.workspace-shell .hero-flip-back {
+  position: relative;
+  inset: auto;
+  grid-area: 1 / 1;
+  min-width: 0;
+}
+.workspace-shell .hero-flip-front .creator-card-work { margin-top: auto; }
 .workspace-shell .creator-card-work { margin-top: auto; }
 @container workspace-content (max-width: 920px) {
   .workspace-shell .creator-card-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
