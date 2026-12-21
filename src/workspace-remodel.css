@@ -521,7 +521,9 @@
   .workspace-shell .messages-thread-actions button { width: 44px !important; min-width: 44px !important; height: 44px; min-height: 44px !important; padding: 0; font-size: 0; }
   .workspace-shell .messages-thread-actions button svg { width: 18px; height: 18px; }
   .workspace-shell .messages-history { padding: 16px; }
-  .workspace-shell .messages-composer { padding: 12px max(12px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left)); }
+  .workspace-shell .messages-composer { padding: 8px 0 max(0px, env(safe-area-inset-bottom)); }
+  .workspace-shell .messages-composer-field { border-radius: 0; border-right: 0; border-left: 0; }
+  .workspace-shell .messages-composer textarea { border-radius: 0; }
   .workspace-shell .messages-composer textarea { min-height: 50px; height: 50px; padding-block: 14px; }
   .workspace-shell .messages-composer .messages-send-button { position: static !important; width: 44px !important; min-width: 44px !important; height: 44px !important; min-height: 44px !important; flex: 0 0 44px !important; }
   .workspace-shell .messages-thread-empty { min-height: 0; padding: 24px 16px; }
@@ -551,17 +553,61 @@ body.messages-page-active .messages-layout,
 body.messages-page-active .messages-thread { min-height: 0; }
 
 @media (max-width: 767px) {
-  .workspace-shell .messages-page { padding-top: 16px; }
-  .workspace-shell .messages-page-heading { margin-bottom: 16px; }
+  .workspace-shell .site-main.messages-main { width: 100%; max-width: none; margin-inline: 0; }
+  .workspace-shell .messages-page { width: 100%; padding-top: 16px; padding-bottom: 0; }
+  .workspace-shell .messages-page-heading { margin-bottom: 16px; padding-inline: 16px; }
   .workspace-shell .messages-page-heading > div:first-child > span,
   .workspace-shell .messages-page-heading p { display: none; }
   .workspace-shell .messages-page-heading h1 { margin: 0; font-size: 30px; line-height: 1.1; }
+  .workspace-shell .messages-page-count { display: flex; align-self: flex-end; margin-bottom: 2px; font-size: 12px; }
+  .workspace-shell .messages-page-count strong { font-size: 16px; }
   .workspace-shell .messages-layout { border: 0; border-radius: 0; background: transparent; }
   .workspace-shell .messages-sidebar { background: var(--bg-canvas); }
-  .workspace-shell .messages-sidebar-title { padding-inline: 16px; background: var(--bg-canvas); }
-  .workspace-shell .messages-search { margin: 12px 16px 16px; }
+  .workspace-shell .messages-sidebar-title { display: none; }
+  .workspace-shell .messages-search { position: static; top: auto; width: 100%; margin: 12px 0 16px; border-radius: 0; border-right: 0; border-left: 0; }
   .workspace-shell .message-conversation { padding-inline: 16px; }
   .workspace-shell .messages-page:has(.messages-thread.selected) { padding-top: 0; }
   .workspace-shell .messages-page:has(.messages-thread.selected) > .messages-page-heading { display: none; }
   .workspace-shell .messages-thread.selected { border: 0; border-radius: 0; }
+}
+
+/* Shared page edges and discovery layouts follow the space beside the sidebar. */
+:root { --content-inset: 32px; }
+@media (min-width: 768px) and (max-width: 1100px) {
+  :root { --content-inset: 24px; }
+}
+@media (max-width: 767px) {
+  :root { --content-inset: 16px; }
+}
+.workspace-shell .site-main:not(.messages-main) {
+  min-width: 0;
+  container-type: inline-size;
+  container-name: workspace-content;
+}
+.workspace-shell .discovery-intro {
+  grid-template-columns: minmax(0, 1fr) minmax(304px, .42fr);
+  gap: 24px;
+}
+.workspace-shell .discovery-guide { min-width: 0; }
+.workspace-shell .discovery-guide > div:last-child { flex: 1; }
+.workspace-shell .discovery-guide button {
+  width: max-content;
+  max-width: 100%;
+  white-space: nowrap;
+}
+.workspace-shell .creator-card-grid {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 24px;
+}
+.workspace-shell .creator-card { aspect-ratio: auto; min-height: 0; }
+.workspace-shell .creator-card-work { margin-top: auto; }
+@container workspace-content (max-width: 920px) {
+  .workspace-shell .creator-card-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@container workspace-content (max-width: 800px) {
+  .workspace-shell .discovery-intro { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+  .workspace-shell .discovery-guide { min-height: 0; padding: 16px; }
+}
+@container workspace-content (max-width: 600px) {
+  .workspace-shell .creator-card-grid { grid-template-columns: minmax(0, 1fr); gap: 16px; }
 }
