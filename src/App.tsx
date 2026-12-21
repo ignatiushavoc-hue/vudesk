@@ -1341,7 +1341,8 @@ function ApplyModal({ job, userId, onClose, onSubmitted }: { job: Job; userId: s
         {existingApplication && <p className="form-error" role="status">You've already applied to this listing. You can't apply again unless your previous application is withdrawn.</p>}
         <form onSubmit={submit}>
           <div className="apply-section-heading"><span>01</span><div><strong>Your message</strong><small>Tell the poster why you're right for this job.</small></div></div>
-          <label>Cover letter <span className="optional">50–1,000 characters</span><textarea className="apply-cover-letter" value={introduction} onChange={event => setIntroduction(event.target.value)} minLength={50} maxLength={1000} rows={7} required placeholder="Hi! I'm interested in this project because… Share relevant experience, skills and how you'd approach the work."/></label>
+          <label>Cover letter <span className="optional">Optional · up to 1,000 characters</span><textarea className="apply-cover-letter" value={introduction} onChange={event => setIntroduction(event.target.value)} maxLength={1000} rows={7} placeholder="Add a message if you'd like. You can also apply without one."/></label>
+          <div className="apply-character-count" aria-live="polite">{1000 - introduction.length} characters left</div>
           <div className="apply-section-heading"><span>02</span><div><strong>Show your work</strong><small>Optional · Upload up to 5 images, with links as an extra option.</small></div></div>
           <div className="apply-work-upload">
             <div className="apply-image-grid">
@@ -1370,7 +1371,7 @@ function ApplyModal({ job, userId, onClose, onSubmitted }: { job: Job; userId: s
           </div>
           <div className="apply-timing-note"><strong>Discuss the timeline later.</strong><span>Start dates, deadlines and availability are best agreed directly between you and the job poster if they want to move forward.</span></div>
           {error && <p className="form-error">{error}</p>}
-          <div className="post-modal-foot"><p>Your application, images and links are visible only to you and the job poster.</p><button className="post-button" disabled={busy || checkingExistingApplication || existingApplication || introduction.trim().length < 50}>{busy ? 'Submitting…' : checkingExistingApplication ? 'Checking…' : existingApplication ? 'Already applied' : 'Send application'} <ArrowUpRight size={16}/></button></div>
+          <div className="post-modal-foot"><p>Your application, images and links are visible only to you and the job poster.</p><button className="post-button" disabled={busy || checkingExistingApplication || existingApplication}>{busy ? 'Submitting…' : checkingExistingApplication ? 'Checking…' : existingApplication ? 'Already applied' : 'Send application'} <ArrowUpRight size={16}/></button></div>
         </form>
       </>}
     </section>
