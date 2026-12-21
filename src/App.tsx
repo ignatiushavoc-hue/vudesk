@@ -700,7 +700,7 @@ export default function App() {
         setPage('messages')
       }} onRatingSaved={() => { void fetchCreatorRatingSummaries().then(async summaries => { setRatingSummaries(summaries); setFeaturedCreators(await fetchTopCreators(summaries, profiles)) }) }}
       onClose={() => setSelectedCreator(null)} onOpenJob={job => { setSelectedCreator(null); setSelectedJob(job) }}
-      onReport={() => setReportTarget({ type: 'profile', id: selectedCreator.id })} canReport={Boolean(session && session.user.id !== selectedCreator.id)}/>
+      onReport={() => setReportTarget({ type: 'profile', id: selectedCreator.id })} canReport={Boolean(session && session.user.id !== selectedCreator.id)}/>}
     {selectedJob && <div className="detail-backdrop" onMouseDown={e => { if (e.target === e.currentTarget) setSelectedJob(null) }}>
       <section className="job-detail job-detail-redesign" role="dialog" aria-modal="true" aria-labelledby="job-detail-title">
         <div className="job-detail-topline">
