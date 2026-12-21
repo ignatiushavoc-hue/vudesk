@@ -15,7 +15,7 @@ import type { CreatorRatingMap } from './CreatorRatings'
 import CreatorWelcome from './CreatorWelcome'
 import { supabase } from './lib/supabase'
 import { profileMediaPath, signProfileAvatar, signProfileAvatars } from './lib/profileMedia'
-import { ArrowUpRight, Search, SlidersHorizontal, BriefcaseBusiness, Plus, X, ChevronLeft, ChevronRight, Clock3, MessageCircle, RefreshCw } from 'lucide-react'
+import { ArrowUpRight, Search, SlidersHorizontal, BriefcaseBusiness, Plus, X, ChevronLeft, ChevronRight, Clock3, MessageCircle, RefreshCw, Monitor, Moon, Sun, LogOut } from 'lucide-react'
 
 // Load workspace screens only when they are opened.
 const AuthScreen = lazy(() => import('./AuthScreen'))
@@ -43,6 +43,13 @@ type Profile = {
   id: string; display_name: string | null; imvu_username: string | null
   avatar_url: string | null; bio: string | null; specialties: string[] | null
   services: string[] | null; profile_visibility: string; availability: 'available' | 'limited' | 'unavailable'
+}
+async function loadSidebarProfile(userId: string): Promise<Profile | null> {
+  if (!supabase) return null
+  const { data } = await supabase.from('profiles')
+    .select('id, display_name, imvu_username, avatar_url, bio, specialties, services, profile_visibility, availability')
+    .eq('id', userId).maybeSingle()
+  return data ? signProfileAvatar(data as Profile) : null
 }
 const categories = [
   ['all', 'All categories'], ['clothing_fashion', 'Clothing & fashion'], ['accessories', 'Accessories'],
@@ -151,6 +158,7 @@ export default function App() {
   })
   const [jobs, setJobs] = useState<Job[]>([])
   const [profiles, setProfiles] = useState<Profile[]>([])
+  const [ownProfile, setOwnProfile] = useState<Profile | null>(null)
   const [featuredCreators, setFeaturedCreators] = useState<Profile[]>([])
   const [ratingSummaries, setRatingSummaries] = useState<CreatorRatingMap>({})
   const [jobsTotal, setJobsTotal] = useState(0)
@@ -316,6 +324,15 @@ export default function App() {
       window.scrollTo(0, scrollY)
     }
   }, [selectedJob, selectedCreator, reportTarget, profileEditOpen, creatorWelcomeOpen, settingsOpen, postOpen, applyOpen, mobileMenuOpen, authOpen, session?.user.id])
+
+  useEffect(() => {
+    let active = true
+    setOwnProfile(null)
+    if (!session?.user.id || !supabase) return
+    const userId = session.user.id
+    void loadSidebarProfile(userId).then(profile => { if (active) setOwnProfile(profile) })
+    return () => { active = false }
+  }, [session?.user.id])
 
   useEffect(() => {
     if (!session || !supabase) { setIsModerator(false); return }
@@ -586,7 +603,7 @@ export default function App() {
   function openAuth(mode: 'login' | 'signup' = 'signup') { setAuthMode(mode); setAuthOpen(true) }
   return <div className={`site-shell workspace-shell${sidebarExpanded ? ' sidebar-expanded' : ''}${page === 'home' ? ' home-shell' : ''}`}>
     {actionError && <div className="app-action-feedback" role="alert"><span>{actionError}</span><button type="button" onClick={() => setActionError('')}>Dismiss</button></div>}
-    <WorkspaceSidebar page={page} signedIn={Boolean(session)} accountName={session?.user.email}
+    <WorkspaceSidebar page={page} signedIn={Boolean(session)} profile={ownProfile}
       moderator={isModerator} expanded={sidebarExpanded} mobileOpen={mobileMenuOpen}
       unreadMessages={unreadMessageCount} unreadApplications={unreadApplicationCount}
       onToggle={() => {
@@ -601,10 +618,15 @@ export default function App() {
         setMobileMenuOpen(false)
         if (action === 'login' || action === 'signup') openAuth(action)
         else if (action === 'post') { if (session) setPostOpen(true); else openAuth('login') }
-        else if (action === 'profile') setProfileEditOpen(true)
+        else if (action === 'profile') {
+          if (ownProfile) setSelectedCreator(ownProfile)
+          else if (session) void loadSidebarProfile(session.user.id).then(profile => {
+            if (profile) { setOwnProfile(profile); setSelectedCreator(profile) }
+            else setActionError('Your profile couldn’t be loaded. Please try again.')
+          })
+        }
         else if (action === 'settings') setSettingsOpen(true)
         else if (action === 'notifications') setNotificationsOpen(value => !value)
-        else if (action === 'signout') void supabase?.auth.signOut()
       }}/>
     {notificationsOpen && session && <div className="workspace-notifications notification-wrap">
       <div className="notification-menu">
@@ -688,6 +710,7 @@ export default function App() {
     }}/>}
 
     {selectedCreator && <CreatorProfileModal profile={selectedCreator} jobs={jobs.filter(job => job.poster_id === selectedCreator.id && job.status === 'open')}
+      onEditProfile={session?.user.id === selectedCreator.id ? () => { setSelectedCreator(null); setProfileEditOpen(true) } : undefined}
       ratingSummary={ratingSummaries[selectedCreator.id]} raterId={session?.user.id ?? null}
       onRequireSignIn={() => openAuth('login')} onMessage={async creatorId => {
         if (!session) { openAuth('login'); return }
@@ -732,14 +755,14 @@ export default function App() {
         </div>
       </section>
     </div>}
-    {settingsOpen && session && <SettingsModal userId={session.user.id} theme={theme} onThemeChange={setTheme} onVisibilityChanged={visibility => { setProfiles(current => current.map(profile => profile.id === session.user.id ? { ...profile, profile_visibility: visibility } : profile).filter(profile => profile.profile_visibility !== 'hidden')); setFeaturedCreators(current => current.map(profile => profile.id === session.user.id ? { ...profile, profile_visibility: visibility } : profile).filter(profile => profile.profile_visibility !== 'hidden')) }} onDeleted={() => { setProfiles(current => current.filter(profile => profile.id !== session.user.id)); setFeaturedCreators(current => current.filter(profile => profile.id !== session.user.id)); setSettingsOpen(false); setMobileMenuOpen(false); setSelectedCreator(null); setSelectedJob(null); }} onClose={() => setSettingsOpen(false)} />}
+    {settingsOpen && session && <SettingsModal userId={session.user.id} onSignOut={() => { setSettingsOpen(false); void supabase?.auth.signOut() }} theme={theme} onThemeChange={setTheme} onVisibilityChanged={visibility => { setOwnProfile(current => current ? { ...current, profile_visibility: visibility } : current); setProfiles(current => current.map(profile => profile.id === session.user.id ? { ...profile, profile_visibility: visibility } : profile).filter(profile => profile.profile_visibility !== 'hidden')); setFeaturedCreators(current => current.map(profile => profile.id === session.user.id ? { ...profile, profile_visibility: visibility } : profile).filter(profile => profile.profile_visibility !== 'hidden')) }} onDeleted={() => { setProfiles(current => current.filter(profile => profile.id !== session.user.id)); setFeaturedCreators(current => current.filter(profile => profile.id !== session.user.id)); setSettingsOpen(false); setMobileMenuOpen(false); setSelectedCreator(null); setSelectedJob(null); }} onClose={() => setSettingsOpen(false)} />}
     {creatorWelcomeOpen && session && <CreatorWelcome onClose={() => setCreatorWelcomeOpen(false)}
       onEditProfile={() => { setCreatorWelcomeOpen(false); setProfileEditOpen(true) }}
       onAddWork={() => { setCreatorWelcomeOpen(false); setPage('portfolio') }}
       onListService={() => { setCreatorWelcomeOpen(false); setPage('commission-board') }}
       onFindCreators={() => { setCreatorWelcomeOpen(false); setSearch(''); setPage('talent') }}
       onPostJob={() => { setCreatorWelcomeOpen(false); setPage('jobs'); setPostOpen(true) }} />}
-    {profileEditOpen && session && <ProfileEditorModal userId={session.user.id} onClose={() => { setProfileEditOpen(false) }} onSaved={profile => { setProfiles(current => [...current.filter(item => item.id !== profile.id), profile]); setFeaturedCreators(current => current.map(item => item.id === profile.id ? profile : item)); setProfileEditOpen(false) }} />}
+    {profileEditOpen && session && <ProfileEditorModal userId={session.user.id} onClose={() => { setProfileEditOpen(false) }} onSaved={profile => { setOwnProfile(profile); setProfiles(current => [...current.filter(item => item.id !== profile.id), profile]); setFeaturedCreators(current => current.map(item => item.id === profile.id ? profile : item)); setProfileEditOpen(false) }} />}
     {postOpen && <PostJobModal onClose={() => setPostOpen(false)} onCreated={job => { setJobs(current => [job, ...current]); setPostOpen(false); setSelectedJob(job) }} userId={session!.user.id} />}
     {applyOpen && selectedJob && session && <ApplyModal job={selectedJob} userId={session.user.id} onClose={() => setApplyOpen(false)} onSubmitted={() => { setApplyOpen(false); setSelectedJob(null) }}/>}
     {reportTarget && session && <ReportDialog reporterId={session.user.id} targetType={reportTarget.type} targetId={reportTarget.id} onClose={() => setReportTarget(null)}/>}
@@ -837,10 +860,11 @@ function MyJobs({ userId }: { userId: string }) {
 
 
 
-function CreatorProfileModal({ profile, jobs, ratingSummary, raterId, onRequireSignIn, onMessage, onRatingSaved, onClose, onOpenJob, onReport, canReport }: {
+function CreatorProfileModal({ profile, jobs, ratingSummary, raterId, onRequireSignIn, onMessage, onRatingSaved, onClose, onOpenJob, onReport, canReport, onEditProfile }: {
   profile: Profile; jobs: Job[]; ratingSummary?: CreatorRatingMap[string]; raterId: string | null
   onRequireSignIn: () => void; onMessage: (creatorId: string) => void; onRatingSaved: () => void; onClose: () => void
   onOpenJob: (job: Job) => void; onReport: () => void; canReport: boolean
+  onEditProfile?: () => void
 }) {
   const availability = profile.availability ?? 'available'
   const availabilityLabel = availability === 'limited' ? 'Limited availability' : availability === 'unavailable' ? 'Unavailable' : 'Available'
@@ -868,7 +892,7 @@ function CreatorProfileModal({ profile, jobs, ratingSummary, raterId, onRequireS
           {jobs.length ? jobs.map(job => <button type="button" className="creator-profile-job" key={job.id} onClick={() => onOpenJob(job)}><span><strong>{job.title}</strong><small>{categoryName(job.category)}</small></span><span className="creator-profile-job-budget">{money(job)} <ArrowUpRight size={14}/></span></button>) : <p className="creator-profile-muted">No open job listings from this creator.</p>}
         </section>
       </div>
-      <div className="creator-profile-foot"><span>Public VUDesk profile</span><div>{canReport && <button type="button" className="outline-button" onClick={onReport}>Report profile</button>}{raterId !== profile.id && <button type="button" className="post-button" onClick={() => raterId ? onMessage(profile.id) : onRequireSignIn()}><MessageCircle size={15}/> Message</button>}<button type="button" className="outline-button" onClick={onClose}>Close profile</button></div></div>
+      <div className="creator-profile-foot"><span>{onEditProfile ? 'Your VUDesk profile' : 'Public VUDesk profile'}</span><div>{onEditProfile && <button type="button" className="post-button" onClick={onEditProfile}>Edit profile</button>}{canReport && <button type="button" className="outline-button" onClick={onReport}>Report profile</button>}{raterId !== profile.id && <button type="button" className="post-button" onClick={() => raterId ? onMessage(profile.id) : onRequireSignIn()}><MessageCircle size={15}/> Message</button>}<button type="button" className="outline-button" onClick={onClose}>Close profile</button></div></div>
     </section>
   </div>
 }
@@ -1039,11 +1063,12 @@ function ProfileEditorModal({ userId, onClose, onSaved }: { userId: string; onCl
 }
 
 
-function SettingsModal({ userId, theme, onThemeChange, onVisibilityChanged, onDeleted, onClose }: { userId: string; theme: 'system' | 'light' | 'dark'; onThemeChange: (value: 'system' | 'light' | 'dark') => void; onVisibilityChanged: (value: string) => void; onDeleted: () => void; onClose: () => void }) {
+function SettingsModal({ userId, theme, onThemeChange, onVisibilityChanged, onDeleted, onClose, onSignOut }: { userId: string; theme: 'system' | 'light' | 'dark'; onThemeChange: (value: 'system' | 'light' | 'dark') => void; onVisibilityChanged: (value: string) => void; onDeleted: () => void; onClose: () => void; onSignOut: () => void }) {
   const [visibility, setVisibility] = useState('public')
   const [busy, setBusy] = useState(true)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
+  const [notice, setNotice] = useState('')
 
   useEffect(() => {
     let alive = true
@@ -1059,29 +1084,39 @@ function SettingsModal({ userId, theme, onThemeChange, onVisibilityChanged, onDe
     return () => { alive = false }
   }, [userId])
 
-  async function save(event: FormEvent) {
-    event.preventDefault()
-    if (!supabase) return
+  async function saveVisibility(next: string) {
+    if (!supabase || saving || next === visibility) return
+    const previous = visibility
+    setVisibility(next)
     setSaving(true)
     setError('')
-    const { error: saveError } = await supabase.from('profiles').update({ profile_visibility: visibility }).eq('id', userId)
-    if (saveError) { setError(saveError.message); setSaving(false); return }
-    onVisibilityChanged(visibility)
-    onClose()
+    setNotice('')
+    const { error: saveError } = await supabase.from('profiles').update({ profile_visibility: next }).eq('id', userId)
+    setSaving(false)
+    if (saveError) { setVisibility(previous); setError('Couldn’t save profile visibility. Please try again.'); return }
+    onVisibilityChanged(next)
+    setNotice('Profile visibility saved.')
   }
 
   return <div className="detail-backdrop" onMouseDown={event => { if (event.target === event.currentTarget) onClose() }}>
     <section className="post-modal settings-modal" role="dialog" aria-modal="true" aria-labelledby="settings-title">
       <div className="modal-top"><div><h2 id="settings-title">Settings</h2></div><button className="detail-close" onClick={onClose} aria-label="Close"><X size={18}/></button></div>
-      <div className="settings-theme-field"><label>Appearance <span className="optional">Choose how VUDesk looks on this device.</span><ThemedSelect value={theme} onChange={value => onThemeChange(value as 'system' | 'light' | 'dark')} options={[{value:'system',label:'System'},{value:'light',label:'Light'},{value:'dark',label:'Dark'}]}/></label></div>
-      {busy ? <p className="profile-editor-note">Loading settings…</p> : <form onSubmit={save}>
+      <div className="settings-appearance"><h3>Appearance</h3><p>Choose how VUDesk looks on this device.</p>
+        <div className="settings-theme-options" role="group" aria-label="Appearance">
+          {([{ value: 'system', label: 'System', icon: Monitor }, { value: 'light', label: 'Light', icon: Sun }, { value: 'dark', label: 'Dark', icon: Moon }] as const).map(({ value, label, icon: Icon }) =>
+            <button type="button" key={value} aria-pressed={theme === value} onClick={() => onThemeChange(value)}><Icon size={18}/>{label}</button>)}
+        </div>
+      </div>
+      {busy ? <p className="profile-editor-note">Loading settings…</p> : <div className="settings-visibility">
         <label>Profile visibility <span className="optional">Control whether your profile appears in the public creator directory.</span>
-          <ThemedSelect value={visibility} onChange={setVisibility} options={[{value:'public',label:'Public in creator directory'},{value:'hidden',label:'Hidden from directory'}]}/>
+          <ThemedSelect value={visibility} disabled={saving} onChange={value => void saveVisibility(value)} options={[{value:'public',label:'Public in creator directory'},{value:'hidden',label:'Hidden from directory'}]}/>
         </label>
         <p className="profile-editor-note">Hiding your profile removes it from creator discovery. It does not delete your account or profile information.</p>
-        {error && <p className="form-error">{error}</p>}
-        <div className="post-modal-foot"><span/><button className="post-button" disabled={saving}>{saving ? 'Saving…' : 'Save settings'}</button></div>
-      </form>}
+        {saving && <p role="status">Saving…</p>}
+        {notice && <p className="settings-save-notice" role="status">{notice}</p>}
+      </div>}
+      {error && <p className="form-error" role="alert">{error}</p>}
+      <div className="settings-session"><button type="button" className="outline-button" onClick={onSignOut}><LogOut size={16}/> Sign out</button></div>
       <AccountDeletionSection userId={userId} onDeleted={onDeleted}/>
     </section>
   </div>

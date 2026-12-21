@@ -1,4 +1,4 @@
-import { Bell, BriefcaseBusiness, CircleHelp, Compass, FileText, FolderOpen, Home, LogIn, LogOut, Menu, MessageCircle, PanelLeftClose, Plus, Settings, ShieldCheck, UserRound, UsersRound, Wallet, X } from 'lucide-react'
+import { Bell, BriefcaseBusiness, CircleHelp, Compass, FileText, FolderOpen, Home, LogIn, Menu, MessageCircle, PanelLeftClose, Plus, Settings, ShieldCheck, UserRound, UsersRound, Wallet, X } from 'lucide-react'
 import { VUMark } from './LandingPage'
 import { pagePath } from './routes'
 
@@ -7,7 +7,7 @@ export type WorkspacePage = 'home' | 'jobs' | 'talent' | 'how' | 'applications' 
 type Props = {
   page: WorkspacePage
   signedIn: boolean
-  accountName?: string
+  profile?: { display_name: string | null; imvu_username: string | null; avatar_url: string | null } | null
   moderator: boolean
   expanded: boolean
   mobileOpen: boolean
@@ -16,7 +16,7 @@ type Props = {
   onToggle: () => void
   onClose: () => void
   onNavigate: (page: WorkspacePage) => void
-  onAction: (action: 'login' | 'signup' | 'post' | 'profile' | 'settings' | 'signout' | 'notifications') => void
+  onAction: (action: 'login' | 'signup' | 'post' | 'profile' | 'settings' | 'notifications') => void
 }
 
 export default function WorkspaceSidebar(props: Props) {
@@ -74,8 +74,14 @@ export default function WorkspaceSidebar(props: Props) {
       </div>
       <div className="workspace-account">
         {signedIn ? <>
-          {wide && <span className="workspace-account-name">{props.accountName || 'Your account'}</span>}
-          {action('Notifications', Bell, 'notifications')}{action('Edit profile', UserRound, 'profile')}{action('Settings', Settings, 'settings')}{action('Sign out', LogOut, 'signout')}
+          {action('Notifications', Bell, 'notifications')}
+          <div className="workspace-account-profile">
+            <button type="button" className="workspace-profile-link" aria-label="View your profile" title={!wide ? 'Your profile' : undefined} onClick={() => onAction('profile')}>
+              <span className="workspace-profile-avatar">{props.profile?.avatar_url ? <img src={props.profile.avatar_url} alt=""/> : <UserRound size={20}/>}</span>
+              {wide && <span className="workspace-profile-copy"><strong>{props.profile?.display_name || 'Your profile'}</strong>{props.profile?.imvu_username && <small>@{props.profile.imvu_username}</small>}</span>}
+            </button>
+            <button type="button" className="workspace-profile-settings" aria-label="Settings" title="Settings" onClick={() => onAction('settings')}><Settings size={20} strokeWidth={1.8}/></button>
+          </div>
         </> : <>{action('Sign in', LogIn, 'login')}{action('Create account', UserRound, 'signup')}</>}
       </div>
     </aside>
