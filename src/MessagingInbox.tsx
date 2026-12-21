@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import { ArrowLeft, Ban, Check, ChevronDown, Flag, MessageCircle, Pencil, Reply, Search, Send, Trash2, X } from 'lucide-react'
+import { ArrowLeft, Ban, Flag, MessageCircle, Pencil, Reply, Search, Send, Trash2, X } from 'lucide-react'
+import ThemedSelect from './ThemedSelect'
 import { supabase } from './lib/supabase'
 import { signProfileAvatars } from './lib/profileMedia'
 
@@ -76,7 +77,6 @@ export default function MessagingInbox({ userId, initialConversationId, onConver
   const [mobileActionMessageId, setMobileActionMessageId] = useState<string | null>(null)
   const [reportTarget, setReportTarget] = useState<ReportTarget | null>(null)
   const [reportReason, setReportReason] = useState('harassment_or_abuse')
-  const [reportReasonOpen, setReportReasonOpen] = useState(false)
   const [reportDetails, setReportDetails] = useState('')
   const [submittingReport, setSubmittingReport] = useState(false)
   const [isOtherBlocked, setIsOtherBlocked] = useState(false)
@@ -218,7 +218,6 @@ export default function MessagingInbox({ userId, initialConversationId, onConver
   function openReport(target: ReportTarget) {
     setReportTarget(target)
     setReportReason('harassment_or_abuse')
-    setReportReasonOpen(false)
     setReportDetails('')
     setMobileActionMessageId(null)
     setError('')
@@ -713,17 +712,8 @@ export default function MessagingInbox({ userId, initialConversationId, onConver
         <p>{reportTarget.type === 'message' ? 'Tell us why this message should be reviewed. The message will be included with your report.' : 'Tell us why this account should be reviewed.'}</p>
         {reportTarget.type === 'message' && <blockquote className="message-report-quote">{reportTarget.message.body}</blockquote>}
         <label className="message-report-label" id="message-report-reason-label">Reason</label>
-        <div className="message-report-select">
-          <button type="button" id="message-report-reason" className="message-report-select-trigger" aria-labelledby="message-report-reason-label" aria-haspopup="listbox" aria-expanded={reportReasonOpen} onClick={() => setReportReasonOpen(open => !open)}>
-            <span>{reportReasonLabels[reportReason] ?? 'Select a reason'}</span>
-            <ChevronDown size={16} className={reportReasonOpen ? 'is-open' : ''}/>
-          </button>
-          {reportReasonOpen && <div className="message-report-select-options" role="listbox" aria-labelledby="message-report-reason-label">
-            {[
-              ['spam','Spam'],['scam_or_fraud','Scam or fraud'],['impersonation','Impersonation'],['stolen_or_infringing_work','Stolen or infringing work'],['harassment_or_abuse','Harassment or abuse'],['misleading_listing','Misleading listing'],['prohibited_content','Prohibited content'],['other','Other'],
-            ].map(([value,label]) => <button type="button" role="option" aria-selected={reportReason === value} className={reportReason === value ? 'selected' : ''} key={value} onClick={() => { setReportReason(value); setReportReasonOpen(false) }}><span>{label}</span>{reportReason === value && <Check size={15}/>}</button>)}
-          </div>}
-        </div>
+        <ThemedSelect ariaLabel="Report reason" value={reportReason} onChange={setReportReason}
+          options={Object.entries(reportReasonLabels).map(([value, label]) => ({ value, label }))}/>
         <label className="message-report-label" htmlFor="message-report-details">Additional details <span>Optional</span></label>
         <textarea id="message-report-details" value={reportDetails} onChange={event => setReportDetails(event.target.value)} maxLength={2000} rows={3} placeholder="Add context that may help us review this report."/>
         <div className="message-delete-actions"><button type="button" className="message-delete-cancel" onClick={() => setReportTarget(null)} disabled={submittingReport}>Cancel</button><button type="submit" className="message-delete-confirm" disabled={submittingReport}>{submittingReport ? 'Submitting…' : 'Submit report'}</button></div>

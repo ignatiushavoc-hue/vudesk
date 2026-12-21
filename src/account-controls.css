@@ -60,11 +60,21 @@
   font-size: 12px;
   line-height: 1.5;
 }
-.auth-birthday-month .themed-select-menu {
-  position: relative;
-  top: auto;
-  margin-top: 8px;
-  max-height: 200px;
+/* The shared menu is positioned against the viewport and can open above its trigger. */
+.themed-select .themed-select-menu[popover] {
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  box-sizing: border-box;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  z-index: 1000;
+}
+.themed-select .themed-select-menu[popover] .themed-select-option {
+  min-height: 44px;
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 @media (max-width: 420px) {
   .auth-birthday-inputs {

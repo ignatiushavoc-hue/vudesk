@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useLayoutEffect, useRef, useState } from 'react'
 import type { KeyboardEvent } from 'react'
 import { ChevronRight } from 'lucide-react'
 
@@ -22,9 +22,52 @@ export default function ThemedSelect({
   const menu = useRef<HTMLDivElement>(null)
   const selected = options.find(option => option.value === value)?.label ?? value
 
-  useEffect(() => {
-    if (open) (menu.current?.querySelector<HTMLButtonElement>('[aria-selected="true"]') ??
-      menu.current?.querySelector<HTMLButtonElement>('button'))?.focus()
+  useLayoutEffect(() => {
+    if (!open || !trigger.current || !menu.current) return
+    const button = trigger.current
+    const list = menu.current
+    // A top-layer popover escapes scrolling dialog frames while remaining in the dialog DOM.
+    if (typeof list.showPopover === 'function') list.showPopover()
+    const place = () => {
+      const rect = button.getBoundingClientRect()
+      const viewport = window.visualViewport
+      const top = viewport?.offsetTop ?? 0
+      const left = viewport?.offsetLeft ?? 0
+      const height = viewport?.height ?? window.innerHeight
+      const width = viewport?.width ?? window.innerWidth
+      const gap = 8
+      const below = top + height - rect.bottom - gap - 8
+      const above = rect.top - top - gap - 8
+      const desired = Math.min(list.scrollHeight + 2, 320)
+      const upward = below < desired && above > below
+      const room = Math.max(0, upward ? above : below)
+      const menuWidth = Math.min(Math.max(rect.width, 160), width - 16)
+      list.style.width = `${menuWidth}px`
+      list.style.maxHeight = `${Math.min(320, room)}px`
+      list.style.left = `${Math.max(left + 8, Math.min(rect.left, left + width - menuWidth - 8))}px`
+      list.style.top = upward ? 'auto' : `${rect.bottom + gap}px`
+      list.style.bottom = upward ? `${window.innerHeight - rect.top + gap}px` : 'auto'
+    }
+    place()
+    const selected = list.querySelector<HTMLButtonElement>('[aria-selected="true"]') ?? list.querySelector<HTMLButtonElement>('button')
+    selected?.focus({ preventScroll: true })
+    if (selected) list.scrollTop += selected.getBoundingClientRect().top - list.getBoundingClientRect().top - (list.clientHeight - selected.offsetHeight) / 2
+    const outside = (event: PointerEvent) => {
+      if (event.target instanceof Node && !button.contains(event.target) && !list.contains(event.target)) setOpen(false)
+    }
+    document.addEventListener('pointerdown', outside, true)
+    window.addEventListener('resize', place)
+    window.addEventListener('scroll', place, true)
+    window.visualViewport?.addEventListener('resize', place)
+    window.visualViewport?.addEventListener('scroll', place)
+    return () => {
+      document.removeEventListener('pointerdown', outside, true)
+      window.removeEventListener('resize', place)
+      window.removeEventListener('scroll', place, true)
+      window.visualViewport?.removeEventListener('resize', place)
+      window.visualViewport?.removeEventListener('scroll', place)
+      if (typeof list.hidePopover === 'function' && list.matches(':popover-open')) list.hidePopover()
+    }
   }, [open])
 
   function handleKeys(event: KeyboardEvent<HTMLDivElement>) {
@@ -62,8 +105,7 @@ export default function ThemedSelect({
       <ChevronRight size={14} className={open ? 'select-chevron expanded' : 'select-chevron'}/>
     </button>
     {open && <>
-      <button type="button" className="select-dismiss" tabIndex={-1} aria-hidden="true" onClick={() => setOpen(false)}/>
-      <div ref={menu} className="themed-select-menu" role="listbox" aria-label={ariaLabel ?? selected}>
+      <div ref={menu} popover="manual" className="themed-select-menu" role="listbox" aria-label={ariaLabel ?? selected}>
         {options.map(option => <button
           type="button"
           role="option"

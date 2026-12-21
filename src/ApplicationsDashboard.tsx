@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { supabase } from './lib/supabase'
 import { signProfileAvatars } from './lib/profileMedia'
-import { ArrowLeft, ArrowRight, ArrowUpRight, BriefcaseBusiness, ExternalLink, Image as ImageIcon, RefreshCw, X, ChevronRight, MessageCircle } from 'lucide-react'
+import { ArrowLeft, ArrowRight, ArrowUpRight, BriefcaseBusiness, ExternalLink, Image as ImageIcon, RefreshCw, X, MessageCircle } from 'lucide-react'
+import ThemedSelect from './ThemedSelect'
 
 type PostedJob = { id: string; title: string; category: string; status: string; created_at: string }
 type Application = { id: string; job_id: string; applicant_id: string; introduction: string; status: string; created_at: string }
@@ -18,17 +19,8 @@ const statusLabels: Record<string, string> = {
 }
 const dateLabel = (value: string) => new Date(value).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' })
 function ListingFilter({ value, onChange, jobs }: { value: string; onChange: (value: string) => void; jobs: PostedJob[] }) {
-  const [open, setOpen] = useState(false)
   const options = [{ value: 'all', label: 'All your listings' }, ...jobs.map(job => ({ value: job.id, label: job.title }))]
-  const selected = options.find(option => option.value === value)?.label ?? 'All your listings'
-  return <div className="themed-select applications-listing-filter">
-    <button type="button" className={open ? 'themed-select-trigger open' : 'themed-select-trigger'} aria-haspopup="listbox" aria-expanded={open} onClick={() => setOpen(current => !current)}>
-      <span>{selected}</span><ChevronRight size={14} className={open ? 'select-chevron expanded' : 'select-chevron'}/>
-    </button>
-    {open && <><button type="button" className="select-dismiss" aria-label="Close listing options" onClick={() => setOpen(false)}/><div className="themed-select-menu" role="listbox" aria-label="Filter by listing">
-      {options.map(option => <button type="button" role="option" aria-selected={option.value === value} className={option.value === value ? 'themed-select-option selected' : 'themed-select-option'} key={option.value} onClick={() => { onChange(option.value); setOpen(false) }}>{option.label}</button>)}
-    </div></>}
-  </div>
+  return <div className="applications-listing-filter"><ThemedSelect value={value} onChange={onChange} options={options} ariaLabel="Filter by listing"/></div>
 }
 
 export default function ApplicationsDashboard({ userId, selectedApplicationId, onMessageApplication, onReportApplication }: { userId: string; selectedApplicationId?: string | null; onMessageApplication: (applicationId: string) => void; onReportApplication: (applicationId: string) => void }) {
