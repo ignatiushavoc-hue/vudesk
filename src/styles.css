@@ -5335,3 +5335,11 @@ select,
 .auth-legal-consent strong{font-weight:700}
 .auth-legal-consent a{color:var(--text-primary);font-weight:700}
 @media(max-width:420px){.auth-birthday-inputs{grid-template-columns:minmax(0,1.2fr) minmax(54px,.6fr) minmax(76px,.8fr);gap:7px}.auth-birthday-inputs input,.auth-birthday-inputs select{padding:0 8px;font-size:12px}}
+
+
+/* Application message validation */
+.apply-modal .apply-cover-letter.apply-field-invalid { border-color: #dc2626 !important; box-shadow: 0 0 0 1px #dc2626; }
+.apply-field-error { display:block; margin-top:7px; color:#dc2626; font-size:12px; line-height:1.4; }
+.apply-cover-letter.apply-field-shake { animation: apply-field-shake .42s ease-in-out; }
+@keyframes apply-field-shake { 0%,100% { transform:translateX(0); } 20%,60% { transform:translateX(-6px); } 40%,80% { transform:translateX(6px); } }
+@media (prefers-reduced-motion: reduce) { .apply-cover-letter.apply-field-shake { animation:none; } }
