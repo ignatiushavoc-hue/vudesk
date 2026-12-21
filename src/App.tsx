@@ -184,6 +184,9 @@ export default function App() {
   const [profileEditOpen, setProfileEditOpen] = useState(false)
   const [creatorWelcomeOpen, setCreatorWelcomeOpen] = useState(false)
   const [settingsOpen, setSettingsOpen] = useState(false)
+  const [showUnreadBadges, setShowUnreadBadges] = useState(() => {
+    try { return window.localStorage.getItem('vudesk-unread-badges') !== 'off' } catch { return true }
+  })
   const [theme, setTheme] = useState<'system' | 'light' | 'dark'>(() => {
     try {
       const saved = window.localStorage.getItem('vudesk-theme')
@@ -605,7 +608,7 @@ export default function App() {
     {actionError && <div className="app-action-feedback" role="alert"><span>{actionError}</span><button type="button" onClick={() => setActionError('')}>Dismiss</button></div>}
     <WorkspaceSidebar page={page} signedIn={Boolean(session)} profile={ownProfile}
       moderator={isModerator} expanded={sidebarExpanded} mobileOpen={mobileMenuOpen}
-      unreadMessages={unreadMessageCount} unreadApplications={unreadApplicationCount}
+      unreadMessages={showUnreadBadges ? unreadMessageCount : 0} unreadApplications={showUnreadBadges ? unreadApplicationCount : 0}
       onToggle={() => {
         if (window.innerWidth < 768) setMobileMenuOpen(true)
         else setSidebarExpanded(value => !value)
@@ -755,7 +758,7 @@ export default function App() {
         </div>
       </section>
     </div>}
-    {settingsOpen && session && <SettingsModal userId={session.user.id} onSignOut={() => { setSettingsOpen(false); void supabase?.auth.signOut() }} theme={theme} onThemeChange={setTheme} onVisibilityChanged={visibility => { setOwnProfile(current => current ? { ...current, profile_visibility: visibility } : current); setProfiles(current => current.map(profile => profile.id === session.user.id ? { ...profile, profile_visibility: visibility } : profile).filter(profile => profile.profile_visibility !== 'hidden')); setFeaturedCreators(current => current.map(profile => profile.id === session.user.id ? { ...profile, profile_visibility: visibility } : profile).filter(profile => profile.profile_visibility !== 'hidden')) }} onDeleted={() => { setProfiles(current => current.filter(profile => profile.id !== session.user.id)); setFeaturedCreators(current => current.filter(profile => profile.id !== session.user.id)); setSettingsOpen(false); setMobileMenuOpen(false); setSelectedCreator(null); setSelectedJob(null); }} onClose={() => setSettingsOpen(false)} />}
+    {settingsOpen && session && <SettingsModal showUnreadBadges={showUnreadBadges} onBadgesChange={value => { setShowUnreadBadges(value); try { window.localStorage.setItem('vudesk-unread-badges', value ? 'on' : 'off') } catch { /* Storage may be unavailable. */ } }} userId={session.user.id} onSignOut={() => { setSettingsOpen(false); void supabase?.auth.signOut() }} theme={theme} onThemeChange={setTheme} onVisibilityChanged={visibility => { setOwnProfile(current => current ? { ...current, profile_visibility: visibility } : current); setProfiles(current => current.map(profile => profile.id === session.user.id ? { ...profile, profile_visibility: visibility } : profile).filter(profile => profile.profile_visibility !== 'hidden')); setFeaturedCreators(current => current.map(profile => profile.id === session.user.id ? { ...profile, profile_visibility: visibility } : profile).filter(profile => profile.profile_visibility !== 'hidden')) }} onDeleted={() => { setProfiles(current => current.filter(profile => profile.id !== session.user.id)); setFeaturedCreators(current => current.filter(profile => profile.id !== session.user.id)); setSettingsOpen(false); setMobileMenuOpen(false); setSelectedCreator(null); setSelectedJob(null); }} onClose={() => setSettingsOpen(false)} />}
     {creatorWelcomeOpen && session && <CreatorWelcome onClose={() => setCreatorWelcomeOpen(false)}
       onEditProfile={() => { setCreatorWelcomeOpen(false); setProfileEditOpen(true) }}
       onAddWork={() => { setCreatorWelcomeOpen(false); setPage('portfolio') }}
@@ -873,13 +876,18 @@ function CreatorProfileModal({ profile, jobs, ratingSummary, raterId, onRequireS
       <button className="detail-close" type="button" onClick={onClose} aria-label="Close creator profile"><X size={18}/></button>
       <div className="creator-profile-heading">
         <div className={`creator-profile-avatar availability-${availability}`}>{profile.avatar_url ? <img src={profile.avatar_url} alt=""/> : (profile.display_name || 'U').slice(0,1).toUpperCase()}</div>
-        <div className="creator-profile-identity"><h2 id="creator-profile-name">{profile.display_name || 'IMVU member'}</h2><span className="creator-profile-username">@{profile.imvu_username || 'username'}</span><span className={`creator-profile-availability availability-${availability}`}>{availabilityLabel}</span></div>
+        <div className="creator-profile-identity"><h2 id="creator-profile-name">{profile.display_name || 'IMVU member'}</h2><span className="creator-profile-username">@{profile.imvu_username || 'username'}</span><span className={`creator-profile-availability availability-${availability}`}>{availabilityLabel}</span>
+          {onEditProfile && <div className="creator-profile-header-actions">
+            <button type="button" className="post-button" onClick={onEditProfile}>Edit profile</button>
+            <button type="button" className="outline-button" onClick={onClose}>Close profile</button>
+          </div>}
+        </div>
       </div>
       <div className="creator-profile-body">
+        <section className="creator-profile-section creator-profile-bio"><h3>Bio</h3><p>{profile.bio?.trim() || 'No bio added yet.'}</p></section>
         <CreatorPortfolio userId={profile.id}/>
         <CreatorServices creatorId={profile.id} userId={raterId} onSignIn={onRequireSignIn}/>
         <div className="creator-profile-details">
-        <section className="creator-profile-section"><h3>About</h3><p>{profile.bio?.trim() || 'This creator has not added a bio yet.'}</p></section>
         <section className="creator-profile-section creator-rating-section">
           <CreatorRatingDisplay summary={ratingSummary}/>
           <CreatorRatingControl creatorId={profile.id} creatorName={profile.display_name || 'this creator'}
@@ -892,7 +900,7 @@ function CreatorProfileModal({ profile, jobs, ratingSummary, raterId, onRequireS
           {jobs.length ? jobs.map(job => <button type="button" className="creator-profile-job" key={job.id} onClick={() => onOpenJob(job)}><span><strong>{job.title}</strong><small>{categoryName(job.category)}</small></span><span className="creator-profile-job-budget">{money(job)} <ArrowUpRight size={14}/></span></button>) : <p className="creator-profile-muted">No open job listings from this creator.</p>}
         </section>
       </div>
-      <div className="creator-profile-foot"><span>{onEditProfile ? 'Your VUDesk profile' : 'Public VUDesk profile'}</span><div>{onEditProfile && <button type="button" className="post-button" onClick={onEditProfile}>Edit profile</button>}{canReport && <button type="button" className="outline-button" onClick={onReport}>Report profile</button>}{raterId !== profile.id && <button type="button" className="post-button" onClick={() => raterId ? onMessage(profile.id) : onRequireSignIn()}><MessageCircle size={15}/> Message</button>}<button type="button" className="outline-button" onClick={onClose}>Close profile</button></div></div>
+      {!onEditProfile && <div className="creator-profile-foot"><div>{canReport && <button type="button" className="outline-button" onClick={onReport}>Report profile</button>}{raterId !== profile.id && <button type="button" className="post-button" onClick={() => raterId ? onMessage(profile.id) : onRequireSignIn()}><MessageCircle size={15}/> Message</button>}<button type="button" className="outline-button" onClick={onClose}>Close profile</button></div></div>}
     </section>
   </div>
 }
@@ -1063,7 +1071,7 @@ function ProfileEditorModal({ userId, onClose, onSaved }: { userId: string; onCl
 }
 
 
-function SettingsModal({ userId, theme, onThemeChange, onVisibilityChanged, onDeleted, onClose, onSignOut }: { userId: string; theme: 'system' | 'light' | 'dark'; onThemeChange: (value: 'system' | 'light' | 'dark') => void; onVisibilityChanged: (value: string) => void; onDeleted: () => void; onClose: () => void; onSignOut: () => void }) {
+function SettingsModal({ userId, theme, onThemeChange, onVisibilityChanged, onDeleted, onClose, onSignOut, showUnreadBadges, onBadgesChange }: { userId: string; theme: 'system' | 'light' | 'dark'; onThemeChange: (value: 'system' | 'light' | 'dark') => void; onVisibilityChanged: (value: string) => void; onDeleted: () => void; onClose: () => void; onSignOut: () => void; showUnreadBadges: boolean; onBadgesChange: (value: boolean) => void }) {
   const [visibility, setVisibility] = useState('public')
   const [busy, setBusy] = useState(true)
   const [saving, setSaving] = useState(false)
@@ -1108,7 +1116,8 @@ function SettingsModal({ userId, theme, onThemeChange, onVisibilityChanged, onDe
         </div>
       </div>
       {busy ? <p className="profile-editor-note">Loading settings…</p> : <div className="settings-visibility">
-        <label>Profile visibility <span className="optional">Control whether your profile appears in the public creator directory.</span>
+        <h3>Privacy</h3>
+        <label>Profile visibility <span className="optional">Choose whether people can find your profile in the creator directory.</span>
           <ThemedSelect value={visibility} disabled={saving} onChange={value => void saveVisibility(value)} options={[{value:'public',label:'Public in creator directory'},{value:'hidden',label:'Hidden from directory'}]}/>
         </label>
         <p className="profile-editor-note">Hiding your profile removes it from creator discovery. It does not delete your account or profile information.</p>
@@ -1116,7 +1125,14 @@ function SettingsModal({ userId, theme, onThemeChange, onVisibilityChanged, onDe
         {notice && <p className="settings-save-notice" role="status">{notice}</p>}
       </div>}
       {error && <p className="form-error" role="alert">{error}</p>}
-      <div className="settings-session"><button type="button" className="outline-button" onClick={onSignOut}><LogOut size={16}/> Sign out</button></div>
+      <div className="settings-notification-preferences">
+        <h3>Notifications</h3>
+        <button type="button" className="settings-switch-row" role="switch" aria-checked={showUnreadBadges} onClick={() => onBadgesChange(!showUnreadBadges)}>
+          <span><strong>Unread badges</strong><small>Show counts beside Messages and Applications on this device.</small></span>
+          <span className="settings-switch-track" aria-hidden="true"/>
+        </button>
+      </div>
+      <div className="settings-session"><h3>Account</h3><button type="button" className="outline-button" onClick={onSignOut}><LogOut size={16}/> Sign out</button></div>
       <AccountDeletionSection userId={userId} onDeleted={onDeleted}/>
     </section>
   </div>

@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { ArrowLeft, Ban, Flag, MessageCircle, Pencil, Reply, Search, Send, Trash2, X } from 'lucide-react'
 import ThemedSelect from './ThemedSelect'
 import { supabase } from './lib/supabase'
@@ -633,10 +633,14 @@ export default function MessagingInbox({ userId, initialConversationId, onConver
           }}>{hasOlderMessages && <button type="button" className="outline-button messages-load-older" onClick={() => void loadOlderMessages()} disabled={loadingOlderMessages}>{loadingOlderMessages ? 'Loading older messages…' : 'Load older messages'}</button>}{messages.length ? messages.map((message, messageIndex) => {
             const previousMessage = messages[messageIndex - 1]
             const nextMessage = messages[messageIndex + 1]
-            const sameSenderAsPrevious = previousMessage?.sender_id === message.sender_id
-            const sameSenderAsNext = nextMessage?.sender_id === message.sender_id
+            const day = new Date(message.created_at).toDateString()
+            const startsDay = !previousMessage || new Date(previousMessage.created_at).toDateString() !== day
+            const sameSenderAsPrevious = !startsDay && previousMessage?.sender_id === message.sender_id
+            const sameSenderAsNext = nextMessage?.sender_id === message.sender_id && new Date(nextMessage.created_at).toDateString() === day
             const parent = message.reply_to_message_id ? messages.find(item => item.id === message.reply_to_message_id) : null
-            return <div key={message.id} ref={node => { messageRefs.current[message.id] = node }} className={`message-bubble${message.sender_id === userId ? ' mine' : ''}${sameSenderAsPrevious ? ' group-continuation' : ' group-start'}${sameSenderAsNext ? ' group-continues' : ' group-end'}${mobileActionMessageId === message.id ? ' has-touch-menu' : ''}${swipeReplyId === message.id ? ' swipe-reply-triggered' : ''}`} style={{ '--swipe-offset': swipeTargetMessageId === message.id ? `${swipeOffset}px` : '0px', '--swipe-progress': swipeTargetMessageId === message.id ? Math.min(1, swipeOffset / 76) : 0 } as React.CSSProperties}
+            return <Fragment key={message.id}>
+              {startsDay && <div className="messages-date-divider"><span>{new Date(message.created_at).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })}</span></div>}
+              <div ref={node => { messageRefs.current[message.id] = node }} className={`message-bubble${message.sender_id === userId ? ' mine' : ''}${sameSenderAsPrevious ? ' group-continuation' : ' group-start'}${sameSenderAsNext ? ' group-continues' : ' group-end'}${mobileActionMessageId === message.id ? ' has-touch-menu' : ''}${swipeReplyId === message.id ? ' swipe-reply-triggered' : ''}`} style={{ '--swipe-offset': swipeTargetMessageId === message.id ? `${swipeOffset}px` : '0px', '--swipe-progress': swipeTargetMessageId === message.id ? Math.min(1, swipeOffset / 76) : 0 } as React.CSSProperties}
               onContextMenu={event => { event.preventDefault(); setMobileActionMessageId(current => current === message.id ? null : message.id) }}
               onTouchStart={event => {
                 const touch = event.touches[0]
@@ -691,7 +695,8 @@ export default function MessagingInbox({ userId, initialConversationId, onConver
                 <button type="button" role="menuitem" onClick={() => { setReplyingTo(message); setMobileActionMessageId(null) }}><Reply size={14}/>Reply</button>
                 {message.sender_id === userId ? <><button type="button" role="menuitem" onClick={() => startEditingMessage(message)}><Pencil size={14}/>Edit</button><button type="button" role="menuitem" className="delete" onClick={() => { setMobileActionMessageId(null); void deleteMessage(message) }}><Trash2 size={14}/>Delete</button></> : <button type="button" role="menuitem" className="report" onClick={() => openReport({ type:'message', message })}><Flag size={14}/>Report</button>}
               </div>}
-            </div>
+              </div>
+            </Fragment>
           }) : <div className="messages-empty">Start the conversation.</div>}</div>
           {isBlockedPair && <div className="messages-blocked-notice">Messaging is unavailable because one of you has blocked the other.</div>}{!isBlockedPair && !checkingSendPermission && !canSendMessages && <div className="messages-blocked-notice">{sendPermissionCheckFailed ? 'Could not verify messaging permissions. Refresh to try again.' : 'Messaging is unavailable because this account is hidden or deleted.'}</div>}<form className="messages-composer" onSubmit={sendMessage}>{replyingTo && <div className="messages-replying-to"><div><strong>Replying to {replyingTo.sender_id === userId ? 'yourself' : other?.display_name || 'member'}</strong><span>{replyingTo.body}</span></div><button type="button" aria-label="Cancel reply" onClick={() => setReplyingTo(null)}><X size={16}/></button></div>}<div className="messages-composer-field"><textarea ref={composerRef} value={draft} disabled={isBlockedPair || checkingSendPermission || !canSendMessages} onChange={event => {
             const value = event.target.value
