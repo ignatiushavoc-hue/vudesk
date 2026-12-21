@@ -921,7 +921,6 @@ body.messages-page-active .messages-thread { min-height: 0; }
   color: var(--text-muted);
 }
 .workspace-profile-avatar img { width: 100%; height: 100%; object-fit: cover; }
-.workspace-profile-avatar svg { color: var(--accent); }
 .workspace-profile-copy { display: grid; gap: 4px; min-width: 0; }
 .workspace-profile-copy :is(strong, small) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .workspace-profile-copy strong { font: 650 14px/1.3 var(--body-font); }
@@ -1136,3 +1135,16 @@ body.messages-page-active .messages-thread { min-height: 0; }
   border-top-left-radius: 6px !important;
 }
 .workspace-shell .message-bubble.mine a { color: var(--accent-ink); text-decoration: underline; }
+
+/* Profile photos and their fallback initials share the same corners. */
+.workspace-shell :is(.workspace-profile-avatar, .creator-card-avatar,
+  .creator-profile-avatar, .detail-poster-avatar, .avatar-preview,
+  .message-avatar, .message-conversation > img, .messages-thread-header > img,
+  .talent-avatar, .fan-avatar) {
+  border-radius: 6px;
+}
+.workspace-shell :is(.workspace-profile-avatar, .creator-card-avatar,
+  .creator-profile-avatar, .detail-poster-avatar, .avatar-preview,
+  .message-avatar, .talent-avatar, .fan-avatar) img {
+  border-radius: inherit;
+}

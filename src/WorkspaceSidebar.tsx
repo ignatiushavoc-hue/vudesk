@@ -1,4 +1,4 @@
-import { Bell, BriefcaseBusiness, CircleHelp, Compass, FileText, FolderOpen, Home, LogIn, Menu, MessageCircle, PanelLeftClose, Plus, Settings, ShieldCheck, Sparkles, UserRound, UsersRound, Wallet, X } from 'lucide-react'
+import { Bell, BriefcaseBusiness, CircleHelp, Compass, FileText, FolderOpen, Home, LogIn, Menu, MessageCircle, PanelLeftClose, Plus, Settings, ShieldCheck, UserRound, UsersRound, Wallet, X } from 'lucide-react'
 import { VUMark } from './LandingPage'
 import { pagePath } from './routes'
 
@@ -77,7 +77,7 @@ export default function WorkspaceSidebar(props: Props) {
           {action('Notifications', Bell, 'notifications')}
           <div className="workspace-account-profile">
             <button type="button" className="workspace-profile-link" aria-label="View your profile" title={!wide ? 'Your profile' : undefined} onClick={() => onAction('profile')}>
-              <span className="workspace-profile-avatar">{props.profile?.avatar_url ? <img src={props.profile.avatar_url} alt=""/> : <Sparkles size={20} strokeWidth={1.8} aria-hidden="true"/>}</span>
+              <span className="workspace-profile-avatar">{props.profile?.avatar_url ? <img src={props.profile.avatar_url} alt=""/> : <UserRound size={20}/>}</span>
               {wide && <span className="workspace-profile-copy"><strong>{props.profile?.display_name || 'Your profile'}</strong>{props.profile?.imvu_username && <small>@{props.profile.imvu_username}</small>}</span>}
             </button>
             <button type="button" className="workspace-profile-settings" aria-label="Settings" title="Settings" onClick={() => onAction('settings')}><Settings size={20} strokeWidth={1.8}/></button>
