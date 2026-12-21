@@ -328,16 +328,14 @@ export default function App() {
 
   useEffect(() => {
     if (!supabase) { setChecking(false); return }
-    let alive = true
+    // Supabase emits INITIAL_SESSION when the listener is registered. Use that
+    // single source of truth instead of racing getSession() against auth events:
+    // a late getSession() result can otherwise overwrite a newer signed-in state.
     const { data: listener } = supabase.auth.onAuthStateChange((_event, next) => {
-      if (alive) { setSession(next); setChecking(false) }
+      setSession(next)
+      setChecking(false)
     })
-    supabase.auth.getSession().then(({ data }) => {
-      if (alive) { setSession(data.session); setChecking(false) }
-    }).catch(() => {
-      if (alive) setChecking(false)
-    })
-    return () => { alive = false; listener.subscription.unsubscribe() }
+    return () => listener.subscription.unsubscribe()
   }, [])
 
   useEffect(() => {
@@ -692,9 +690,17 @@ export default function App() {
 
     {selectedCreator && <CreatorProfileModal profile={selectedCreator} jobs={jobs.filter(job => job.poster_id === selectedCreator.id && job.status === 'open')}
       ratingSummary={ratingSummaries[selectedCreator.id]} raterId={session?.user.id ?? null}
-      onRequireSignIn={() => openAuth('login')} onRatingSaved={() => { void fetchCreatorRatingSummaries().then(async summaries => { setRatingSummaries(summaries); setFeaturedCreators(await fetchTopCreators(summaries, profiles)) }) }}
+      onRequireSignIn={() => openAuth('login')} onMessage={async creatorId => {
+        if (!session) { openAuth('login'); return }
+        if (!supabase) { setActionError('Messaging is unavailable right now. Please try again.'); return }
+        const { data, error: startError } = await supabase.rpc('start_direct_conversation', { p_recipient_id: creatorId })
+        if (startError || !data) { setActionError(startError?.message || 'Could not start this conversation. Please try again.'); return }
+        setActiveConversationId(String(data))
+        setSelectedCreator(null)
+        setPage('messages')
+      }} onRatingSaved={() => { void fetchCreatorRatingSummaries().then(async summaries => { setRatingSummaries(summaries); setFeaturedCreators(await fetchTopCreators(summaries, profiles)) }) }}
       onClose={() => setSelectedCreator(null)} onOpenJob={job => { setSelectedCreator(null); setSelectedJob(job) }}
-      onReport={() => setReportTarget({ type: 'profile', id: selectedCreator.id })} canReport={Boolean(session && session.user.id !== selectedCreator.id)}/>}
+      onReport={() => setReportTarget({ type: 'profile', id: selectedCreator.id })} canReport={Boolean(session && session.user.id !== selectedCreator.id)}/>
     {selectedJob && <div className="detail-backdrop" onMouseDown={e => { if (e.target === e.currentTarget) setSelectedJob(null) }}>
       <section className="job-detail job-detail-redesign" role="dialog" aria-modal="true" aria-labelledby="job-detail-title">
         <div className="job-detail-topline">
@@ -832,9 +838,9 @@ function MyJobs({ userId }: { userId: string }) {
 
 
 
-function CreatorProfileModal({ profile, jobs, ratingSummary, raterId, onRequireSignIn, onRatingSaved, onClose, onOpenJob, onReport, canReport }: {
+function CreatorProfileModal({ profile, jobs, ratingSummary, raterId, onRequireSignIn, onMessage, onRatingSaved, onClose, onOpenJob, onReport, canReport }: {
   profile: Profile; jobs: Job[]; ratingSummary?: CreatorRatingMap[string]; raterId: string | null
-  onRequireSignIn: () => void; onRatingSaved: () => void; onClose: () => void
+  onRequireSignIn: () => void; onMessage: (creatorId: string) => void; onRatingSaved: () => void; onClose: () => void
   onOpenJob: (job: Job) => void; onReport: () => void; canReport: boolean
 }) {
   const availability = profile.availability ?? 'available'
@@ -863,7 +869,7 @@ function CreatorProfileModal({ profile, jobs, ratingSummary, raterId, onRequireS
           {jobs.length ? jobs.map(job => <button type="button" className="creator-profile-job" key={job.id} onClick={() => onOpenJob(job)}><span><strong>{job.title}</strong><small>{categoryName(job.category)}</small></span><span className="creator-profile-job-budget">{money(job)} <ArrowUpRight size={14}/></span></button>) : <p className="creator-profile-muted">No open job listings from this creator.</p>}
         </section>
       </div>
-      <div className="creator-profile-foot"><span>Public VUDesk profile</span><div>{canReport && <button type="button" className="outline-button" onClick={onReport}>Report profile</button>}<button type="button" className="outline-button" onClick={onClose}>Close profile</button></div></div>
+      <div className="creator-profile-foot"><span>Public VUDesk profile</span><div>{canReport && <button type="button" className="outline-button" onClick={onReport}>Report profile</button>}{raterId !== profile.id && <button type="button" className="post-button" onClick={() => raterId ? onMessage(profile.id) : onRequireSignIn()}><MessageCircle size={15}/> Message</button>}<button type="button" className="outline-button" onClick={onClose}>Close profile</button></div></div>
     </section>
   </div>
 }
