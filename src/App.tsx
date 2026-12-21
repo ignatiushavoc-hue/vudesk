@@ -328,16 +328,13 @@ export default function App() {
 
   useEffect(() => {
     if (!supabase) { setChecking(false); return }
-    let alive = true
+    // INITIAL_SESSION is the single source of truth. A separate getSession()
+    // request can resolve late and overwrite a newer auth-state event.
     const { data: listener } = supabase.auth.onAuthStateChange((_event, next) => {
-      if (alive) { setSession(next); setChecking(false) }
+      setSession(next)
+      setChecking(false)
     })
-    supabase.auth.getSession().then(({ data }) => {
-      if (alive) { setSession(data.session); setChecking(false) }
-    }).catch(() => {
-      if (alive) setChecking(false)
-    })
-    return () => { alive = false; listener.subscription.unsubscribe() }
+    return () => listener.subscription.unsubscribe()
   }, [])
 
   useEffect(() => {
@@ -692,7 +689,15 @@ export default function App() {
 
     {selectedCreator && <CreatorProfileModal profile={selectedCreator} jobs={jobs.filter(job => job.poster_id === selectedCreator.id && job.status === 'open')}
       ratingSummary={ratingSummaries[selectedCreator.id]} raterId={session?.user.id ?? null}
-      onRequireSignIn={() => openAuth('login')} onRatingSaved={() => { void fetchCreatorRatingSummaries().then(async summaries => { setRatingSummaries(summaries); setFeaturedCreators(await fetchTopCreators(summaries, profiles)) }) }}
+      onRequireSignIn={() => openAuth('login')} onMessage={async creatorId => {
+        if (!session) { openAuth('login'); return }
+        if (!supabase) { setActionError('Messaging is unavailable right now. Please try again.'); return }
+        const { data, error: startError } = await supabase.rpc('start_direct_conversation', { p_recipient_id: creatorId })
+        if (startError || !data) { setActionError(startError?.message || 'Could not start this conversation. Please try again.'); return }
+        setActiveConversationId(String(data))
+        setSelectedCreator(null)
+        setPage('messages')
+      }} onRatingSaved={() => { void fetchCreatorRatingSummaries().then(async summaries => { setRatingSummaries(summaries); setFeaturedCreators(await fetchTopCreators(summaries, profiles)) }) }}
       onClose={() => setSelectedCreator(null)} onOpenJob={job => { setSelectedCreator(null); setSelectedJob(job) }}
       onReport={() => setReportTarget({ type: 'profile', id: selectedCreator.id })} canReport={Boolean(session && session.user.id !== selectedCreator.id)}/>}
     {selectedJob && <div className="detail-backdrop" onMouseDown={e => { if (e.target === e.currentTarget) setSelectedJob(null) }}>
@@ -832,9 +837,9 @@ function MyJobs({ userId }: { userId: string }) {
 
 
 
-function CreatorProfileModal({ profile, jobs, ratingSummary, raterId, onRequireSignIn, onRatingSaved, onClose, onOpenJob, onReport, canReport }: {
+function CreatorProfileModal({ profile, jobs, ratingSummary, raterId, onRequireSignIn, onMessage, onRatingSaved, onClose, onOpenJob, onReport, canReport }: {
   profile: Profile; jobs: Job[]; ratingSummary?: CreatorRatingMap[string]; raterId: string | null
-  onRequireSignIn: () => void; onRatingSaved: () => void; onClose: () => void
+  onRequireSignIn: () => void; onMessage: (creatorId: string) => void; onRatingSaved: () => void; onClose: () => void
   onOpenJob: (job: Job) => void; onReport: () => void; canReport: boolean
 }) {
   const availability = profile.availability ?? 'available'
@@ -863,7 +868,7 @@ function CreatorProfileModal({ profile, jobs, ratingSummary, raterId, onRequireS
           {jobs.length ? jobs.map(job => <button type="button" className="creator-profile-job" key={job.id} onClick={() => onOpenJob(job)}><span><strong>{job.title}</strong><small>{categoryName(job.category)}</small></span><span className="creator-profile-job-budget">{money(job)} <ArrowUpRight size={14}/></span></button>) : <p className="creator-profile-muted">No open job listings from this creator.</p>}
         </section>
       </div>
-      <div className="creator-profile-foot"><span>Public VUDesk profile</span><div>{canReport && <button type="button" className="outline-button" onClick={onReport}>Report profile</button>}<button type="button" className="outline-button" onClick={onClose}>Close profile</button></div></div>
+      <div className="creator-profile-foot"><span>Public VUDesk profile</span><div>{canReport && <button type="button" className="outline-button" onClick={onReport}>Report profile</button>}{raterId !== profile.id && <button type="button" className="post-button" onClick={() => raterId ? onMessage(profile.id) : onRequireSignIn()}><MessageCircle size={15}/> Message</button>}<button type="button" className="outline-button" onClick={onClose}>Close profile</button></div></div>
     </section>
   </div>
 }
@@ -1201,6 +1206,9 @@ function PostJobModal({ onClose, onCreated, userId, initialJob, onUpdated }: { o
 
 function ApplyModal({ job, userId, onClose, onSubmitted }: { job: Job; userId: string; onClose: () => void; onSubmitted: () => void }) {
   const [introduction, setIntroduction] = useState('')
+  const [messageError, setMessageError] = useState(false)
+  const [messageShake, setMessageShake] = useState(false)
+  const messageRef = useRef<HTMLTextAreaElement>(null)
   const [links, setLinks] = useState([{ label: '', url: '' }])
   const [imageFiles, setImageFiles] = useState<File[]>([])
   const imagePreviews = useMemo(() => imageFiles.map(file => ({ file, url: URL.createObjectURL(file) })), [imageFiles])
@@ -1247,6 +1255,14 @@ function ApplyModal({ job, userId, onClose, onSubmitted }: { job: Job; userId: s
   }
   async function submit(event: FormEvent) {
     event.preventDefault()
+    if (!introduction.trim()) {
+      setMessageError(true)
+      setMessageShake(true)
+      messageRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+      window.setTimeout(() => messageRef.current?.focus(), 250)
+      window.setTimeout(() => setMessageShake(false), 520)
+      return
+    }
     if (job.poster_id === userId) { setError('You cannot apply to your own job listing.'); return }
     if (existingApplication) { setError("You've already applied to this listing. You can't apply again unless your previous application is withdrawn."); return }
     if (!supabase) { setError('Database connection is unavailable.'); return }
@@ -1335,7 +1351,8 @@ function ApplyModal({ job, userId, onClose, onSubmitted }: { job: Job; userId: s
         {existingApplication && <p className="form-error" role="status">You've already applied to this listing. You can't apply again unless your previous application is withdrawn.</p>}
         <form onSubmit={submit}>
           <div className="apply-section-heading"><span>01</span><div><strong>Your message</strong><small>Tell the poster why you're right for this job.</small></div></div>
-          <label>Cover letter <span className="optional">50–1,000 characters</span><textarea className="apply-cover-letter" value={introduction} onChange={event => setIntroduction(event.target.value)} minLength={50} maxLength={1000} rows={7} required placeholder="Hi! I'm interested in this project because… Share relevant experience, skills and how you'd approach the work."/></label>
+          <label>Cover letter <span className="optional">Required · up to 1,000 characters</span><textarea ref={messageRef} className={`apply-cover-letter${messageError ? ' apply-field-invalid' : ''}${messageShake ? ' apply-field-shake' : ''}`} value={introduction} onChange={event => { setIntroduction(event.target.value); if (event.target.value.trim()) setMessageError(false) }} minLength={1} maxLength={1000} rows={7} aria-invalid={messageError} aria-describedby={messageError ? 'apply-message-error' : undefined} placeholder="Tell the job poster why you're interested and what you can bring to the project."/>{messageError && <span className="apply-field-error" id="apply-message-error" role="alert">Add a message before submitting your application.</span>}</label>
+          <div className="apply-character-count" aria-live="polite">{1000 - introduction.length} characters left</div>
           <div className="apply-section-heading"><span>02</span><div><strong>Show your work</strong><small>Optional · Upload up to 5 images, with links as an extra option.</small></div></div>
           <div className="apply-work-upload">
             <div className="apply-image-grid">
@@ -1364,7 +1381,7 @@ function ApplyModal({ job, userId, onClose, onSubmitted }: { job: Job; userId: s
           </div>
           <div className="apply-timing-note"><strong>Discuss the timeline later.</strong><span>Start dates, deadlines and availability are best agreed directly between you and the job poster if they want to move forward.</span></div>
           {error && <p className="form-error">{error}</p>}
-          <div className="post-modal-foot"><p>Your application, images and links are visible only to you and the job poster.</p><button className="post-button" disabled={busy || checkingExistingApplication || existingApplication || introduction.trim().length < 50}>{busy ? 'Submitting…' : checkingExistingApplication ? 'Checking…' : existingApplication ? 'Already applied' : 'Send application'} <ArrowUpRight size={16}/></button></div>
+          <div className="post-modal-foot"><p>Your application, images and links are visible only to you and the job poster.</p><button className="post-button" disabled={busy || checkingExistingApplication || existingApplication}>{busy ? 'Submitting…' : checkingExistingApplication ? 'Checking…' : existingApplication ? 'Already applied' : 'Send application'} <ArrowUpRight size={16}/></button></div>
         </form>
       </>}
     </section>
