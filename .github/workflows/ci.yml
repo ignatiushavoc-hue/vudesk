@@ -2,9 +2,9 @@ name: VUDesk CI
 
 on:
   push:
-    branches: [main]
+    branches: [main, staging]
   pull_request:
-    branches: [main]
+    branches: [main, staging]
   schedule:
     - cron: '0 8 * * *'
   workflow_dispatch:
@@ -33,11 +33,14 @@ jobs:
       - name: Install dependencies
         run: npm install --no-audit --no-fund
 
+      - name: Audit installed dependencies for known vulnerabilities
+        run: npm audit --audit-level=high
+
       - name: Type-check and build production bundle
         run: npm run build
 
       - name: Install Chromium for Playwright
-        run: npx playwright install --with-deps chromium
+        run: npx playwright install chromium
 
       - name: Run desktop and mobile smoke tests
         run: npm run test:e2e

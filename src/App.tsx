@@ -1,19 +1,38 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import AccountDrawerPresence from './AccountDrawerPresence'
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
 import type { Session } from '@supabase/supabase-js'
-import AuthScreen from './AuthScreen'
-import LoadingSplash from './LoadingSplash'
-import ApplicationsDashboard from './ApplicationsDashboard'
-import MessagingInbox from './MessagingInbox'
-import CommissionWorkspace from './CommissionWorkspace'
-import CommissionMarketplace from './CommissionMarketplace'
-import ModerationDashboard from './ModerationDashboard'
-import PortfolioManager, { CreatorPortfolio } from './PortfolioManager'
-import ReportDialog from './ReportDialog'
+import WorkspaceSidebar from './WorkspaceSidebar'
+import SiteFooter from './SiteFooter'
+import LegalPageView from './LegalPages'
+import { legacyPage, pageFromPath, pagePath } from './routes'
 import ThemedSelect from './ThemedSelect'
+import DefaultAvatar from './DefaultAvatar'
+import DiscoveryGuide from './DiscoveryGuide'
+import LandingPage, { VUMark } from './LandingPage'
+import { CreatorCardGrid } from './CreatorCard'
+import { CreatorRatingControl, CreatorRatingDisplay } from './CreatorRatings'
+import type { CreatorRatingMap } from './CreatorRatings'
+import CreatorWelcome from './CreatorWelcome'
 import { supabase } from './lib/supabase'
 import { profileMediaPath, signProfileAvatar, signProfileAvatars } from './lib/profileMedia'
-import { ArrowUpRight, Search, SlidersHorizontal, BriefcaseBusiness, Plus, X, ChevronLeft, ChevronRight, Clock3, LogOut, UserRound, Menu, Settings, Bell, MessageCircle, ShieldCheck, RefreshCw } from 'lucide-react'
+import { ArrowUpRight, Search, SlidersHorizontal, BriefcaseBusiness, Plus, X, ChevronLeft, ChevronRight, Clock3, MessageCircle, RefreshCw, Monitor, Moon, Sun, LogOut } from 'lucide-react'
+
+// Load workspace screens only when they are opened.
+const AuthScreen = lazy(() => import('./AuthScreen'))
+const ApplicationsDashboard = lazy(() => import('./ApplicationsDashboard'))
+const MessagingInbox = lazy(() => import('./MessagingInbox'))
+const CommissionWorkspace = lazy(() => import('./CommissionWorkspace'))
+const CommissionMarketplace = lazy(() => import('./CommissionMarketplace'))
+const ModerationDashboard = lazy(() => import('./ModerationDashboard'))
+const PortfolioManager = lazy(() => import('./PortfolioManager'))
+const CreatorPortfolio = lazy(() => import('./PortfolioManager').then(module => ({ default: module.CreatorPortfolio })))
+const CreatorServices = lazy(() => import('./CreatorServices'))
+const ReportDialog = lazy(() => import('./ReportDialog'))
+
+function ScreenLoading() {
+  return <div className="screen-loading" role="status"><span className="button-spinner" aria-hidden="true"/> Loading…</div>
+}
 
 type Job = {
   id: string; poster_id: string; title: string; category: string
@@ -26,6 +45,13 @@ type Profile = {
   avatar_url: string | null; bio: string | null; specialties: string[] | null
   services: string[] | null; profile_visibility: string; availability: 'available' | 'limited' | 'unavailable'
 }
+async function loadSidebarProfile(userId: string): Promise<Profile | null> {
+  if (!supabase) return null
+  const { data } = await supabase.from('profiles')
+    .select('id, display_name, imvu_username, avatar_url, bio, specialties, services, profile_visibility, availability')
+    .eq('id', userId).maybeSingle()
+  return data ? signProfileAvatar(data as Profile) : null
+}
 const categories = [
   ['all', 'All categories'], ['clothing_fashion', 'Clothing & fashion'], ['accessories', 'Accessories'],
   ['rooms_furniture', 'Rooms & furniture'], ['textures_materials', 'Textures & materials'],
@@ -33,6 +59,31 @@ const categories = [
   ['animation_poses', 'Animation & poses'], ['technical_other', 'Technical & other'],
 ]
 const categoryName = (key: string) => categories.find(([value]) => value === key)?.[1] ?? 'Other'
+async function fetchCreatorRatingSummaries(): Promise<CreatorRatingMap> {
+  if (!supabase) return {}
+  const { data, error: ratingError } = await supabase.rpc('get_creator_rating_summaries')
+  if (ratingError || !data) return {}
+  return Object.fromEntries(data.map((row: { creator_id: string; rating_count: number | string; average_rating: number | string }) => [row.creator_id, {
+    count: Number(row.rating_count),
+    average: Number(row.average_rating),
+  }]))
+}
+async function fetchTopCreators(summaries: CreatorRatingMap, directoryProfiles: Profile[]): Promise<Profile[]> {
+  const ratedIds = Object.entries(summaries)
+    .filter(([, summary]) => summary.count > 0)
+    .sort((a, b) => b[1].count - a[1].count || b[1].average - a[1].average)
+    .map(([id]) => id)
+  const ids = [...new Set([...ratedIds, ...directoryProfiles.map(profile => profile.id)])].slice(0, 3)
+  const known = new Map(directoryProfiles.map(profile => [profile.id, profile]))
+  const missingIds = ids.filter(id => !known.has(id))
+  if (missingIds.length && supabase) {
+    const { data, error: profileError } = await supabase.from('profiles')
+      .select('id, display_name, imvu_username, avatar_url, bio, specialties, services, profile_visibility, availability')
+      .eq('profile_visibility', 'public').in('id', missingIds)
+    if (!profileError && data) for (const profile of await signProfileAvatars(data as Profile[])) known.set(profile.id, profile)
+  }
+  return ids.map(id => known.get(id)).filter((profile): profile is Profile => Boolean(profile))
+}
 const shortDate = (value: string | null) => value ? new Date(value).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) : 'Recently'
 const notificationTimestamp = (value: string) => {
   const timestamp = new Date(value).getTime()
@@ -102,19 +153,23 @@ export default function App() {
   const isPasswordRecovery = new URLSearchParams(window.location.hash.replace(/^#/, '')).get('type') === 'recovery'
   const [authOpen, setAuthOpen] = useState(isPasswordRecovery)
   const [authMode, setAuthMode] = useState<'login' | 'signup' | 'recovery'>(isPasswordRecovery ? 'recovery' : 'signup')
-  const [page, setPage] = useState<'jobs' | 'talent' | 'how' | 'applications' | 'messages' | 'commissions' | 'commission-board' | 'moderation' | 'portfolio' | 'my-jobs'>(() => {
-    const route = window.location.hash.replace(/^#/, '')
+  const [page, setPage] = useState<'home' | 'jobs' | 'talent' | 'how' | 'applications' | 'messages' | 'commissions' | 'commission-board' | 'moderation' | 'portfolio' | 'my-jobs' | 'privacy' | 'terms' | 'copyright'>(() => {
     if (new URLSearchParams(window.location.search).has('commission_invite')) return 'commissions'
-    return route === 'talent' || route === 'how' || route === 'applications' || route === 'messages' || route === 'commissions' || route === 'commission-board' || route === 'moderation' || route === 'portfolio' || route === 'my-jobs' ? route : 'jobs'
+    return legacyPage(window.location.hash) ?? pageFromPath(window.location.pathname) ?? 'home'
   })
   const [jobs, setJobs] = useState<Job[]>([])
   const [profiles, setProfiles] = useState<Profile[]>([])
+  const [ownProfile, setOwnProfile] = useState<Profile | null>(null)
+  const [featuredCreators, setFeaturedCreators] = useState<Profile[]>([])
+  const [ratingSummaries, setRatingSummaries] = useState<CreatorRatingMap>({})
   const [jobsTotal, setJobsTotal] = useState(0)
   const [profilesTotal, setProfilesTotal] = useState(0)
   const [jobsLoadingMore, setJobsLoadingMore] = useState(false)
   const [profilesLoadingMore, setProfilesLoadingMore] = useState(false)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
+  const [profilesError, setProfilesError] = useState(false)
+  const [directoryAttempt, setDirectoryAttempt] = useState(0)
   const [actionError, setActionError] = useState('')
   const [search, setSearch] = useState('')
   const [category, setCategory] = useState('all')
@@ -125,13 +180,19 @@ export default function App() {
   const [reportTarget, setReportTarget] = useState<{ type: 'job' | 'profile' | 'application'; id: string } | null>(null)
   const [applicationCheck, setApplicationCheck] = useState<'idle' | 'checking' | 'eligible' | 'applied' | 'error'>('idle')
   const [existingApplicationId, setExistingApplicationId] = useState<string | null>(null)
-  const [profileMenu, setProfileMenu] = useState(false)
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
+  const [sidebarExpanded, setSidebarExpanded] = useState(false)
   const [profileEditOpen, setProfileEditOpen] = useState(false)
+  const [creatorWelcomeOpen, setCreatorWelcomeOpen] = useState(false)
   const [settingsOpen, setSettingsOpen] = useState(false)
+  const [showUnreadBadges, setShowUnreadBadges] = useState(() => {
+    try { return window.localStorage.getItem('vudesk-unread-badges') !== 'off' } catch { return true }
+  })
   const [theme, setTheme] = useState<'system' | 'light' | 'dark'>(() => {
-    const saved = window.localStorage.getItem('vudesk-theme')
-    return saved === 'light' || saved === 'dark' ? saved : 'system'
+    try {
+      const saved = window.localStorage.getItem('vudesk-theme')
+      return saved === 'light' || saved === 'dark' || saved === 'system' ? saved : 'dark'
+    } catch { return 'dark' }
   })
   const [postOpen, setPostOpen] = useState(false)
   const [applyOpen, setApplyOpen] = useState(false)
@@ -142,7 +203,18 @@ export default function App() {
   const [unreadApplicationCount, setUnreadApplicationCount] = useState(0)
   const [activeApplicationId, setActiveApplicationId] = useState<string | null>(null)
   const [activeConversationId, setActiveConversationId] = useState<string | null>(null)
+  const routeInitialized = useRef(false)
   const pageSize = 10
+
+  useEffect(() => { window.scrollTo(0, 0) }, [page])
+
+  useEffect(() => {
+    const closeDrawerOnResize = () => {
+      if (window.innerWidth >= 768) setMobileMenuOpen(false)
+    }
+    window.addEventListener('resize', closeDrawerOnResize)
+    return () => window.removeEventListener('resize', closeDrawerOnResize)
+  }, [session])
 
   // Dismiss notifications on outside interaction, but keep them open while their own list scrolls.
   useEffect(() => {
@@ -176,14 +248,16 @@ export default function App() {
   useEffect(() => {
     const route = page
     if (new URLSearchParams(window.location.hash.replace(/^#/, '')).get('type') === 'recovery') return
-    if (window.location.hash !== `#${route}`) {
-      window.history.replaceState(null, '', `#${route}`)
+    const path = pagePath(route)
+    if (window.location.pathname !== path || legacyPage(window.location.hash)) {
+      if (routeInitialized.current) window.history.pushState(null, '', path)
+      else window.history.replaceState(null, '', path + window.location.search)
     }
+    if (!checking && window.location.hash) window.history.replaceState(null, '', path + window.location.search)
+    routeInitialized.current = true
     const syncPageFromUrl = () => {
-      const nextRoute = window.location.hash.replace(/^#/, '')
-      if (nextRoute === 'jobs' || nextRoute === 'talent' || nextRoute === 'how' || nextRoute === 'commission-board' || ((nextRoute === 'my-jobs' || nextRoute === 'portfolio' || nextRoute === 'applications' || nextRoute === 'messages' || nextRoute === 'commissions' || nextRoute === 'commission-board' || nextRoute === 'moderation') && session)) {
-        setPage(current => current === nextRoute ? current : nextRoute)
-      }
+      const nextRoute = legacyPage(window.location.hash) ?? pageFromPath(window.location.pathname) ?? 'home'
+      setPage(current => current === nextRoute ? current : nextRoute)
     }
     window.addEventListener('popstate', syncPageFromUrl)
     window.addEventListener('hashchange', syncPageFromUrl)
@@ -191,7 +265,7 @@ export default function App() {
       window.removeEventListener('popstate', syncPageFromUrl)
       window.removeEventListener('hashchange', syncPageFromUrl)
     }
-  }, [page, session])
+  }, [page, checking])
 
   // Apply the saved appearance preference; System follows the device setting.
   useEffect(() => {
@@ -200,7 +274,7 @@ export default function App() {
       const resolved = theme === 'system' ? (media.matches ? 'light' : 'dark') : theme
       document.documentElement.dataset.theme = resolved
       document.documentElement.style.colorScheme = resolved
-      window.localStorage.setItem('vudesk-theme', theme)
+      try { window.localStorage.setItem('vudesk-theme', theme) } catch { /* Storage may be unavailable. */ }
     }
     applyTheme()
     if (theme !== 'system') return
@@ -213,7 +287,7 @@ export default function App() {
   useEffect(() => {
     const body = document.body
     const html = document.documentElement
-    const modalOpen = Boolean(selectedJob || selectedCreator || reportTarget || profileEditOpen || (settingsOpen && session) || postOpen || applyOpen || mobileMenuOpen)
+    const modalOpen = Boolean(selectedJob || selectedCreator || reportTarget || profileEditOpen || creatorWelcomeOpen || (settingsOpen && session) || postOpen || applyOpen || mobileMenuOpen || authOpen)
 
     if (!modalOpen) {
       const lockedTop = body.style.position === 'fixed' ? Math.abs(Number.parseInt(body.style.top || '0', 10)) : window.scrollY
@@ -253,7 +327,16 @@ export default function App() {
       body.style.width = previous.bodyWidth
       window.scrollTo(0, scrollY)
     }
-  }, [selectedJob, selectedCreator, reportTarget, profileEditOpen, settingsOpen, postOpen, applyOpen, mobileMenuOpen, session?.user.id])
+  }, [selectedJob, selectedCreator, reportTarget, profileEditOpen, creatorWelcomeOpen, settingsOpen, postOpen, applyOpen, mobileMenuOpen, authOpen, session?.user.id])
+
+  useEffect(() => {
+    let active = true
+    setOwnProfile(null)
+    if (!session?.user.id || !supabase) return
+    const userId = session.user.id
+    void loadSidebarProfile(userId).then(profile => { if (active) setOwnProfile(profile) })
+    return () => { active = false }
+  }, [session?.user.id])
 
   useEffect(() => {
     if (!session || !supabase) { setIsModerator(false); return }
@@ -266,28 +349,35 @@ export default function App() {
 
   useEffect(() => {
     if (!supabase) { setChecking(false); return }
-    let alive = true
-    supabase.auth.getSession().then(({ data }) => { if (alive) { setSession(data.session); setChecking(false) } })
-    const { data: listener } = supabase.auth.onAuthStateChange((_event, next) => { setSession(next); setChecking(false) })
-    return () => { alive = false; listener.subscription.unsubscribe() }
+    // INITIAL_SESSION is the single source of truth. A separate getSession()
+    // request can resolve late and overwrite a newer auth-state event.
+    const { data: listener } = supabase.auth.onAuthStateChange((_event, next) => {
+      setSession(next)
+      setChecking(false)
+    })
+    return () => listener.subscription.unsubscribe()
   }, [])
 
   useEffect(() => {
     let alive = true
     async function load() {
-      if (!supabase) { setError('VUDesk is not connected to its database yet.'); setLoading(false); return }
+      if (!supabase) { setError('VUDesk is not connected to its database yet.'); setProfilesError(true); setLoading(false); return }
       // Jobs and creator profiles are independent; fetch them together so
       // neither request adds its latency to the other.
       setError('')
-      const [jobsResult, profilesResult] = await Promise.all([
+      setProfilesError(false)
+      setLoading(true)
+      const [jobsResult, profilesResult, ratingsResult] = await Promise.all([
         supabase.from('jobs')
           .select('id, poster_id, title, category, description, requirements, skills, budget_type, budget_min, budget_max, budget_currency, positions_count, status, published_at, created_at', { count: 'exact' })
           .eq('status', 'open').order('created_at', { ascending: false }).order('id', { ascending: true }).range(0, 99),
         supabase.from('profiles')
           .select('id, display_name, imvu_username, avatar_url, bio, specialties, services, profile_visibility, availability', { count: 'exact' })
           .eq('profile_visibility', 'public').order('created_at', { ascending: false }).order('id', { ascending: true }).range(0, 99),
+        fetchCreatorRatingSummaries(),
       ])
       if (!alive) return
+      setRatingSummaries(ratingsResult)
       if (jobsResult.error) {
         setError(jobsResult.error.message)
         setJobs([])
@@ -296,14 +386,23 @@ export default function App() {
         setJobsTotal(jobsResult.count ?? 0)
       }
       if (!profilesResult.error) {
-        setProfiles(await signProfileAvatars((profilesResult.data ?? []) as Profile[]))
+        const profileRows = (profilesResult.data ?? []) as Profile[]
+        const initialProfiles = await signProfileAvatars(profileRows)
+        setProfiles(initialProfiles)
         setProfilesTotal(profilesResult.count ?? 0)
+        const rankedProfiles = await fetchTopCreators(ratingsResult, initialProfiles)
+        if (!alive) return
+        setFeaturedCreators(rankedProfiles)
+      } else {
+        setProfiles([])
+        setFeaturedCreators([])
+        setProfilesError(true)
       }
       setLoading(false)
     }
     void load()
     return () => { alive = false }
-  }, [])
+  }, [directoryAttempt])
 
   useEffect(() => {
     if (!supabase || !profiles.length) return
@@ -505,78 +604,75 @@ export default function App() {
     setProfilesLoadingMore(false)
   }
 
-  function openAuth(mode: 'login' | 'signup' = 'signup') { setAuthMode(mode); setAuthOpen(true); setProfileMenu(false) }
-  if (checking) return <LoadingSplash />
-  if (authOpen) return <AuthScreen onAuthenticated={() => setAuthOpen(false)} initialMode={authMode} onBack={() => setAuthOpen(false)} />
-
-  return <div className="site-shell">
+  function openAuth(mode: 'login' | 'signup' = 'signup') { setAuthMode(mode); setAuthOpen(true) }
+  return <div className={`site-shell workspace-shell${sidebarExpanded ? ' sidebar-expanded' : ''}${page === 'home' ? ' home-shell' : ''}`}>
     {actionError && <div className="app-action-feedback" role="alert"><span>{actionError}</span><button type="button" onClick={() => setActionError('')}>Dismiss</button></div>}
-    <header className="site-header">
-      <a className="wordmark" href="#" aria-label="VUDesk home" onClick={e => { e.preventDefault(); setPage('jobs'); setSearch('') }}><img className="wordmark-dark" src="/assets/image and text colour logo.png" alt="VUDesk" /><img className="wordmark-light wordmark-light-asset" src="/assets/image and text light mode logo.png" alt="VUDesk" /></a>
-      <nav className="main-nav" aria-label="Main navigation">
-        <button className={page === 'jobs' ? 'active' : ''} onClick={() => { setPage('jobs'); setPageNumber(1) }}>Find Jobs</button>
-        <button className={page === 'talent' ? 'active' : ''} onClick={() => { setPage('talent'); setPageNumber(1) }}>Find Creators</button>
-        <button className={page === 'how' ? 'active' : ''} onClick={() => setPage('how')}>Using VUDesk</button>
-        <button className={page === 'commission-board' ? 'active' : ''} onClick={() => setPage('commission-board')}>Commission Board</button>
-        {session && <><button className={page === 'applications' ? 'active' : ''} onClick={() => setPage('applications')}>Applications{unreadApplicationCount > 0 && <span className="nav-count-badge" aria-label={`${unreadApplicationCount} new applications`}>{unreadApplicationCount > 99 ? '99+' : unreadApplicationCount}</span>}</button><button className={page === 'messages' ? 'active' : ''} onClick={() => setPage('messages')}>Messages{unreadMessageCount > 0 && <span className="nav-count-badge" aria-label={`${unreadMessageCount} unread messages`}>{unreadMessageCount > 99 ? '99+' : unreadMessageCount}</span>}</button><button className={page === 'commissions' ? 'active' : ''} onClick={() => setPage('commissions')}>Commissions</button></>}
-      </nav>
-      <div className="header-actions">
-        <button className="post-button" onClick={() => session ? setPostOpen(true) : openAuth()}><Plus size={16}/> Post a Job</button>
-        {session && <div className="notification-wrap">
-          <button className="notification-button" type="button" aria-label="Notifications" aria-expanded={notificationsOpen} onClick={() => setNotificationsOpen(open => !open)}><Bell size={18}/>{!notificationsOpen && notifications.some(item => !item.read_at) && <span className="notification-dot"/>}</button>
-          {notificationsOpen && <div className="notification-menu"><div className="notification-menu-heading">Notifications</div>{notifications.length ? notifications.slice(0,12).map(item => <button className={item.read_at ? 'notification-item' : 'notification-item unread'} key={item.id} onClick={() => void openNotification(item)}><strong>{item.title}</strong><span>{item.body}</span><small title={new Date(item.created_at).toLocaleString()}>{notificationTimestamp(item.created_at)}</small></button>) : <p className="notification-empty">You're all caught up.</p>}</div>}
-        </div>}
-        {session ? <div className="account-wrap">
-          <button className="account-button" onClick={() => setProfileMenu(v => !v)} aria-label="Account menu"><UserRound size={17}/></button>
-          {profileMenu && <div className="account-menu"><span>{session.user.email}</span><button onClick={() => { setPage('my-jobs'); setProfileMenu(false) }}><BriefcaseBusiness size={15}/> My Jobs</button><button onClick={() => { setPage('applications'); setProfileMenu(false) }}><BriefcaseBusiness size={15}/> Applications{unreadApplicationCount > 0 && <span className="account-menu-count">{unreadApplicationCount > 99 ? '99+' : unreadApplicationCount}</span>}</button><button onClick={() => { setPage('messages'); setProfileMenu(false) }}><MessageCircle size={15}/> Messages{unreadMessageCount > 0 && <span className="account-menu-count">{unreadMessageCount > 99 ? '99+' : unreadMessageCount}</span>}</button><button onClick={() => { setPage('commission-board'); setProfileMenu(false) }}><BriefcaseBusiness size={15}/> Commission Board</button><button onClick={() => { setPage('commissions'); setProfileMenu(false) }}><BriefcaseBusiness size={15}/> My Commissions</button><button onClick={() => { setPage('portfolio'); setProfileMenu(false) }}><UserRound size={15}/> My Portfolio</button>{isModerator && <button onClick={() => { setPage('moderation'); setProfileMenu(false) }}><ShieldCheck size={15}/> Moderation</button>}<button onClick={() => { setProfileEditOpen(true); setProfileMenu(false) }}><UserRound size={15}/> Edit profile</button><button onClick={() => { setSettingsOpen(true); setProfileMenu(false) }}><Settings size={15}/> Settings</button><button onClick={() => { void supabase?.auth.signOut(); setProfileMenu(false) }}><LogOut size={15}/> Sign out</button></div>}
-        </div> : <button className="sign-in-button" onClick={() => openAuth('login')}>Sign in</button>}
-        <button className="mobile-menu-toggle" type="button" aria-label="Open navigation menu" aria-expanded={mobileMenuOpen} onClick={() => setMobileMenuOpen(true)}><Menu size={21}/></button>
+    <WorkspaceSidebar page={page} signedIn={Boolean(session)} profile={ownProfile}
+      moderator={isModerator} expanded={sidebarExpanded} mobileOpen={mobileMenuOpen}
+      unreadMessages={showUnreadBadges ? unreadMessageCount : 0} unreadApplications={showUnreadBadges ? unreadApplicationCount : 0}
+      onToggle={() => {
+        if (window.innerWidth < 768) setMobileMenuOpen(true)
+        else setSidebarExpanded(value => !value)
+      }}
+      onClose={() => setMobileMenuOpen(false)}
+      onNavigate={destination => {
+        setPage(destination); setPageNumber(1); setSearch(''); setMobileMenuOpen(false)
+      }}
+      onAction={action => {
+        setMobileMenuOpen(false)
+        if (action === 'login' || action === 'signup') openAuth(action)
+        else if (action === 'post') { if (session) setPostOpen(true); else openAuth('login') }
+        else if (action === 'profile') {
+          if (ownProfile) setSelectedCreator(ownProfile)
+          else if (session) void loadSidebarProfile(session.user.id).then(profile => {
+            if (profile) { setOwnProfile(profile); setSelectedCreator(profile) }
+            else setActionError('Your profile couldn’t be loaded. Please try again.')
+          })
+        }
+        else if (action === 'settings') setSettingsOpen(true)
+        else if (action === 'notifications') setNotificationsOpen(value => !value)
+      }}/>
+    {notificationsOpen && session && <div className="workspace-notifications notification-wrap">
+      <div className="notification-menu">
+        <div className="notification-menu-heading">Notifications</div>
+        {notifications.length ? notifications.slice(0, 12).map(item =>
+          <button className={item.read_at ? 'notification-item' : 'notification-item unread'} key={item.id} onClick={() => { setNotificationsOpen(false); void openNotification(item) }}>
+            <strong>{item.title}</strong><span>{item.body}</span><small>{notificationTimestamp(item.created_at)}</small>
+          </button>) : <p className="notification-empty">You're all caught up.</p>}
       </div>
-    </header>
-    {mobileMenuOpen && <div className="mobile-drawer-backdrop" onClick={() => setMobileMenuOpen(false)}>
-      <aside className="mobile-drawer" role="dialog" aria-modal="true" aria-label="Navigation menu" onClick={event => event.stopPropagation()}>
-        <div className="mobile-drawer-head"><span>Menu</span><button type="button" aria-label="Close menu" onClick={() => setMobileMenuOpen(false)}><X size={21}/></button></div>
-        <nav aria-label="Mobile navigation">
-          <button className={page === 'jobs' ? 'active' : ''} onClick={() => { setPage('jobs'); setPageNumber(1); setMobileMenuOpen(false) }}>Find Jobs <ArrowUpRight size={16}/></button>
-          <button className={page === 'talent' ? 'active' : ''} onClick={() => { setPage('talent'); setPageNumber(1); setMobileMenuOpen(false) }}>Find Creators <ArrowUpRight size={16}/></button>
-          <button className={page === 'how' ? 'active' : ''} onClick={() => { setPage('how'); setMobileMenuOpen(false) }}>Using VUDesk <ArrowUpRight size={16}/></button>
-          <button className={page === 'commission-board' ? 'active' : ''} onClick={() => { setPage('commission-board'); setMobileMenuOpen(false) }}>Commission Board <ArrowUpRight size={16}/></button>
-          {session && <>
-            {isModerator && <button className={page === 'moderation' ? 'active' : ''} onClick={() => { setPage('moderation'); setMobileMenuOpen(false) }}>Moderation <span><ShieldCheck size={16}/></span></button>}
-            <button className={page === 'applications' ? 'active' : ''} onClick={() => { setPage('applications'); setMobileMenuOpen(false) }}>Applications <span className="mobile-nav-message-status">{unreadApplicationCount > 0 && <span className="nav-count-badge">{unreadApplicationCount > 99 ? '99+' : unreadApplicationCount}</span>}<ArrowUpRight size={16}/></span></button>
-            <button className={page === 'messages' ? 'active' : ''} onClick={() => { setPage('messages'); setMobileMenuOpen(false) }}>Messages <span className="mobile-nav-message-status">{unreadMessageCount > 0 && <span className="nav-count-badge">{unreadMessageCount > 99 ? '99+' : unreadMessageCount}</span>}<ArrowUpRight size={16}/></span></button><button className={page === 'commissions' ? 'active' : ''} onClick={() => { setPage('commissions'); setMobileMenuOpen(false) }}>Commissions <ArrowUpRight size={16}/></button>
-          </>}
-        </nav>
-        <div className="mobile-drawer-footer">
-          <button className="post-button" onClick={() => { setMobileMenuOpen(false); session ? setPostOpen(true) : openAuth() }}><Plus size={16}/> Post a Job</button>
-          {session ? <>
-            <button className="mobile-drawer-account" onClick={() => { setMobileMenuOpen(false); setPage('my-jobs') }}><BriefcaseBusiness size={16}/> My Jobs</button>
-            <button className="mobile-drawer-account" onClick={() => { setMobileMenuOpen(false); setPage('portfolio') }}><BriefcaseBusiness size={16}/> My portfolio</button>
-            <button className="mobile-drawer-account" onClick={() => { setMobileMenuOpen(false); setProfileEditOpen(true) }}><UserRound size={16}/> Edit profile</button>
-            <button className="mobile-drawer-account" onClick={() => { setMobileMenuOpen(false); setSettingsOpen(true) }}><Settings size={16}/> Settings</button>
-            <button className="mobile-drawer-account" onClick={() => { setMobileMenuOpen(false); void supabase?.auth.signOut() }}><LogOut size={16}/> Sign out</button>
-          </> : <button className="mobile-drawer-account" onClick={() => { setMobileMenuOpen(false); openAuth('login') }}>Sign in</button>}
-        </div>
-      </aside>
     </div>}
-    <main className={`site-main${page === 'messages' ? ' messages-main' : ''}`}>
-      {page !== 'how' && page !== 'applications' && page !== 'messages' && page !== 'commissions' && page !== 'commission-board' && page !== 'moderation' && page !== 'portfolio' && page !== 'my-jobs' && <section className="page-intro">
-        <div>
+    <main className={`site-main${page === 'messages' ? ' messages-main' : ''}${page === 'home' ? ' home-main' : ''}`}>
+      <Suspense fallback={<ScreenLoading/>}>
+      {(page === 'privacy' || page === 'terms' || page === 'copyright') && <LegalPageView page={page} onBack={() => setPage('home')}/>}
+      {page === 'home' && <LandingPage creators={featuredCreators} ratingSummaries={ratingSummaries} loading={loading} creatorsError={profilesError}
+        onRetry={() => setDirectoryAttempt(value => value + 1)} signedIn={Boolean(session)}
+        onCreators={() => { setSearch(''); setPage('talent') }}
+        onJobs={() => { setSearch(''); setCategory('all'); setPage('jobs') }}
+        onCategory={value => { setSearch(''); setCategory(value); setPage('jobs') }}
+        onCreator={person => setSelectedCreator(featuredCreators.find(profile => profile.id === person.id) ?? profiles.find(profile => profile.id === person.id) ?? null)}
+        onJoin={() => openAuth('signup')}/>}
+      {(page === 'jobs' || page === 'talent') && <section className="page-intro discovery-intro">
+        <div className="discovery-copy">
+          <div className="discovery-kicker"><span aria-hidden="true"/>{page === 'jobs' ? 'Creative opportunities' : 'Creator directory'}</div>
           <h1>{page === 'jobs' ? 'Find your next opportunity.' : 'Find the right creative.'}</h1>
           <p>{page === 'jobs' ? 'Discover creative opportunities from across the IMVU community.' : 'Discover IMVU creators, explore their work and find the right person for your project.'}</p>
+          <div className="discovery-count"><span aria-hidden="true"/>{loading ? 'Loading directory' : `${page === 'jobs' ? filteredJobs.length : talent.length} ${page === 'jobs' ? 'matching opportunities' : 'matching profiles'}`}</div>
         </div>
-        <div className="intro-stat"><strong>{page === 'jobs' ? filteredJobs.length : talent.length}</strong><span>{page === 'jobs' ? 'open opportunities' : 'public profiles'}</span></div>
+        <DiscoveryGuide creators={page === 'talent'} onNavigate={() => {
+          setSearch(''); setCategory('all'); setPageNumber(1)
+          setPage(page === 'talent' ? 'jobs' : 'talent')
+        }}/>
       </section>}
 
-      {page !== 'how' && page !== 'applications' && page !== 'messages' && page !== 'commissions' && page !== 'commission-board' && page !== 'moderation' && page !== 'portfolio' && page !== 'my-jobs' && <section className="search-panel">
+      {(page === 'jobs' || page === 'talent') && <section className="search-panel">
         <div className="search-input-wrap"><Search size={18}/><input value={search} onChange={e => { setSearch(e.target.value); setPageNumber(1) }} placeholder={page === 'jobs' ? 'Search jobs, skills or keywords' : 'Search names, usernames or skills'} /></div>
         {page === 'jobs' && <>
           <button className="mobile-filter-toggle" type="button" aria-expanded={mobileFiltersOpen} onClick={() => setMobileFiltersOpen(open => !open)}>
             <SlidersHorizontal size={16}/>{mobileFiltersOpen ? 'Hide filters' : 'Filters'}
           </button>
           <div className={`filter-row${mobileFiltersOpen ? ' mobile-filters-open' : ''}`}>
-            <label><SlidersHorizontal size={15}/><ThemedSelect value={category} onChange={value => { setCategory(value); setPageNumber(1) }} options={categories.map(([value, label]) => ({ value, label }))}/></label>
-            <label><ThemedSelect value={sort} onChange={setSort} options={[{value:"newest",label:"Newest first"},{value:"oldest",label:"Oldest first"}]}/></label>
+            <label><SlidersHorizontal size={15}/><ThemedSelect ariaLabel="Job category" value={category} onChange={value => { setCategory(value); setPageNumber(1) }} options={categories.map(([value, label]) => ({ value, label }))}/></label>
+            <label><ThemedSelect ariaLabel="Sort jobs" value={sort} onChange={setSort} options={[{value:"newest",label:"Newest first"},{value:"oldest",label:"Oldest first"}]}/></label>
           </div>
         </>}
       </section>}
@@ -592,7 +688,7 @@ export default function App() {
         <div className="how-cta"><button className="post-button" onClick={() => setPage('jobs')}>Browse jobs <ArrowUpRight size={16}/></button><button className="outline-button" onClick={() => setPage('talent')}>Find creators</button></div>
       </section> : page === 'applications' && session ? <ApplicationsDashboard userId={session.user.id} selectedApplicationId={activeApplicationId} onMessageApplication={async (applicationId) => { if (!supabase) return; const { data, error: startError } = await supabase.rpc('start_application_conversation', { p_application_id: applicationId }); if (startError || !data) { console.error('start_application_conversation failed', startError); setActionError(startError?.message || 'The database did not return a conversation. Please try again.'); return; } setActiveConversationId(String(data)); setPage('messages'); }} onReportApplication={applicationId => setReportTarget({ type: 'application', id: applicationId })} /> : page === 'jobs' ? <section className="results-section jobs-results-section">
         <div className="results-heading"><div><h2>Current opportunities</h2><span>{filteredJobs.length} {filteredJobs.length === 1 ? 'listing' : 'listings'}</span></div><button className="text-link" onClick={() => { setSearch(''); setCategory('all'); setSort('newest') }}>Clear filters</button></div>
-        {loading ? <div className="empty-results">Loading opportunities…</div> : error ? <div className="empty-results error-state">{error}</div> : visibleJobs.length === 0 ? <div className="empty-results"><BriefcaseBusiness size={24}/><strong>No opportunities found</strong><span>Try changing your search or filters.</span></div> :
+        {loading ? <div className="empty-results" role="status">Loading opportunities…</div> : error ? <div className="empty-results error-state" role="status"><strong>Jobs couldn’t load.</strong><button className="outline-button" onClick={() => setDirectoryAttempt(value => value + 1)}>Try again</button></div> : visibleJobs.length === 0 ? <div className="empty-results"><BriefcaseBusiness size={24}/><strong>No opportunities found</strong><span>Try changing your search or filters.</span></div> :
           <div className="job-list">{visibleJobs.map(job => {
             const poster = profileMap.get(job.poster_id)
             return <article className="job-row" key={job.id}>
@@ -605,19 +701,32 @@ export default function App() {
           })}</div>}
         {!loading && !error && filteredJobs.length > pageSize && <div className="pagination"><span>Page {pageNumber} of {totalPages}</span><div><button disabled={pageNumber === 1} onClick={() => setPageNumber(v => v - 1)}><ChevronLeft size={16}/></button><button disabled={pageNumber === totalPages} onClick={() => setPageNumber(v => v + 1)}><ChevronRight size={16}/></button></div></div>}
         {!loading && !error && jobs.length < jobsTotal && <div className="pagination"><span>Showing {jobs.length} of {jobsTotal} open listings</span><button type="button" disabled={jobsLoadingMore} onClick={() => void loadMoreJobs()}>{jobsLoadingMore ? 'Loading…' : 'Load more jobs'}</button></div>}
-      </section> : <section className="results-section">
+        </section> : page === 'talent' ? <section className="results-section">
         <div className="results-heading"><div><h2>Creator profiles</h2><span>{talent.length} public profiles</span></div></div>
-        {loading ? <div className="empty-results">Loading profiles…</div> : <div className="talent-list">{talent.map(person => <article className="talent-row" key={person.id} role="button" tabIndex={0} onClick={() => setSelectedCreator(person)} onKeyDown={event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); setSelectedCreator(person) } }}>
-          <div className={`talent-avatar availability-${person.availability || 'available'}`} title={person.availability === 'limited' ? 'Limited availability' : person.availability === 'unavailable' ? 'Unavailable' : 'Available'} aria-label={`Availability: ${person.availability || 'available'}`}>{person.avatar_url ? <img src={person.avatar_url} alt=""/> : (person.display_name || 'U').slice(0,1).toUpperCase()}<span className="availability-indicator" aria-hidden="true"/></div>
-          <div className="talent-info"><h3>{person.display_name || 'IMVU member'} <span>@{person.imvu_username || 'username'}</span></h3><p>{person.bio || 'No bio added yet.'}</p><div className="skill-tags">{(person.specialties ?? []).slice(0,4).map(skill => <span key={skill}>{skill}</span>)}</div></div>
-        </article>)}</div>}
+        {loading ? <div className="empty-results" role="status">Loading profiles…</div> : profilesError ? <div className="empty-results" role="status">Creator profiles couldn’t load. <button className="outline-button" onClick={() => setDirectoryAttempt(value => value + 1)}>Try again</button></div> : !talent.length ? <div className="empty-results">No profiles match your search.</div> : <CreatorCardGrid creators={talent} ratingSummaries={ratingSummaries} onOpen={setSelectedCreator}/>}
         {!loading && profiles.length < profilesTotal && <div className="pagination"><span>Showing {profiles.length} of {profilesTotal} public profiles</span><button type="button" disabled={profilesLoadingMore} onClick={() => void loadMoreProfiles()}>{profilesLoadingMore ? 'Loading…' : 'Load more creators'}</button></div>}
-      </section>}
-      {page === 'jobs' && talent.length > 0 && <section className="results-section talent-preview-section"><div className="results-heading"><div><h2>Discover creators</h2><span>Discover creators from IMVU</span></div><button className="text-link" onClick={() => setPage('talent')}>View all creators</button></div><div className="talent-list">{talent.slice(0,5).map(person => <article className="talent-row" key={person.id} role="button" tabIndex={0} onClick={() => setSelectedCreator(person)} onKeyDown={event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); setSelectedCreator(person) } }}><div className={`talent-avatar availability-${person.availability || 'available'}`} title={person.availability === 'limited' ? 'Limited availability' : person.availability === 'unavailable' ? 'Unavailable' : 'Available'} aria-label={`Availability: ${person.availability || 'available'}`}>{person.avatar_url ? <img src={person.avatar_url} alt=""/> : (person.display_name || 'U').slice(0,1).toUpperCase()}<span className="availability-indicator" aria-hidden="true"/></div><div className="talent-info"><h3>{person.display_name || 'IMVU member'} <span>@{person.imvu_username || 'username'}</span></h3><p>{person.bio || 'No bio added yet.'}</p><div className="skill-tags">{(person.specialties ?? []).slice(0,4).map(skill => <span key={skill}>{skill}</span>)}</div></div></article>)}</div></section>}
-      {page !== 'messages' && page !== 'commissions' && <footer className="site-footer"><span>VUDesk is an independent platform and is not affiliated with IMVU.</span><span>Find the work. Find your people.</span></footer>}
+      </section> : null}
+      {page === 'jobs' && talent.length > 0 && <section className="results-section talent-preview-section"><div className="results-heading"><div><h2>Discover creators</h2><span>Discover creators from IMVU</span></div><button className="text-link" onClick={() => setPage('talent')}>View all creators</button></div><CreatorCardGrid creators={talent.slice(0, 3)} ratingSummaries={ratingSummaries} onOpen={setSelectedCreator}/></section>}
+      </Suspense>
     </main>
+    {page !== 'messages' && page !== 'commissions' && <SiteFooter onNavigate={destination => {
+      setPage(destination); setPageNumber(1); setSearch('')
+    }}/>}
 
-    {selectedCreator && <CreatorProfileModal profile={selectedCreator} jobs={jobs.filter(job => job.poster_id === selectedCreator.id && job.status === 'open')} onClose={() => setSelectedCreator(null)} onOpenJob={job => { setSelectedCreator(null); setSelectedJob(job) }} onReport={() => setReportTarget({ type: 'profile', id: selectedCreator.id })} canReport={Boolean(session && session.user.id !== selectedCreator.id)}/>}
+    {selectedCreator && <CreatorProfileModal profile={selectedCreator} jobs={jobs.filter(job => job.poster_id === selectedCreator.id && job.status === 'open')}
+      onEditProfile={session?.user.id === selectedCreator.id ? () => { setSelectedCreator(null); setProfileEditOpen(true) } : undefined}
+      ratingSummary={ratingSummaries[selectedCreator.id]} raterId={session?.user.id ?? null}
+      onRequireSignIn={() => openAuth('login')} onMessage={async creatorId => {
+        if (!session) { openAuth('login'); return }
+        if (!supabase) { setActionError('Messaging is unavailable right now. Please try again.'); return }
+        const { data, error: startError } = await supabase.rpc('start_direct_conversation', { p_recipient_id: creatorId })
+        if (startError || !data) { setActionError(startError?.message || 'Could not start this conversation. Please try again.'); return }
+        setActiveConversationId(String(data))
+        setSelectedCreator(null)
+        setPage('messages')
+      }} onRatingSaved={() => { void fetchCreatorRatingSummaries().then(async summaries => { setRatingSummaries(summaries); setFeaturedCreators(await fetchTopCreators(summaries, profiles)) }) }}
+      onClose={() => setSelectedCreator(null)} onOpenJob={job => { setSelectedCreator(null); setSelectedJob(job) }}
+      onReport={() => setReportTarget({ type: 'profile', id: selectedCreator.id })} canReport={Boolean(session && session.user.id !== selectedCreator.id)}/>}
     {selectedJob && <div className="detail-backdrop" onMouseDown={e => { if (e.target === e.currentTarget) setSelectedJob(null) }}>
       <section className="job-detail job-detail-redesign" role="dialog" aria-modal="true" aria-labelledby="job-detail-title">
         <div className="job-detail-topline">
@@ -628,7 +737,7 @@ export default function App() {
         {(() => {
           const poster = profileMap.get(selectedJob.poster_id)
           return <button className="detail-poster-card" onClick={() => { if (poster) { setSelectedJob(null); setSelectedCreator(poster) } }} disabled={!poster} aria-label={poster ? `View ${poster.display_name || poster.imvu_username || 'job poster'} profile` : undefined}>
-            <span className="detail-poster-avatar">{poster?.avatar_url ? <img src={poster.avatar_url} alt=""/> : (poster?.display_name || 'I').slice(0,1).toUpperCase()}</span>
+            <span className="detail-poster-avatar">{poster?.avatar_url ? <img src={poster.avatar_url} alt=""/> : <DefaultAvatar seed={poster?.id ?? 'poster'}/>}</span>
             <span className="detail-poster-identity"><strong>{poster?.display_name || 'IMVU member'}</strong><small>@{poster?.imvu_username || 'username'}</small></span>
             <span className="detail-poster-date">Posted {shortDate(selectedJob.published_at ?? selectedJob.created_at)}</span>
             {poster && <ArrowUpRight size={15} className="detail-poster-arrow"/>}
@@ -650,11 +759,34 @@ export default function App() {
         </div>
       </section>
     </div>}
-    {settingsOpen && session && <SettingsModal userId={session.user.id} theme={theme} onThemeChange={setTheme} onVisibilityChanged={visibility => setProfiles(current => current.map(profile => profile.id === session.user.id ? { ...profile, profile_visibility: visibility } : profile).filter(profile => profile.profile_visibility !== 'hidden'))} onDeleted={() => { setProfiles(current => current.filter(profile => profile.id !== session.user.id)); setSettingsOpen(false); setProfileMenu(false); setMobileMenuOpen(false); setSelectedCreator(null); setSelectedJob(null); }} onClose={() => setSettingsOpen(false)} />}
-    {profileEditOpen && session && <ProfileEditorModal userId={session.user.id} onClose={() => { setProfileEditOpen(false); setProfileMenu(false) }} onSaved={profile => { setProfiles(current => [...current.filter(item => item.id !== profile.id), profile]); setProfileEditOpen(false); setProfileMenu(false) }} />}
+    {settingsOpen && session && <SettingsModal showUnreadBadges={showUnreadBadges} onBadgesChange={value => { setShowUnreadBadges(value); try { window.localStorage.setItem('vudesk-unread-badges', value ? 'on' : 'off') } catch { /* Storage may be unavailable. */ } }} userId={session.user.id} onSignOut={() => { setSettingsOpen(false); void supabase?.auth.signOut({ scope: 'local' }) }} theme={theme} onThemeChange={setTheme} onVisibilityChanged={visibility => { setOwnProfile(current => current ? { ...current, profile_visibility: visibility } : current); setProfiles(current => current.map(profile => profile.id === session.user.id ? { ...profile, profile_visibility: visibility } : profile).filter(profile => profile.profile_visibility !== 'hidden')); setFeaturedCreators(current => current.map(profile => profile.id === session.user.id ? { ...profile, profile_visibility: visibility } : profile).filter(profile => profile.profile_visibility !== 'hidden')) }} onDeleted={() => { setProfiles(current => current.filter(profile => profile.id !== session.user.id)); setFeaturedCreators(current => current.filter(profile => profile.id !== session.user.id)); setSettingsOpen(false); setMobileMenuOpen(false); setSelectedCreator(null); setSelectedJob(null); }} onClose={() => setSettingsOpen(false)} />}
+    {creatorWelcomeOpen && session && <CreatorWelcome onClose={() => setCreatorWelcomeOpen(false)}
+      onEditProfile={() => { setCreatorWelcomeOpen(false); setProfileEditOpen(true) }}
+      onAddWork={() => { setCreatorWelcomeOpen(false); setPage('portfolio') }}
+      onListService={() => { setCreatorWelcomeOpen(false); setPage('commission-board') }}
+      onFindCreators={() => { setCreatorWelcomeOpen(false); setSearch(''); setPage('talent') }}
+      onPostJob={() => { setCreatorWelcomeOpen(false); setPage('jobs'); setPostOpen(true) }} />}
+    {profileEditOpen && session && <ProfileEditorModal userId={session.user.id} onClose={() => { setProfileEditOpen(false) }} onSaved={profile => { setOwnProfile(profile); setProfiles(current => [...current.filter(item => item.id !== profile.id), profile]); setFeaturedCreators(current => current.map(item => item.id === profile.id ? profile : item)); setProfileEditOpen(false) }} />}
     {postOpen && <PostJobModal onClose={() => setPostOpen(false)} onCreated={job => { setJobs(current => [job, ...current]); setPostOpen(false); setSelectedJob(job) }} userId={session!.user.id} />}
     {applyOpen && selectedJob && session && <ApplyModal job={selectedJob} userId={session.user.id} onClose={() => setApplyOpen(false)} onSubmitted={() => { setApplyOpen(false); setSelectedJob(null) }}/>}
     {reportTarget && session && <ReportDialog reporterId={session.user.id} targetType={reportTarget.type} targetId={reportTarget.id} onClose={() => setReportTarget(null)}/>}
+    <AccountDrawerPresence open={authOpen} onClose={() => setAuthOpen(false)}>
+      <aside className="auth-drawer" role="dialog" aria-modal="true" aria-label="Account access" onClick={event => event.stopPropagation()}>
+        <div className="auth-drawer-top"><VUMark/>
+          <button type="button" className="auth-drawer-close" aria-label="Close account drawer" onClick={() => setAuthOpen(false)}><X size={20}/></button>
+        </div>
+        <AuthScreen key={authMode} onAuthenticated={authenticatedMode => {
+          if (authenticatedMode === 'recovery') window.history.replaceState(null, '', pagePath(page))
+          setAuthOpen(false)
+          let firstSignIn = false
+          try {
+            firstSignIn = authenticatedMode === 'signup' || window.sessionStorage.getItem('vudesk-pending-first-signin') === '1'
+            if (firstSignIn) window.sessionStorage.removeItem('vudesk-pending-first-signin')
+          } catch { firstSignIn = authenticatedMode === 'signup' }
+          if (firstSignIn) setCreatorWelcomeOpen(true)
+        }} initialMode={authMode} onBack={() => setAuthOpen(false)} drawer/>
+      </aside>
+    </AccountDrawerPresence>
   </div>
 }
 
@@ -732,26 +864,44 @@ function MyJobs({ userId }: { userId: string }) {
 
 
 
-function CreatorProfileModal({ profile, jobs, onClose, onOpenJob, onReport, canReport }: { profile: Profile; jobs: Job[]; onClose: () => void; onOpenJob: (job: Job) => void; onReport: () => void; canReport: boolean }) {
+function CreatorProfileModal({ profile, jobs, ratingSummary, raterId, onRequireSignIn, onMessage, onRatingSaved, onClose, onOpenJob, onReport, canReport, onEditProfile }: {
+  profile: Profile; jobs: Job[]; ratingSummary?: CreatorRatingMap[string]; raterId: string | null
+  onRequireSignIn: () => void; onMessage: (creatorId: string) => void; onRatingSaved: () => void; onClose: () => void
+  onOpenJob: (job: Job) => void; onReport: () => void; canReport: boolean
+  onEditProfile?: () => void
+}) {
   const availability = profile.availability ?? 'available'
   const availabilityLabel = availability === 'limited' ? 'Limited availability' : availability === 'unavailable' ? 'Unavailable' : 'Available'
   return <div className="detail-backdrop creator-profile-backdrop" onMouseDown={event => { if (event.target === event.currentTarget) onClose() }}>
     <section className="creator-profile-modal" role="dialog" aria-modal="true" aria-labelledby="creator-profile-name">
       <button className="detail-close" type="button" onClick={onClose} aria-label="Close creator profile"><X size={18}/></button>
       <div className="creator-profile-heading">
-        <div className={`creator-profile-avatar availability-${availability}`}>{profile.avatar_url ? <img src={profile.avatar_url} alt=""/> : (profile.display_name || 'U').slice(0,1).toUpperCase()}</div>
-        <div className="creator-profile-identity"><h2 id="creator-profile-name">{profile.display_name || 'IMVU member'}</h2><span className="creator-profile-username">@{profile.imvu_username || 'username'}</span><span className={`creator-profile-availability availability-${availability}`}>{availabilityLabel}</span></div>
+        <div className={`creator-profile-avatar availability-${availability}`}>{profile.avatar_url ? <img src={profile.avatar_url} alt=""/> : <DefaultAvatar seed={profile.id}/>}</div>
+        <div className="creator-profile-identity"><h2 id="creator-profile-name">{profile.display_name || 'IMVU member'}</h2><span className="creator-profile-username">@{profile.imvu_username || 'username'}</span><span className={`creator-profile-availability availability-${availability}`}>{availabilityLabel}</span>
+          {onEditProfile && <div className="creator-profile-header-actions">
+            <button type="button" className="post-button" onClick={onEditProfile}>Edit profile</button>
+            <button type="button" className="outline-button" onClick={onClose}>Close profile</button>
+          </div>}
+        </div>
       </div>
       <div className="creator-profile-body">
-        <section className="creator-profile-section"><h3>About</h3><p>{profile.bio?.trim() || 'This creator has not added a bio yet.'}</p></section>
+        <section className="creator-profile-section creator-profile-bio"><h3>Bio</h3><p>{profile.bio?.trim() || 'No bio added yet.'}</p></section>
+        <CreatorPortfolio userId={profile.id}/>
+        <CreatorServices creatorId={profile.id} userId={raterId} onSignIn={onRequireSignIn}/>
+        <div className="creator-profile-details">
+        <section className="creator-profile-section creator-rating-section">
+          <CreatorRatingDisplay summary={ratingSummary}/>
+          <CreatorRatingControl creatorId={profile.id} creatorName={profile.display_name || 'this creator'}
+            raterId={raterId} isOwnProfile={raterId === profile.id} onRequireSignIn={onRequireSignIn} onSaved={onRatingSaved}/>
+        </section>
         {(profile.specialties?.length ?? 0) > 0 && <section className="creator-profile-section"><h3>Specialties</h3><div className="skill-tags">{profile.specialties!.map(item => <span key={item}>{item}</span>)}</div></section>}
         {(profile.services?.length ?? 0) > 0 && <section className="creator-profile-section"><h3>Services</h3><div className="skill-tags">{profile.services!.map(item => <span key={item}>{item}</span>)}</div></section>}
-        <CreatorPortfolio userId={profile.id}/>
+        </div>
         <section className="creator-profile-section creator-profile-jobs"><div className="creator-profile-jobs-heading"><h3>Open opportunities</h3><span>{jobs.length}</span></div>
           {jobs.length ? jobs.map(job => <button type="button" className="creator-profile-job" key={job.id} onClick={() => onOpenJob(job)}><span><strong>{job.title}</strong><small>{categoryName(job.category)}</small></span><span className="creator-profile-job-budget">{money(job)} <ArrowUpRight size={14}/></span></button>) : <p className="creator-profile-muted">No open job listings from this creator.</p>}
         </section>
       </div>
-      <div className="creator-profile-foot"><span>Public VUDesk profile</span><div>{canReport && <button type="button" className="outline-button" onClick={onReport}>Report profile</button>}<button type="button" className="outline-button" onClick={onClose}>Close profile</button></div></div>
+      {!onEditProfile && <div className="creator-profile-foot"><div>{canReport && <button type="button" className="outline-button" onClick={onReport}>Report profile</button>}{raterId !== profile.id && <button type="button" className="post-button" onClick={() => raterId ? onMessage(profile.id) : onRequireSignIn()}><MessageCircle size={15}/> Message</button>}<button type="button" className="outline-button" onClick={onClose}>Close profile</button></div></div>}
     </section>
   </div>
 }
@@ -922,11 +1072,12 @@ function ProfileEditorModal({ userId, onClose, onSaved }: { userId: string; onCl
 }
 
 
-function SettingsModal({ userId, theme, onThemeChange, onVisibilityChanged, onDeleted, onClose }: { userId: string; theme: 'system' | 'light' | 'dark'; onThemeChange: (value: 'system' | 'light' | 'dark') => void; onVisibilityChanged: (value: string) => void; onDeleted: () => void; onClose: () => void }) {
+function SettingsModal({ userId, theme, onThemeChange, onVisibilityChanged, onDeleted, onClose, onSignOut, showUnreadBadges, onBadgesChange }: { userId: string; theme: 'system' | 'light' | 'dark'; onThemeChange: (value: 'system' | 'light' | 'dark') => void; onVisibilityChanged: (value: string) => void; onDeleted: () => void; onClose: () => void; onSignOut: () => void; showUnreadBadges: boolean; onBadgesChange: (value: boolean) => void }) {
   const [visibility, setVisibility] = useState('public')
   const [busy, setBusy] = useState(true)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
+  const [notice, setNotice] = useState('')
 
   useEffect(() => {
     let alive = true
@@ -942,29 +1093,47 @@ function SettingsModal({ userId, theme, onThemeChange, onVisibilityChanged, onDe
     return () => { alive = false }
   }, [userId])
 
-  async function save(event: FormEvent) {
-    event.preventDefault()
-    if (!supabase) return
+  async function saveVisibility(next: string) {
+    if (!supabase || saving || next === visibility) return
+    const previous = visibility
+    setVisibility(next)
     setSaving(true)
     setError('')
-    const { error: saveError } = await supabase.from('profiles').update({ profile_visibility: visibility }).eq('id', userId)
-    if (saveError) { setError(saveError.message); setSaving(false); return }
-    onVisibilityChanged(visibility)
-    onClose()
+    setNotice('')
+    const { error: saveError } = await supabase.from('profiles').update({ profile_visibility: next }).eq('id', userId)
+    setSaving(false)
+    if (saveError) { setVisibility(previous); setError('Couldn’t save profile visibility. Please try again.'); return }
+    onVisibilityChanged(next)
+    setNotice('Profile visibility saved.')
   }
 
   return <div className="detail-backdrop" onMouseDown={event => { if (event.target === event.currentTarget) onClose() }}>
-    <section className="post-modal" role="dialog" aria-modal="true" aria-labelledby="settings-title">
+    <section className="post-modal settings-modal" role="dialog" aria-modal="true" aria-labelledby="settings-title">
       <div className="modal-top"><div><h2 id="settings-title">Settings</h2></div><button className="detail-close" onClick={onClose} aria-label="Close"><X size={18}/></button></div>
-      <div className="settings-theme-field"><label>Appearance <span className="optional">Choose how VUDesk looks on this device.</span><ThemedSelect value={theme} onChange={value => onThemeChange(value as 'system' | 'light' | 'dark')} options={[{value:'system',label:'System'},{value:'light',label:'Light'},{value:'dark',label:'Dark'}]}/></label></div>
-      {busy ? <p className="profile-editor-note">Loading settings…</p> : <form onSubmit={save}>
-        <label>Profile visibility <span className="optional">Control whether your profile appears in the public creator directory.</span>
-          <ThemedSelect value={visibility} onChange={setVisibility} options={[{value:'public',label:'Public in creator directory'},{value:'hidden',label:'Hidden from directory'}]}/>
+      <div className="settings-appearance"><h3>Appearance</h3><p>Choose how VUDesk looks on this device.</p>
+        <div className="settings-theme-options" role="group" aria-label="Appearance">
+          {([{ value: 'system', label: 'System', icon: Monitor }, { value: 'light', label: 'Light', icon: Sun }, { value: 'dark', label: 'Dark', icon: Moon }] as const).map(({ value, label, icon: Icon }) =>
+            <button type="button" key={value} aria-pressed={theme === value} onClick={() => onThemeChange(value)}><Icon size={18}/>{label}</button>)}
+        </div>
+      </div>
+      {busy ? <p className="profile-editor-note">Loading settings…</p> : <div className="settings-visibility">
+        <h3>Privacy</h3>
+        <label>Profile visibility <span className="optional">Choose whether people can find your profile in the creator directory.</span>
+          <ThemedSelect value={visibility} disabled={saving} onChange={value => void saveVisibility(value)} options={[{value:'public',label:'Public in creator directory'},{value:'hidden',label:'Hidden from directory'}]}/>
         </label>
         <p className="profile-editor-note">Hiding your profile removes it from creator discovery. It does not delete your account or profile information.</p>
-        {error && <p className="form-error">{error}</p>}
-        <div className="post-modal-foot"><span/><button className="post-button" disabled={saving}>{saving ? 'Saving…' : 'Save settings'}</button></div>
-      </form>}
+        {saving && <p role="status">Saving…</p>}
+        {notice && <p className="settings-save-notice" role="status">{notice}</p>}
+      </div>}
+      {error && <p className="form-error" role="alert">{error}</p>}
+      <div className="settings-notification-preferences">
+        <h3>Notifications</h3>
+        <button type="button" className="settings-switch-row" role="switch" aria-checked={showUnreadBadges} onClick={() => onBadgesChange(!showUnreadBadges)}>
+          <span><strong>Unread badges</strong><small>Show counts beside Messages and Applications on this device.</small></span>
+          <span className="settings-switch-track" aria-hidden="true"/>
+        </button>
+      </div>
+      <div className="settings-session"><h3>Account</h3><button type="button" className="outline-button" onClick={onSignOut}><LogOut size={16}/> Sign out</button></div>
       <AccountDeletionSection userId={userId} onDeleted={onDeleted}/>
     </section>
   </div>
@@ -1089,6 +1258,9 @@ function PostJobModal({ onClose, onCreated, userId, initialJob, onUpdated }: { o
 
 function ApplyModal({ job, userId, onClose, onSubmitted }: { job: Job; userId: string; onClose: () => void; onSubmitted: () => void }) {
   const [introduction, setIntroduction] = useState('')
+  const [messageError, setMessageError] = useState(false)
+  const [messageShake, setMessageShake] = useState(false)
+  const messageRef = useRef<HTMLTextAreaElement>(null)
   const [links, setLinks] = useState([{ label: '', url: '' }])
   const [imageFiles, setImageFiles] = useState<File[]>([])
   const imagePreviews = useMemo(() => imageFiles.map(file => ({ file, url: URL.createObjectURL(file) })), [imageFiles])
@@ -1135,6 +1307,14 @@ function ApplyModal({ job, userId, onClose, onSubmitted }: { job: Job; userId: s
   }
   async function submit(event: FormEvent) {
     event.preventDefault()
+    if (!introduction.trim()) {
+      setMessageError(true)
+      setMessageShake(true)
+      messageRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+      window.setTimeout(() => messageRef.current?.focus(), 250)
+      window.setTimeout(() => setMessageShake(false), 520)
+      return
+    }
     if (job.poster_id === userId) { setError('You cannot apply to your own job listing.'); return }
     if (existingApplication) { setError("You've already applied to this listing. You can't apply again unless your previous application is withdrawn."); return }
     if (!supabase) { setError('Database connection is unavailable.'); return }
@@ -1223,7 +1403,8 @@ function ApplyModal({ job, userId, onClose, onSubmitted }: { job: Job; userId: s
         {existingApplication && <p className="form-error" role="status">You've already applied to this listing. You can't apply again unless your previous application is withdrawn.</p>}
         <form onSubmit={submit}>
           <div className="apply-section-heading"><span>01</span><div><strong>Your message</strong><small>Tell the poster why you're right for this job.</small></div></div>
-          <label>Cover letter <span className="optional">50–1,000 characters</span><textarea className="apply-cover-letter" value={introduction} onChange={event => setIntroduction(event.target.value)} minLength={50} maxLength={1000} rows={7} required placeholder="Hi! I'm interested in this project because… Share relevant experience, skills and how you'd approach the work."/></label>
+          <label>Cover letter <span className="optional">Required · up to 1,000 characters</span><textarea ref={messageRef} className={`apply-cover-letter${messageError ? ' apply-field-invalid' : ''}${messageShake ? ' apply-field-shake' : ''}`} value={introduction} onChange={event => { setIntroduction(event.target.value); if (event.target.value.trim()) setMessageError(false) }} minLength={1} maxLength={1000} rows={7} aria-invalid={messageError} aria-describedby={messageError ? 'apply-message-error' : undefined} placeholder="Tell the job poster why you're interested and what you can bring to the project."/>{messageError && <span className="apply-field-error" id="apply-message-error" role="alert">Add a message before submitting your application.</span>}</label>
+          <div className="apply-character-count" aria-live="polite">{1000 - introduction.length} characters left</div>
           <div className="apply-section-heading"><span>02</span><div><strong>Show your work</strong><small>Optional · Upload up to 5 images, with links as an extra option.</small></div></div>
           <div className="apply-work-upload">
             <div className="apply-image-grid">
@@ -1252,7 +1433,7 @@ function ApplyModal({ job, userId, onClose, onSubmitted }: { job: Job; userId: s
           </div>
           <div className="apply-timing-note"><strong>Discuss the timeline later.</strong><span>Start dates, deadlines and availability are best agreed directly between you and the job poster if they want to move forward.</span></div>
           {error && <p className="form-error">{error}</p>}
-          <div className="post-modal-foot"><p>Your application, images and links are visible only to you and the job poster.</p><button className="post-button" disabled={busy || checkingExistingApplication || existingApplication || introduction.trim().length < 50}>{busy ? 'Submitting…' : checkingExistingApplication ? 'Checking…' : existingApplication ? 'Already applied' : 'Send application'} <ArrowUpRight size={16}/></button></div>
+          <div className="post-modal-foot"><p>Your application, images and links are visible only to you and the job poster.</p><button className="post-button" disabled={busy || checkingExistingApplication || existingApplication}>{busy ? 'Submitting…' : checkingExistingApplication ? 'Checking…' : existingApplication ? 'Already applied' : 'Send application'} <ArrowUpRight size={16}/></button></div>
         </form>
       </>}
     </section>

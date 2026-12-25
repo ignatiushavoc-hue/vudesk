@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
 import { supabase } from './lib/supabase'
 import { signProfileAvatars } from './lib/profileMedia'
-import { ArrowLeft, ArrowRight, ArrowUpRight, BriefcaseBusiness, ExternalLink, Image as ImageIcon, RefreshCw, X, ChevronRight, MessageCircle } from 'lucide-react'
+import { ArrowLeft, ArrowRight, ChevronDown, BriefcaseBusiness, ExternalLink, Image as ImageIcon, RefreshCw, X, MessageCircle } from 'lucide-react'
+import ThemedSelect from './ThemedSelect'
+import DefaultAvatar from './DefaultAvatar'
 
 type PostedJob = { id: string; title: string; category: string; status: string; created_at: string }
 type Application = { id: string; job_id: string; applicant_id: string; introduction: string; status: string; created_at: string }
@@ -18,17 +20,8 @@ const statusLabels: Record<string, string> = {
 }
 const dateLabel = (value: string) => new Date(value).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' })
 function ListingFilter({ value, onChange, jobs }: { value: string; onChange: (value: string) => void; jobs: PostedJob[] }) {
-  const [open, setOpen] = useState(false)
   const options = [{ value: 'all', label: 'All your listings' }, ...jobs.map(job => ({ value: job.id, label: job.title }))]
-  const selected = options.find(option => option.value === value)?.label ?? 'All your listings'
-  return <div className="themed-select applications-listing-filter">
-    <button type="button" className={open ? 'themed-select-trigger open' : 'themed-select-trigger'} aria-haspopup="listbox" aria-expanded={open} onClick={() => setOpen(current => !current)}>
-      <span>{selected}</span><ChevronRight size={14} className={open ? 'select-chevron expanded' : 'select-chevron'}/>
-    </button>
-    {open && <><button type="button" className="select-dismiss" aria-label="Close listing options" onClick={() => setOpen(false)}/><div className="themed-select-menu" role="listbox" aria-label="Filter by listing">
-      {options.map(option => <button type="button" role="option" aria-selected={option.value === value} className={option.value === value ? 'themed-select-option selected' : 'themed-select-option'} key={option.value} onClick={() => { onChange(option.value); setOpen(false) }}>{option.label}</button>)}
-    </div></>}
-  </div>
+  return <div className="applications-listing-filter"><ThemedSelect triggerId="applications-job-filter" value={value} onChange={onChange} options={options} ariaLabel="Filter by listing"/></div>
 }
 
 export default function ApplicationsDashboard({ userId, selectedApplicationId, onMessageApplication, onReportApplication }: { userId: string; selectedApplicationId?: string | null; onMessageApplication: (applicationId: string) => void; onReportApplication: (applicationId: string) => void }) {
@@ -42,6 +35,8 @@ export default function ApplicationsDashboard({ userId, selectedApplicationId, o
   const [receivedHasMore, setReceivedHasMore] = useState(false)
   const [sentHasMore, setSentHasMore] = useState(false)
   const [confirmWithdrawId, setConfirmWithdrawId] = useState<string | null>(null)
+  const [confirmDeclineId, setConfirmDeclineId] = useState<string | null>(null)
+  const [statusNotice, setStatusNotice] = useState('')
   const [withdrawingId, setWithdrawingId] = useState<string | null>(null)
   const receivedLoadRequestRef = useRef(0)
   const sentLoadRequestRef = useRef(0)
@@ -259,7 +254,7 @@ export default function ApplicationsDashboard({ userId, selectedApplicationId, o
       (application.status === 'awaiting_response' && status === 'declined')
     )
     if (!allowed) return
-    setUpdating(true); setError('')
+    setUpdating(true); setError(''); setStatusNotice('')
     const { data, error: updateError } = await supabase.from('job_applications')
       .update({ status })
       .eq('id', application.id)
@@ -273,6 +268,8 @@ export default function ApplicationsDashboard({ userId, selectedApplicationId, o
       void load(true, receivedPage, filter)
     } else {
       setItems(current => current.map(item => item.id === application.id ? { ...item, status } : item))
+      setConfirmDeclineId(null)
+      setStatusNotice(status === 'declined' ? 'Application declined.' : 'Applicant marked as interested.')
     }
     setUpdating(false)
   }
@@ -305,6 +302,7 @@ export default function ApplicationsDashboard({ userId, selectedApplicationId, o
       <button type="button" role="tab" aria-selected={view === 'sent'} className={view === 'sent' ? 'active' : ''} onClick={() => setView('sent')}>Sent <span>{sentCount}</span></button>
     </div>
     {error && <p className="form-error applications-error">{error}</p>}
+    {statusNotice && <p className="application-status-notice" role="status">{statusNotice}</p>}
     {view === 'sent' ? <div className="sent-applications-panel">
       {sentBusy ? <div className="empty-results">Loading your applications…</div> : sentItems.length === 0 ? <div className="applications-empty"><BriefcaseBusiness size={25}/><strong>You haven't applied to a job yet.</strong><span>Applications you send will appear here, along with their latest status.</span></div> :
         <div className="sent-applications-list">{sentItems.map(application => <article className="sent-application-card" key={application.id}>
@@ -319,24 +317,34 @@ export default function ApplicationsDashboard({ userId, selectedApplicationId, o
       <div className="applications-toolbar"><label htmlFor="applications-job-filter">Filter by listing</label><ListingFilter value={filter} onChange={value => { setFilter(value); setReceivedPage(0); void load(false, 0, value) }} jobs={jobs}/><span>{receivedCount} {receivedCount === 1 ? 'application' : 'applications'}</span></div>
       {filtered.length === 0 ? <div className="applications-empty"><BriefcaseBusiness size={25}/><strong>No applications yet.</strong><span>When someone applies to one of your listings, you'll see it here.</span></div> :
         <div className="applications-list">{filtered.map(application => <article className={selectedId === application.id ? 'application-review-card selected' : 'application-review-card'} key={application.id}>
-          <button className="application-review-open" onClick={() => void openApplication(application)}>
-            <div className="application-review-person">{application.applicant?.avatar_url ? <img src={application.applicant.avatar_url} alt=""/> : <span>{(application.applicant?.display_name || 'U').slice(0,1).toUpperCase()}</span>}
+          <button type="button" className="application-review-open" aria-expanded={selectedId === application.id} onClick={() => {
+            setConfirmDeclineId(null)
+            setStatusNotice('')
+            if (selectedId === application.id) setSelectedId(null)
+            else void openApplication(application)
+          }}>
+            <div className="application-review-person">{application.applicant?.avatar_url ? <img src={application.applicant.avatar_url} alt=""/> : <span><DefaultAvatar seed={application.applicant?.id ?? application.applicant_id}/></span>}
               <div><strong>{application.applicant?.display_name || 'IMVU member'}</strong><small>@{application.applicant?.imvu_username || 'username'}</small></div>
             </div>
             <div className="application-review-job"><strong>{application.job.title}</strong><small>{dateLabel(application.created_at)}</small></div>
             <span className={'application-status status-' + application.status}>{statusLabels[application.status] ?? application.status}</span>
-            <ArrowUpRight size={16}/>
+            <ChevronDown className="application-expand-icon" size={20}/>
           </button>
           {selectedId === application.id && <div className="application-review-detail">
-            <div className="application-introduction"><p>{application.introduction}</p></div>
+            <div className="application-introduction"><h3>Cover letter</h3><p>{application.introduction}</p></div>
             {application.images.length > 0 && <div className="application-subsection"><h3><ImageIcon size={15}/> Work samples</h3><div className="application-image-gallery">{application.images.map(image => <button type="button" className="application-image-preview" key={image.id} onClick={() => { setLightboxImages(application.images); setLightboxIndex(application.images.findIndex(item => item.id === image.id)); setLightboxMotion('next') }}><img src={image.url} alt="Work sample"/></button>)}</div><small>Private images · temporary access links</small></div>}
             {application.links.length > 0 && <div className="application-subsection"><h3>Portfolio & external links</h3><div className="application-link-list">{application.links.map(link => <a href={link.url} target="_blank" rel="noreferrer" key={link.id}>{link.label || (link.link_type === 'portfolio' ? 'Portfolio' : 'External link')} <ExternalLink size={13}/></a>)}</div></div>}
             <div className="application-review-actions">
               {application.status !== 'withdrawn' && <button className="outline-button" onClick={() => onMessageApplication(application.id)}><MessageCircle size={15}/> Message applicant</button>}
               <button type="button" className="outline-button" onClick={() => onReportApplication(application.id)}>Report application</button>
-              {['submitted','viewed','shortlisted','awaiting_response'].includes(application.status) && <button className="application-decline" disabled={updating} onClick={() => void changeStatus(application,'declined')}>Decline</button>}
-              {['submitted','viewed','shortlisted'].includes(application.status) && <button className="post-button" disabled={updating} onClick={() => void changeStatus(application,'awaiting_response')}>Interested</button>}
+              {['submitted','viewed','shortlisted','awaiting_response'].includes(application.status) && <button type="button" className="application-decline" disabled={updating} onClick={() => setConfirmDeclineId(application.id)}>Decline</button>}
+              {['submitted','viewed','shortlisted'].includes(application.status) && <button type="button" className="post-button" disabled={updating} onClick={() => void changeStatus(application,'awaiting_response')}>Mark interested</button>}
             </div>
+            {confirmDeclineId === application.id && <div className="application-decline-confirm">
+              <p>Decline this application? The applicant will see the updated status.</p>
+              <div><button type="button" className="outline-button" disabled={updating} onClick={() => setConfirmDeclineId(null)}>Keep application</button>
+                <button type="button" className="application-decline" disabled={updating} onClick={() => void changeStatus(application, 'declined')}>{updating ? 'Declining…' : 'Confirm decline'}</button></div>
+            </div>}
 
             <p className="application-review-note">VUDesk only introduces you. Discuss scope, timing and payment directly, and verify details independently.</p>
           </div>}

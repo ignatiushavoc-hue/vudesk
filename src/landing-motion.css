@@ -1,0 +1,108 @@
+/* Scoped motion for the landing page. Content remains visible without animation support. */
+.headline-typewriter { display: inline-grid; position: relative; max-width: 100%; }
+.typewriter-reserve, .typewriter-text { grid-area: 1 / 1; }
+.typewriter-reserve { visibility: hidden; }
+.typewriter-accessible {
+  position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+  overflow: hidden; clip-path: inset(50%); white-space: nowrap;
+}
+.typewriter-cursor {
+  display: inline-block; width: .06em; height: .8em; margin-left: .06em;
+  vertical-align: -.02em; background: currentColor;
+}
+.workspace-shell .hero-flip-card {
+  display: block; padding: 0; border: 0; background: transparent;
+  aspect-ratio: 1; min-height: 320px; perspective: 1200px;
+  transform: none;
+}
+.hero-flip-inner { display: block; position: relative; width: 100%; height: 100%; min-height: inherit; transform-style: preserve-3d; }
+.hero-flip-front, .hero-flip-back {
+  position: absolute; inset: 0; display: flex; flex-direction: column;
+  align-items: center; gap: 16px; padding: 24px; border-radius: var(--radius-card);
+  background: linear-gradient(145deg, var(--bg-soft), var(--bg-canvas) 75%);
+  border: 1px solid var(--border-subtle);
+  backface-visibility: hidden; -webkit-backface-visibility: hidden;
+}
+.hero-flip-back { transform: rotateY(180deg); justify-content: center; }
+.hero-flip-label { color: var(--text-muted); font-size: 14px; }
+.hero-flip-images { display: flex; width: 100%; height: 55%; gap: 8px; align-items: center; justify-content: center; }
+.hero-flip-images > span:not(.creator-card-no-work) { flex: 1; height: 100%; min-width: 0; overflow: hidden; border-radius: 8px; background: var(--bg-raised); }
+.hero-flip-images img { width: 100%; height: 100%; object-fit: cover; }
+.hero-flip-back strong { font: 700 24px/1.2 var(--display-font); overflow-wrap: anywhere; }
+.hero-flip-link { color: var(--accent); font-size: 14px; }
+.hero-flip-card.preview-open .hero-flip-inner,
+.hero-flip-card:focus-visible .hero-flip-inner { transform: rotateY(180deg); }
+@media (hover: hover) {
+  .hero-flip-card:hover .hero-flip-inner { transform: rotateY(180deg); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .hero-flip-inner { transition: transform .55s cubic-bezier(.16, 1, .3, 1); }
+  .typewriter-cursor { animation: typewriter-blink 1s step-end infinite; }
+}
+@keyframes typewriter-blink { 50% { opacity: 0; } }
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .landing .landing-reveal {
+      animation: landing-reveal both linear;
+      animation-timeline: view();
+      animation-range: entry 0% entry 35%;
+    }
+  }
+}
+@keyframes landing-reveal {
+  from { opacity: .75; transform: translateY(12px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hero-flip-inner { transform: none !important; }
+  .hero-flip-back { display: none; }
+  .hero-flip-card.preview-open .hero-flip-front { display: none; }
+  .hero-flip-card.preview-open .hero-flip-back { display: flex; transform: none; }
+}
+@media (max-width: 420px) {
+  .hero-flip-front, .hero-flip-back { padding: 16px; }
+}
+
+/* Each rotating face owns its outline so the highlight stays with the card. */
+.workspace-shell .hero-flip-card::before { display: none; }
+.hero-flip-front::after, .hero-flip-back::after {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  padding: 2px;
+  border-radius: inherit;
+  pointer-events: none;
+  background: conic-gradient(from var(--creator-border-angle),
+    transparent 0deg 245deg, var(--accent) 285deg,
+    var(--accent-hover) 300deg, transparent 335deg 360deg);
+  -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  mask-composite: exclude;
+  opacity: 0;
+  transition: opacity .2s ease;
+}
+.hero-flip-card:is(:focus-visible, .preview-open) :is(.hero-flip-front, .hero-flip-back)::after {
+  opacity: 1;
+}
+@media (hover: hover) {
+  .hero-flip-card:hover :is(.hero-flip-front, .hero-flip-back)::after { opacity: 1; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .hero-flip-card:is(:focus-visible, .preview-open) :is(.hero-flip-front, .hero-flip-back)::after {
+    animation: creator-border-travel 2.4s linear infinite;
+  }
+  @media (hover: hover) {
+    .hero-flip-card:hover :is(.hero-flip-front, .hero-flip-back)::after {
+      animation: creator-border-travel 2.4s linear infinite;
+    }
+  }
+}
+
+/* Allow vertical page scrolling while horizontal swipes turn hero cards. */
+.hero-flip-card { touch-action: pan-y pinch-zoom; }
+@media (pointer: coarse) {
+  .landing .hero-swipe-hint { display: block; color: var(--text-muted); font-size: 13px; margin-top: 8px; }
+}
+.hero-swipe-hint { display: none; }
+@media (pointer: coarse) { .landing .hero-swipe-hint { display: block; } }

@@ -59,11 +59,12 @@ export default function ReportDialog({ reporterId, targetType, targetId, onClose
       <label className="message-report-label" htmlFor="report-dialog-reason">Reason</label>
       <ThemedSelect value={reason} onChange={setReason} ariaLabel="Report reason" options={reasons.map(([value,label]) => ({value,label}))}/>
       <label className="message-report-label" htmlFor="report-dialog-details">Additional details <span>Optional</span></label>
-      <textarea id="report-dialog-details" value={details} onChange={event => setDetails(event.target.value)} maxLength={2000} rows={3} placeholder="Add context that may help us review this report."/>
+      {reason === 'stolen_or_infringing_work' && <p className="copyright-report-hint">For copyright reports, include a link to your original work and the exact VUDesk listing, profile or application. Do not submit a report on someone else’s behalf unless you are authorized to do so.</p>}
+      <textarea id="report-dialog-details" value={details} onChange={event => setDetails(event.target.value)} maxLength={2000} rows={3} placeholder={reason === 'stolen_or_infringing_work' ? 'Identify the original work and the reported content. Include links, explain your ownership or authority to report, and share any relevant permission or licensing details.' : 'Add context that may help us review this report.'}/>
       {error && <p className="form-error" role="alert">{error}</p>}
       <div className="message-delete-actions">
         <button type="button" className="message-delete-cancel" onClick={onClose} disabled={busy}><X size={14}/> Cancel</button>
-        <button type="submit" className="message-delete-confirm" disabled={busy}>{busy ? 'Submitting…' : 'Submit report'}</button>
+        <button type="submit" className="message-delete-confirm" disabled={busy} aria-busy={busy}>{busy ? <>Sending… <span className="button-spinner" aria-hidden="true"/></> : 'Send report'}</button>
       </div>
     </form>
   </div>

@@ -1,0 +1,103 @@
+/* Account controls share the workspace surfaces and accent. */
+.workspace-shell .themed-select {
+  min-width: 0;
+}
+.workspace-shell .themed-select-trigger {
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-field) !important;
+  min-height: var(--control-size);
+  font-weight: 600;
+  font-size: 14px;
+}
+.workspace-shell .themed-select-trigger:is(:hover, .open) {
+  border-color: var(--accent);
+}
+.workspace-shell .themed-select-menu {
+  background: var(--bg-raised);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-field);
+  padding: 8px;
+  overflow-y: auto;
+  box-shadow: var(--shadow-popover);
+}
+.workspace-shell .themed-select-option {
+  border-radius: 8px;
+  color: var(--text-primary);
+  font-size: 14px;
+}
+.workspace-shell .themed-select-option:is(:hover, .selected) {
+  background: var(--bg-soft);
+  color: var(--accent);
+}
+.auth-birthday-fieldset {
+  gap: 8px;
+}
+.auth-birthday-fieldset > legend {
+  font-size: 14px;
+  font-weight: 600;
+}
+.auth-birthday-month {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  color: var(--text-muted);
+  font-size: 11px;
+  font-weight: 600;
+}
+.auth-birthday-inputs input {
+  border-radius: var(--radius-field) !important;
+  min-height: var(--control-size);
+}
+.auth-birthday-inputs label {
+  color: var(--text-muted);
+}
+.auth-age-note {
+  color: var(--text-muted);
+  font-weight: 500;
+  font-size: 12px;
+  line-height: 1.5;
+}
+/* The shared menu is positioned against the viewport and can open above its trigger. */
+.themed-select .themed-select-menu[popover] {
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  box-sizing: border-box;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+  z-index: 1000;
+}
+.themed-select .themed-select-menu[popover]::-webkit-scrollbar { display: none; }
+.themed-select .themed-select-menu[popover] .themed-select-option {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 44px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.themed-select-menu[popover] .themed-select-option > svg { flex: none; color: var(--accent); }
+.themed-select-trigger > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.workspace-shell .settings-theme-field > label > .themed-select { margin-top: 8px; }
+.workspace-shell .applications-listing-filter { width: min(320px, 100%); min-width: 0; }
+.workspace-shell .applications-listing-filter .themed-select-trigger {
+  padding-inline: 16px;
+  border-radius: var(--radius-field);
+  font: 600 14px/1.4 var(--body-font);
+}
+@media (max-width: 420px) {
+  .auth-birthday-inputs {
+    grid-template-columns: minmax(0, 1.3fr) minmax(48px, .6fr) minmax(68px, .8fr);
+    gap: 8px;
+  }
+  .workspace-shell .auth-birthday-month .themed-select-trigger {
+    padding-inline: 8px;
+    gap: 4px;
+    font-size: 12px;
+  }
+}

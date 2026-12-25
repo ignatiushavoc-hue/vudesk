@@ -1,8 +1,10 @@
 # VUDesk
 
-VUDesk is an independent platform for the IMVU creative community. It helps people discover creative jobs and creators, manage applications, present portfolios, and handle commission requests.
+VUDesk is an independent, adults-only creative job board for the IMVU community. It helps people discover creative opportunities, find creators, publish portfolios, submit and review applications, and communicate about potential projects. An account is required for posting, applying and other account features; users must be at least 18. The date of birth supplied at signup is a self-declaration used for eligibility and is not independent identity or age verification.
 
-VUDesk is not affiliated with IMVU. Payments for work are arranged directly between clients and creators; VUDesk does not hold or intermediate those payments.
+VUDesk is not a dating service, employer, recruitment agency or contracting party, and is not affiliated with IMVU. It does not hold funds, provide escrow, process payments for creative work, guarantee payment or delivery, supervise work, or resolve private payment disputes. Members independently decide whether to work together and arrange any project agreement and payment directly.
+
+Some legacy commission listing/request functionality remains in the current codebase. Its presence does not mean VUDesk processes or guarantees project payments or delivery; review the live product scope before describing those legacy features as a core offering.
 
 ## Stack
 

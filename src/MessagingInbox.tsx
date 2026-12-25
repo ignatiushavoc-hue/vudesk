@@ -1,5 +1,7 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import { ArrowLeft, Ban, Check, ChevronDown, Flag, MessageCircle, Pencil, Reply, Send, Trash2, X } from 'lucide-react'
+import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { ArrowLeft, Ban, Flag, MessageCircle, Pencil, Reply, Search, Send, Trash2, X } from 'lucide-react'
+import ThemedSelect from './ThemedSelect'
+import DefaultAvatar from './DefaultAvatar'
 import { supabase } from './lib/supabase'
 import { signProfileAvatars } from './lib/profileMedia'
 
@@ -76,7 +78,6 @@ export default function MessagingInbox({ userId, initialConversationId, onConver
   const [mobileActionMessageId, setMobileActionMessageId] = useState<string | null>(null)
   const [reportTarget, setReportTarget] = useState<ReportTarget | null>(null)
   const [reportReason, setReportReason] = useState('harassment_or_abuse')
-  const [reportReasonOpen, setReportReasonOpen] = useState(false)
   const [reportDetails, setReportDetails] = useState('')
   const [submittingReport, setSubmittingReport] = useState(false)
   const [isOtherBlocked, setIsOtherBlocked] = useState(false)
@@ -143,10 +144,31 @@ export default function MessagingInbox({ userId, initialConversationId, onConver
       document.documentElement.style.overflow = previousHtmlOverflow
     }
   }, [reportTarget, messagePendingDelete])
+
+  useEffect(() => {
+    document.documentElement.classList.add('messages-page-active')
+    document.body.classList.add('messages-page-active')
+    return () => {
+      document.documentElement.classList.remove('messages-page-active')
+      document.body.classList.remove('messages-page-active')
+    }
+  }, [])
+
   const selected = conversations.find(item => item.id === selectedId) ?? null
   const otherId = selected ? (selected.participant_one === userId ? selected.participant_two : selected.participant_one) : null
   const other = profiles.find(profile => profile.id === otherId)
   const orderedConversations = useMemo(() => conversations, [conversations])
+  const [conversationQuery, setConversationQuery] = useState('')
+  const visibleConversations = useMemo(() => {
+    const query = conversationQuery.trim().toLocaleLowerCase()
+    if (!query) return orderedConversations
+    return orderedConversations.filter(conversation => {
+      const personId = conversation.participant_one === userId ? conversation.participant_two : conversation.participant_one
+      const person = profiles.find(profile => profile.id === personId)
+      const latest = latestMessages[conversation.id]
+      return [person?.display_name, person?.imvu_username, latest?.body].some(value => value?.toLocaleLowerCase().includes(query))
+    })
+  }, [conversationQuery, latestMessages, orderedConversations, profiles, userId])
   const conversationIdsKey = conversations.map(item => item.id).join('|')
 
   useEffect(() => {
@@ -197,7 +219,6 @@ export default function MessagingInbox({ userId, initialConversationId, onConver
   function openReport(target: ReportTarget) {
     setReportTarget(target)
     setReportReason('harassment_or_abuse')
-    setReportReasonOpen(false)
     setReportDetails('')
     setMobileActionMessageId(null)
     setError('')
@@ -582,18 +603,23 @@ export default function MessagingInbox({ userId, initialConversationId, onConver
   }
 
   return <section className="messages-page">
+    <header className="messages-page-heading">
+      <div><span>YOUR WORKSPACE</span><h1>Messages</h1><p>Conversations about your projects and applications.</p></div>
+      <div className="messages-page-count"><strong>{conversations.length}</strong><span>{conversations.length === 1 ? 'conversation' : 'conversations'}</span></div>
+    </header>
     <div className="messages-layout">
       <aside className={selectedId ? 'messages-sidebar has-selection' : 'messages-sidebar'}>
         <div className="messages-sidebar-title">Messages <span>{conversations.length}</span></div>
-        {busy ? <p className="messages-empty">Loading conversations…</p> : orderedConversations.length === 0 ? <div className="messages-empty"><MessageCircle size={22}/><strong>Start a conversation</strong><span>Open an application and choose Message applicant or Message poster. Your conversation will appear here.</span></div> :
-          orderedConversations.map(conversation => {
+        <label className="messages-search"><Search size={16}/><input type="search" value={conversationQuery} onChange={event => setConversationQuery(event.target.value)} placeholder="Search conversations" aria-label="Search conversations"/></label>
+        {busy ? <p className="messages-empty">Loading conversations…</p> : orderedConversations.length === 0 ? <div className="messages-empty"><MessageCircle size={22}/><strong>Start a conversation</strong><span>Open an application and choose Message applicant or Message poster. Your conversation will appear here.</span></div> : visibleConversations.length === 0 ? <div className="messages-empty"><Search size={20}/><strong>No matching conversations</strong><span>Try another name or search term.</span></div> :
+          visibleConversations.map(conversation => {
             const personId = conversation.participant_one === userId ? conversation.participant_two : conversation.participant_one
             const person = profiles.find(profile => profile.id === personId)
             const active = conversation.id === selectedId
             const latest = latestMessages[conversation.id]
             const unread = unreadConversationIds.includes(conversation.id)
             return <button key={conversation.id} className={`message-conversation${active ? ' active' : ''}${unread ? ' unread' : ''}`} onClick={() => { setSelectedId(conversation.id); onConversationOpened?.() }}>
-              {person?.avatar_url ? <img src={person.avatar_url} alt=""/> : <span className="message-avatar">{(person?.display_name || 'U').slice(0,1).toUpperCase()}</span>}
+              {person?.avatar_url ? <img src={person.avatar_url} alt=""/> : <span className="message-avatar"><DefaultAvatar seed={personId}/></span>}
               <span className="message-conversation-copy"><span className="message-conversation-top"><strong>{person?.display_name || 'VUDesk member'}</strong><small className="message-conversation-time">{typingConversations[conversation.id] ? '' : latest ? formatInboxTime(latest.created_at) : ''}</small></span><small className={`message-conversation-preview${typingConversations[conversation.id] ? ' is-typing' : ''}`}>{typingConversations[conversation.id] ? 'Typing…' : latest ? `${latest.sender_id === userId ? 'You: ' : ''}${latest.body || 'Image'}` : `@${person?.imvu_username || 'username'}`}</small></span>
             </button>
           })}
@@ -601,17 +627,21 @@ export default function MessagingInbox({ userId, initialConversationId, onConver
       <section ref={messagesThreadRef} className={selectedId ? 'messages-thread selected' : 'messages-thread'}>
         {(error || notice) && <div className="messages-inline-feedback" aria-live="polite">{error && <p className="messages-inline-error" role="alert">{error}</p>}{notice && <p className="messages-inline-notice" role="status">{notice}</p>}</div>}
         {selected ? <>
-          <header className="messages-thread-header"><button className="messages-back" onClick={() => setSelectedId(null)} aria-label="Back to inbox"><ArrowLeft size={18}/></button>{other?.avatar_url ? <img src={other.avatar_url} alt=""/> : <span className="message-avatar">{(other?.display_name || 'U').slice(0,1).toUpperCase()}</span>}<div className="messages-thread-person"><strong>{other?.display_name || (!canSendMessages && !isBlockedPair && !checkingSendPermission ? 'Account unavailable' : 'VUDesk member')}</strong><small>{other?.imvu_username ? '@' + other.imvu_username : !canSendMessages && !isBlockedPair && !checkingSendPermission ? 'This account is hidden or deleted' : '@username'}</small>{otherIsTyping && <small className="messages-typing-indicator">Typing…</small>}</div>{(other || canSendMessages || isBlockedPair) && <div className="messages-thread-actions"><button type="button" aria-label="Report user" title="Report user" onClick={() => otherId && openReport({ type:'user', userId:otherId })}><Flag size={14}/>Report</button><button type="button" aria-label={isOtherBlocked ? 'Unblock user' : 'Block user'} title={isOtherBlocked ? 'Unblock user' : 'Block user'} className={isOtherBlocked ? 'is-blocked' : ''} onClick={() => void toggleBlockOther()} disabled={blockBusy}><Ban size={14}/>{blockBusy ? 'Please wait…' : isOtherBlocked ? 'Unblock' : 'Block'}</button></div>}</header>
+          <header className="messages-thread-header"><button className="messages-back" onClick={() => setSelectedId(null)} aria-label="Back to inbox"><ArrowLeft size={18}/></button>{other?.avatar_url ? <img src={other.avatar_url} alt=""/> : <span className="message-avatar"><DefaultAvatar seed={other?.id ?? otherId ?? 'member'}/></span>}<div className="messages-thread-person"><strong>{other?.display_name || (!canSendMessages && !isBlockedPair && !checkingSendPermission ? 'Account unavailable' : 'VUDesk member')}</strong><small>{other?.imvu_username ? '@' + other.imvu_username : !canSendMessages && !isBlockedPair && !checkingSendPermission ? 'This account is hidden or deleted' : '@username'}</small>{otherIsTyping && <small className="messages-typing-indicator">Typing…</small>}</div>{(other || canSendMessages || isBlockedPair) && <div className="messages-thread-actions"><button type="button" aria-label="Report user" title="Report user" onClick={() => otherId && openReport({ type:'user', userId:otherId })}><Flag size={14}/>Report</button><button type="button" aria-label={isOtherBlocked ? 'Unblock user' : 'Block user'} title={isOtherBlocked ? 'Unblock user' : 'Block user'} className={isOtherBlocked ? 'is-blocked' : ''} onClick={() => void toggleBlockOther()} disabled={blockBusy}><Ban size={14}/>{blockBusy ? 'Please wait…' : isOtherBlocked ? 'Unblock' : 'Block'}</button></div>}</header>
           <div className="messages-history" ref={historyRef} onScroll={event => {
             const element = event.currentTarget
             historyAtBottomRef.current = element.scrollHeight - element.scrollTop - element.clientHeight < 80
           }}>{hasOlderMessages && <button type="button" className="outline-button messages-load-older" onClick={() => void loadOlderMessages()} disabled={loadingOlderMessages}>{loadingOlderMessages ? 'Loading older messages…' : 'Load older messages'}</button>}{messages.length ? messages.map((message, messageIndex) => {
             const previousMessage = messages[messageIndex - 1]
             const nextMessage = messages[messageIndex + 1]
-            const sameSenderAsPrevious = previousMessage?.sender_id === message.sender_id
-            const sameSenderAsNext = nextMessage?.sender_id === message.sender_id
+            const day = new Date(message.created_at).toDateString()
+            const startsDay = !previousMessage || new Date(previousMessage.created_at).toDateString() !== day
+            const sameSenderAsPrevious = !startsDay && previousMessage?.sender_id === message.sender_id
+            const sameSenderAsNext = nextMessage?.sender_id === message.sender_id && new Date(nextMessage.created_at).toDateString() === day
             const parent = message.reply_to_message_id ? messages.find(item => item.id === message.reply_to_message_id) : null
-            return <div key={message.id} ref={node => { messageRefs.current[message.id] = node }} className={`message-bubble${message.sender_id === userId ? ' mine' : ''}${sameSenderAsPrevious ? ' group-continuation' : ' group-start'}${sameSenderAsNext ? ' group-continues' : ' group-end'}${mobileActionMessageId === message.id ? ' has-touch-menu' : ''}${swipeReplyId === message.id ? ' swipe-reply-triggered' : ''}`} style={{ '--swipe-offset': swipeTargetMessageId === message.id ? `${swipeOffset}px` : '0px', '--swipe-progress': swipeTargetMessageId === message.id ? Math.min(1, swipeOffset / 76) : 0 } as React.CSSProperties}
+            return <Fragment key={message.id}>
+              {startsDay && <div className="messages-date-divider"><span>{new Date(message.created_at).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })}</span></div>}
+              <div ref={node => { messageRefs.current[message.id] = node }} className={`message-bubble${message.sender_id === userId ? ' mine' : ''}${sameSenderAsPrevious ? ' group-continuation' : ' group-start'}${sameSenderAsNext ? ' group-continues' : ' group-end'}${mobileActionMessageId === message.id ? ' has-touch-menu' : ''}${swipeReplyId === message.id ? ' swipe-reply-triggered' : ''}`} style={{ '--swipe-offset': swipeTargetMessageId === message.id ? `${swipeOffset}px` : '0px', '--swipe-progress': swipeTargetMessageId === message.id ? Math.min(1, swipeOffset / 76) : 0 } as React.CSSProperties}
               onContextMenu={event => { event.preventDefault(); setMobileActionMessageId(current => current === message.id ? null : message.id) }}
               onTouchStart={event => {
                 const touch = event.touches[0]
@@ -666,7 +696,8 @@ export default function MessagingInbox({ userId, initialConversationId, onConver
                 <button type="button" role="menuitem" onClick={() => { setReplyingTo(message); setMobileActionMessageId(null) }}><Reply size={14}/>Reply</button>
                 {message.sender_id === userId ? <><button type="button" role="menuitem" onClick={() => startEditingMessage(message)}><Pencil size={14}/>Edit</button><button type="button" role="menuitem" className="delete" onClick={() => { setMobileActionMessageId(null); void deleteMessage(message) }}><Trash2 size={14}/>Delete</button></> : <button type="button" role="menuitem" className="report" onClick={() => openReport({ type:'message', message })}><Flag size={14}/>Report</button>}
               </div>}
-            </div>
+              </div>
+            </Fragment>
           }) : <div className="messages-empty">Start the conversation.</div>}</div>
           {isBlockedPair && <div className="messages-blocked-notice">Messaging is unavailable because one of you has blocked the other.</div>}{!isBlockedPair && !checkingSendPermission && !canSendMessages && <div className="messages-blocked-notice">{sendPermissionCheckFailed ? 'Could not verify messaging permissions. Refresh to try again.' : 'Messaging is unavailable because this account is hidden or deleted.'}</div>}<form className="messages-composer" onSubmit={sendMessage}>{replyingTo && <div className="messages-replying-to"><div><strong>Replying to {replyingTo.sender_id === userId ? 'yourself' : other?.display_name || 'member'}</strong><span>{replyingTo.body}</span></div><button type="button" aria-label="Cancel reply" onClick={() => setReplyingTo(null)}><X size={16}/></button></div>}<div className="messages-composer-field"><textarea ref={composerRef} value={draft} disabled={isBlockedPair || checkingSendPermission || !canSendMessages} onChange={event => {
             const value = event.target.value
@@ -687,17 +718,8 @@ export default function MessagingInbox({ userId, initialConversationId, onConver
         <p>{reportTarget.type === 'message' ? 'Tell us why this message should be reviewed. The message will be included with your report.' : 'Tell us why this account should be reviewed.'}</p>
         {reportTarget.type === 'message' && <blockquote className="message-report-quote">{reportTarget.message.body}</blockquote>}
         <label className="message-report-label" id="message-report-reason-label">Reason</label>
-        <div className="message-report-select">
-          <button type="button" id="message-report-reason" className="message-report-select-trigger" aria-labelledby="message-report-reason-label" aria-haspopup="listbox" aria-expanded={reportReasonOpen} onClick={() => setReportReasonOpen(open => !open)}>
-            <span>{reportReasonLabels[reportReason] ?? 'Select a reason'}</span>
-            <ChevronDown size={16} className={reportReasonOpen ? 'is-open' : ''}/>
-          </button>
-          {reportReasonOpen && <div className="message-report-select-options" role="listbox" aria-labelledby="message-report-reason-label">
-            {[
-              ['spam','Spam'],['scam_or_fraud','Scam or fraud'],['impersonation','Impersonation'],['stolen_or_infringing_work','Stolen or infringing work'],['harassment_or_abuse','Harassment or abuse'],['misleading_listing','Misleading listing'],['prohibited_content','Prohibited content'],['other','Other'],
-            ].map(([value,label]) => <button type="button" role="option" aria-selected={reportReason === value} className={reportReason === value ? 'selected' : ''} key={value} onClick={() => { setReportReason(value); setReportReasonOpen(false) }}><span>{label}</span>{reportReason === value && <Check size={15}/>}</button>)}
-          </div>}
-        </div>
+        <ThemedSelect ariaLabel="Report reason" value={reportReason} onChange={setReportReason}
+          options={Object.entries(reportReasonLabels).map(([value, label]) => ({ value, label }))}/>
         <label className="message-report-label" htmlFor="message-report-details">Additional details <span>Optional</span></label>
         <textarea id="message-report-details" value={reportDetails} onChange={event => setReportDetails(event.target.value)} maxLength={2000} rows={3} placeholder="Add context that may help us review this report."/>
         <div className="message-delete-actions"><button type="button" className="message-delete-cancel" onClick={() => setReportTarget(null)} disabled={submittingReport}>Cancel</button><button type="submit" className="message-delete-confirm" disabled={submittingReport}>{submittingReport ? 'Submitting…' : 'Submit report'}</button></div>

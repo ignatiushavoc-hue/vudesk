@@ -1,0 +1,175 @@
+:root {
+  --action-radius: 12px;
+  --content-inset: 60px;
+  --content-top: 56px;
+  --preview-inset: 24px;
+}
+
+/* Keep the navigation surface separate from the page canvas. */
+.workspace-sidebar {
+  background: var(--bg-surface);
+  border-right: 1px solid var(--border-subtle);
+}
+.workspace-account { border-top: 1px solid var(--border-subtle); }
+
+/* Shared rectangular controls. Cards retain their own corners. */
+.workspace-shell button:not(.fan-card):not(.discipline-card):not(.inspiration-grid button),
+.workspace-shell .workspace-nav-item,
+.workspace-shell .auth-in-drawer .auth-tabs button,
+.workspace-shell .workspace-mobile-header button:last-child {
+  border-radius: var(--action-radius) !important;
+}
+.workspace-shell :is(.landing-primary, .landing-secondary, .post-button, .auth-submit, .outline-button, .sign-in-button) {
+  min-height: 48px;
+  padding-inline: 24px;
+}
+.workspace-shell .workspace-post { border-radius: var(--action-radius) !important; }
+.workspace-shell :is(.landing-secondary, .outline-button, .sign-in-button):hover {
+  background-color: var(--bg-soft);
+  border-color: var(--accent);
+}
+.workspace-shell .auth-age-note {
+  color: var(--text-primary);
+  opacity: .6;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.5;
+}
+
+/* One content edge for landing, discovery and workspace pages. */
+.workspace-shell .site-main:not(.messages-main) {
+  width: calc(100% - 2 * var(--content-inset)) !important;
+  max-width: none !important;
+  margin-inline: auto;
+  padding-top: var(--content-top);
+  padding-bottom: 64px;
+}
+.workspace-shell .landing { padding: 0 !important; }
+.workspace-shell .page-intro { padding-top: 0; }
+.workspace-shell :is(
+  .how-page,
+  .commission-marketplace,
+  .commission-workspace,
+  .moderation-page,
+  .portfolio-manager,
+  .my-jobs-page,
+  .legal-page
+) {
+  margin-top: 0;
+  padding-top: 0;
+}
+.workspace-shell .applications-page { padding-top: 0; }
+.workspace-shell .discovery-intro {
+  margin-top: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+.workspace-shell .discovery-intro h1 { color: var(--text-primary); }
+.workspace-shell .discovery-intro :is(p, .discovery-count) { color: var(--text-muted); }
+.workspace-shell .discovery-kicker { color: var(--accent); }
+
+/* Three independent cards, with the same inset on every face. */
+.workspace-shell .creator-fan {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 24px;
+  height: auto;
+  margin-top: 32px;
+  padding: 0;
+  overflow: visible;
+}
+.workspace-shell .creator-fan .fan-card {
+  position: relative;
+  inset: auto;
+  width: 100%;
+  height: clamp(336px, 30vw, 416px);
+  min-width: 0;
+  transform: none;
+  z-index: auto;
+}
+.workspace-shell .fan-front, .workspace-shell .fan-back {
+  padding: var(--preview-inset);
+}
+.workspace-shell .fan-front .fan-work {
+  flex: 0 0 30%;
+  width: 100%;
+  margin: auto 0 0;
+}
+.workspace-shell .fan-back-images { margin: 0; width: 100%; }
+.workspace-shell .creator-fan:has(.creator-fan-empty) { display: block; }
+
+.workspace-shell .workspace-footer {
+  display: block;
+  margin-top: auto;
+  padding: 0 var(--content-inset);
+  border-top: 1px solid var(--border-subtle);
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  font-size: 16px;
+}
+.footer-content { width: 100%; }
+.footer-main {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1fr);
+  gap: 32px;
+  padding-block: 48px;
+}
+.footer-brand > a {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  color: var(--text-primary);
+  text-decoration: none;
+  font-size: 20px;
+}
+.footer-brand .vu-mark { width: 40px; color: var(--accent); }
+.footer-brand p {
+  max-width: 36ch;
+  margin: 16px 0 0;
+  color: var(--text-muted);
+  line-height: 1.5;
+}
+.footer-main nav h2 {
+  margin: 0 0 8px;
+  color: var(--text-primary);
+  font: 600 14px/1.5 'DM Sans', sans-serif;
+}
+.footer-main nav a {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  color: var(--text-muted);
+  text-decoration: none;
+}
+.footer-main nav a:hover, .footer-brand a:hover { color: var(--accent); }
+.footer-bottom {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 24px;
+  border-top: 1px solid var(--border-subtle);
+  padding-block: 24px max(24px, env(safe-area-inset-bottom));
+  color: var(--text-muted);
+  font-size: 13px;
+}
+
+@media (max-width: 1100px) {
+  :root { --content-inset: 32px; }
+  .workspace-shell .creator-fan .fan-card { height: 336px; }
+}
+@media (max-width: 900px) {
+  .workspace-shell .creator-fan { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 767px) {
+  :root { --content-inset: 24px; --content-top: 32px; }
+  .footer-main { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .footer-brand { grid-column: 1 / -1; }
+}
+@media (max-width: 600px) {
+  :root { --content-inset: 16px; }
+  .workspace-shell .creator-fan { grid-template-columns: minmax(0, 1fr); }
+  .footer-main { gap: 24px; padding-block: 32px; }
+}

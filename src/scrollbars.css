@@ -1,0 +1,13 @@
+/* Hide scrollbar chrome while keeping every scroll area usable. */
+html, body, #root, .workspace-shell * {
+  scrollbar-width: none !important;
+  -ms-overflow-style: none !important;
+}
+html::-webkit-scrollbar,
+body::-webkit-scrollbar,
+#root::-webkit-scrollbar,
+.workspace-shell *::-webkit-scrollbar {
+  display: none !important;
+  width: 0 !important;
+  height: 0 !important;
+}

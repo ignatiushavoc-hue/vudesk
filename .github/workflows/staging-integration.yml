@@ -1,7 +1,9 @@
 name: Staging integration smoke tests
 
 on:
-  workflow_dispatch:
+  push:
+    branches:
+      - staging
 
 permissions:
   contents: read
@@ -23,11 +25,14 @@ jobs:
       STAGING_USER_A_PASSWORD: ${{ secrets.STAGING_USER_A_PASSWORD }}
       STAGING_USER_B_EMAIL: ${{ secrets.STAGING_USER_B_EMAIL }}
       STAGING_USER_B_PASSWORD: ${{ secrets.STAGING_USER_B_PASSWORD }}
+      STAGING_USER_C_EMAIL: ${{ secrets.STAGING_MODERATOR_EMAIL }}
+      STAGING_USER_C_PASSWORD: ${{ secrets.STAGING_MODERATOR_PASSWORD }}
+      STAGING_RUN_REPORT_TESTS: 'false'
     steps:
-      - name: Check out main
+      - name: Check out staging
         uses: actions/checkout@v4
         with:
-          ref: main
+          ref: staging
 
       - name: Validate staging configuration and test identities
         shell: bash
@@ -39,6 +44,8 @@ jobs:
           test -n "$STAGING_USER_A_PASSWORD" || { echo "::error::Missing STAGING_USER_A_PASSWORD"; exit 1; }
           test -n "$STAGING_USER_B_EMAIL" || { echo "::error::Missing STAGING_USER_B_EMAIL"; exit 1; }
           test -n "$STAGING_USER_B_PASSWORD" || { echo "::error::Missing STAGING_USER_B_PASSWORD"; exit 1; }
+          test -n "$STAGING_USER_C_EMAIL" || { echo "::error::Missing third unrelated staging test identity email"; exit 1; }
+          test -n "$STAGING_USER_C_PASSWORD" || { echo "::error::Missing third unrelated staging test identity password"; exit 1; }
           node -e "const u = new URL(process.env.VITE_SUPABASE_URL); if (u.hostname !== 'hlynmdrdvwtybeuhkpvb.supabase.co' || u.protocol !== 'https:') process.exit(1)"
 
       - name: Set up Node.js
@@ -62,7 +69,10 @@ jobs:
         run: npm run test:staging
 
       - name: Verify authenticated identities and profile RLS
-        run: node scripts/staging-auth-smoke.mjs
+        run: npm run test:staging-auth
+
+      - name: Verify job, application, messaging and blocking workflows
+        run: npm run test:staging-workflows
 
       - name: Upload Playwright report when tests fail
         if: failure()

@@ -1,0 +1,156 @@
+/* Public discovery pages */
+.discovery-intro {
+  --hero-bg: #181318;
+  --hero-line: #44263a;
+  --hero-text: #ffffff;
+  --hero-muted: #d4bdcc;
+  --hero-accent: #ff77b8;
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(240px, .85fr);
+  align-items: center;
+  gap: 12px;
+  margin-top: 32px;
+  padding: clamp(24px, 4vw, 48px);
+  overflow: hidden;
+  border: 1px solid var(--hero-line);
+  border-radius: 24px;
+  background: var(--hero-bg);
+  color: var(--hero-text);
+}
+:root[data-theme="light"] .discovery-intro {
+  --hero-bg: #fff1f8;
+  --hero-line: #ecc9dd;
+  --hero-text: #24131e;
+  --hero-muted: #67495b;
+  --hero-accent: #a90c58;
+}
+.discovery-copy { position: relative; z-index: 1; min-width: 0; }
+.discovery-kicker, .discovery-count {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.discovery-kicker {
+  color: var(--hero-accent);
+  font: 700 11px/1.4 'DM Sans', sans-serif;
+  letter-spacing: .13em;
+  text-transform: uppercase;
+}
+.discovery-kicker span {
+  width: 16px;
+  height: 3px;
+  border-radius: 2px;
+  background: currentColor;
+}
+.discovery-intro h1 {
+  max-width: 600px;
+  margin: 14px 0 12px;
+  color: var(--hero-text);
+  font: 800 clamp(34px, 4.5vw, 56px)/1.06 Manrope, sans-serif;
+  letter-spacing: -.055em;
+  text-wrap: balance;
+}
+.discovery-intro p {
+  max-width: 490px;
+  margin: 0;
+  color: var(--hero-muted);
+  font-size: clamp(14px, 1.5vw, 16px);
+  line-height: 1.55;
+}
+.discovery-count {
+  width: fit-content;
+  margin-top: 20px;
+  color: var(--hero-muted);
+  font-size: 12px;
+  font-weight: 600;
+}
+.discovery-count span {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #ff2d91;
+  box-shadow: 0 0 0 3px #ff2d9126;
+}
+.discovery-art {
+  min-width: 0;
+  color: var(--hero-muted);
+  pointer-events: none;
+}
+.discovery-art svg { display: block; width: 100%; height: auto; overflow: visible; }
+.discovery-intro + .search-panel {
+  margin-top: 16px;
+  padding: 12px 16px;
+  border-radius: 16px;
+  box-shadow: none;
+}
+.discovery-intro + .search-panel .search-input-wrap {
+  gap: 12px;
+  color: var(--muted);
+}
+.discovery-intro + .search-panel input { font-size: 14px; }
+.jobs-results-section .results-heading { margin-bottom: 16px; }
+.results-section .results-heading h2 {
+  font: 750 clamp(20px, 2.3vw, 26px)/1.2 Manrope, sans-serif;
+  letter-spacing: -.04em;
+}
+.results-section .results-heading > div { flex-wrap: wrap; gap: 6px 12px; }
+.results-section .results-heading > div > span {
+  color: var(--muted);
+  font-size: 12px;
+}
+.jobs-results-section .job-row {
+  padding: 20px 24px;
+  border-radius: 16px;
+}
+.jobs-results-section .job-main {
+  border: 0;
+  background: transparent;
+  color: var(--text);
+}
+.jobs-results-section .job-title-line h3 {
+  font: 700 18px/1.35 Manrope, sans-serif;
+  letter-spacing: -.025em;
+}
+.jobs-results-section .job-category {
+  border-radius: 6px;
+  font-size: 11px;
+}
+.jobs-results-section .job-meta { font-size: 13px; }
+.jobs-results-section .job-side strong { font-size: 16px; }
+.jobs-results-section .job-side .view-details {
+  color: var(--accent);
+  font-weight: 700;
+}
+.jobs-results-section .job-row:focus-within { border-color: var(--accent); }
+@media (max-width: 760px) {
+  .discovery-intro {
+    grid-template-columns: minmax(0, 1fr) minmax(100px, .45fr);
+    gap: 4px;
+    margin-top: 16px;
+    padding: 20px;
+    border-radius: 18px;
+  }
+  .discovery-intro h1 { font-size: clamp(29px, 6vw, 40px); margin: 10px 0 8px; }
+  .discovery-intro p { font-size: 13px; }
+  .discovery-kicker { font-size: 9px; letter-spacing: .09em; }
+  .discovery-count { margin-top: 12px; font-size: 11px; }
+  .discovery-art { align-self: center; }
+  .discovery-intro + .search-panel { margin-top: 12px; padding: 10px 12px; }
+  .jobs-results-section .job-row { padding: 16px; }
+  .jobs-results-section .job-title-line h3 { font-size: 15px; }
+  .jobs-results-section .job-meta { font-size: 12px; }
+  .jobs-results-section .job-side strong { font-size: 13px; }
+}
+@media (max-width: 480px) {
+  .discovery-intro { grid-template-columns: minmax(0, 1fr); padding: 20px; }
+  .discovery-kicker { min-height: 34px; padding-right: 80px; }
+  .discovery-art {
+    position: absolute;
+    top: 8px;
+    right: 10px;
+    width: 86px;
+  }
+  .jobs-results-section .job-row { padding: 14px; }
+}

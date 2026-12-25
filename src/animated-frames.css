@@ -1,0 +1,74 @@
+/* Traveling highlights for selected surfaces. */
+@property --frame-angle {
+  syntax: "<angle>";
+  inherits: false;
+  initial-value: 0deg;
+}
+
+.workspace-shell :is(.discipline-card, .landing-guide article, .discovery-guide,
+  .commission-market-card, .commission-request-card, .commission-market-list-row,
+  .job-row, .application-card, .hero-visual-frame, .commission-marketplace .commission-empty,
+  .section-link, .landing-secondary, .outline-button, .commission-secondary,
+  .mobile-account-action, .mobile-navigation-toggle) {
+  --frame-fill: var(--bg-surface);
+  --frame-peak: var(--border-subtle);
+  border: 1px solid transparent;
+  background:
+    linear-gradient(var(--frame-fill), var(--frame-fill)) padding-box,
+    conic-gradient(from var(--frame-angle), var(--border-subtle) 0deg 240deg,
+      var(--frame-peak) 285deg, var(--border-subtle) 335deg 360deg) border-box;
+}
+.workspace-shell .landing .hero-visual-frame {
+  --frame-fill: var(--bg-raised);
+  --frame-peak: var(--accent);
+}
+
+.workspace-shell :is(.discipline-card, .landing-guide article, .discovery-guide,
+  .commission-market-card, .commission-request-card, .commission-market-list-row,
+  .job-row, .application-card, .section-link, .landing-secondary, .outline-button,
+  .commission-secondary, .themed-select-trigger, .mobile-account-action,
+  .mobile-navigation-toggle):focus-within {
+  --frame-peak: var(--accent);
+}
+@media (hover: hover) {
+  .workspace-shell :is(.discipline-card, .landing-guide article, .discovery-guide,
+    .commission-market-card, .commission-request-card, .commission-market-list-row,
+    .job-row, .application-card, .section-link, .landing-secondary, .outline-button,
+    .commission-secondary, .themed-select-trigger, .mobile-account-action,
+    .mobile-navigation-toggle):hover {
+    --frame-peak: var(--accent);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .workspace-shell .hero-visual-frame { animation: frame-travel 2.8s linear infinite; }
+  .workspace-shell :is(.discipline-card, .landing-guide article, .discovery-guide,
+    .commission-market-card, .commission-request-card, .commission-market-list-row,
+    .job-row, .application-card, .section-link, .landing-secondary, .outline-button,
+    .commission-secondary, .themed-select-trigger, .mobile-account-action,
+    .mobile-navigation-toggle):focus-within {
+    animation: frame-travel 2.4s linear infinite;
+  }
+  @media (hover: hover) {
+    .workspace-shell :is(.discipline-card, .landing-guide article, .discovery-guide,
+      .commission-market-card, .commission-request-card, .commission-market-list-row,
+      .job-row, .application-card, .section-link, .landing-secondary, .outline-button,
+      .commission-secondary, .themed-select-trigger, .mobile-account-action,
+      .mobile-navigation-toggle):hover {
+      animation: frame-travel 2.4s linear infinite;
+    }
+  }
+}
+.workspace-shell :is(.discipline-card, .landing-guide article, .discovery-guide,
+  .commission-market-card, .commission-request-card, .commission-market-list-row,
+  .job-row, .application-card, .section-link, .landing-secondary, .outline-button,
+  .commission-secondary, .themed-select-trigger, .mobile-account-action,
+  .mobile-navigation-toggle):is(:hover, :focus-within) {
+  border-color: transparent;
+  background:
+    linear-gradient(var(--frame-fill), var(--frame-fill)) padding-box,
+    conic-gradient(from var(--frame-angle), var(--border-subtle) 0deg 240deg,
+      var(--frame-peak) 285deg, var(--border-subtle) 335deg 360deg) border-box;
+}
+@keyframes frame-travel {
+  to { --frame-angle: 360deg; }
+}
